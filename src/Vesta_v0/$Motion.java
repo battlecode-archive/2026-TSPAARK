@@ -815,6 +815,7 @@ public class $Motion extends $Global {
         return new int[] {clockwiseDist, clockwiseStuck, counterClockwiseDist, counterClockwiseStuck};
     }
 
+    // so micro
     public static boolean microMove(int[] scores) throws Exception {
         int best = 0;
         int numBest = 1;
@@ -832,7 +833,6 @@ public class $Motion extends $Global {
         // return false;
     }
 
-    // false if it didn't move
     public static boolean move(Direction dir) throws Exception {
         if (rc.canMove(dir)) {
             rc.turn(dir);

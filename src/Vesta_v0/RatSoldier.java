@@ -2,7 +2,7 @@ package Vesta_v0;
 
 import battlecode.common.*;
 
-public class RatSoldier extends $Motion {
+public class RatSoldier extends $Comms {
 
     private enum State {
         EXPLORE,

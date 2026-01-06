@@ -2,7 +2,7 @@ package Vesta_v0;
 
 import battlecode.common.*;
 
-public class RobotPlayer extends $Motion {
+public class RobotPlayer extends $Comms {
 
     public static void run(RobotController rc) throws GameActionException {
         try {
