@@ -1,9 +1,8 @@
 package Vesta_v0;
 
-import Vesta_v0.Core.Motion;
 import battlecode.common.*;
 
-public class RatKing extends Motion {
+public class RatKing extends $Motion {
     private static boolean isFleeing = false;
     private static MapLocation originalLocation = null;
     private static int turnsWithoutCat = 0;

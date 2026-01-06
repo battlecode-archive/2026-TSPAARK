@@ -1,10 +1,7 @@
 package Vesta_v0;
 
-import Vesta_v0.Core.Global;
-import Vesta_v0.Core.Motion;
 import battlecode.common.*;
 
-import java.util.Objects;
 import java.util.Random;
 
 
@@ -13,7 +10,7 @@ import java.util.Random;
  * The run() method inside this class is like your main function: this is what we'll call once your robot
  * is created!
  */
-public class RobotPlayer extends Global {
+public class RobotPlayer extends $Global {
     /**
      * We will use this variable to count the number of turns this robot has been alive.
      * You can use static variables like this to save any information you want. Keep in mind that even though
@@ -101,13 +98,13 @@ public class RobotPlayer extends Global {
     public static void updateMove() throws Exception {
         // every time we move
         updateGlobals();
-        Motion.lastVisitedLocations.append(me.toString());
-        switch (Motion.lastVisitedLocations.length() % 8) {
+        $Motion.lastVisitedLocations.append(me.toString());
+        switch ($Motion.lastVisitedLocations.length() % 8) {
             case 6:
-                Motion.lastVisitedLocations.append("  ");
+                $Motion.lastVisitedLocations.append("  ");
                 break;
             case 7:
-                Motion.lastVisitedLocations.append(" ");
+                $Motion.lastVisitedLocations.append(" ");
                 break;
         }
     }

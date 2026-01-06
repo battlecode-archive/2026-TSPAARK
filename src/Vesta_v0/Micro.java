@@ -1,4 +1,4 @@
-package Vesta_v0.Core;
+package Vesta_v0;
 
 import battlecode.common.Direction;
 import battlecode.common.MapLocation;

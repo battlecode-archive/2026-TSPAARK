@@ -1,12 +1,11 @@
-package Vesta_v0.Core;
+package Vesta_v0;
 
-import Vesta_v0.Utility.Random;
 import battlecode.common.*;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class Global {
+public class $Global {
     public static RobotController rc;
     public static Team team;
     public static Team opponentTeam;
@@ -66,7 +65,7 @@ public class Global {
         cheeseMines = new ArrayList<>();
         me = rc.getLocation();
         spawn = me;
-        Motion.previousLocation = me;
+        $Motion.previousLocation = me;
     }
 
     public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws GameActionException{

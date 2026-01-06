@@ -1,4 +1,4 @@
-package Vesta_v0.Utility;
+package Vesta_v0;
 
 public class Random {
     public static int state;

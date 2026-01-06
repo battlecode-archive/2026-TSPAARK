@@ -1,11 +1,8 @@
-package Vesta_v0.Core;
+package Vesta_v0;
 
-import Vesta_v0.Core.Micro;
-import Vesta_v0.RobotPlayer;
-import Vesta_v0.Utility.Random;
 import battlecode.common.*;
 
-public class Motion extends Global {
+public class $Motion extends $Global {
     public static final int TOWARDS = 0;
     public static final int AWAY = 1;
     public static final int AROUND = 2;
@@ -44,7 +41,7 @@ public class Motion extends Global {
             consecutiveTurnsStuck = 0;
         }
 
-        if (consecutiveTurnsStuck >= 4) {
+        if (consecutiveTurnsStuck >= 4 * (1 + rc.getRawCheese() / 100)) {
             spreadingCounter = 5;
             spreadRandomly();
             spreadingCounter--;

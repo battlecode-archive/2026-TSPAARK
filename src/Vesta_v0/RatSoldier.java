@@ -1,13 +1,8 @@
 package Vesta_v0;
 
-import Vesta_v0.Core.Global;
-import Vesta_v0.Core.Motion;
 import battlecode.common.*;
 
-import java.util.Objects;
-import java.util.Random;
-
-public class RatSoldier extends Motion {
+public class RatSoldier extends $Motion {
 
     private enum State {
         EXPLORE,
@@ -23,6 +18,7 @@ public class RatSoldier extends Motion {
     private static int exploreTurnsLeft = 0;
     private static MapLocation delayedGatherLocation = null;
     private static int lastCatSightingTurn = -100;
+    private static MapLocation lastCatSightingLocation = null;
     private static MapLocation targetTrapLocation = null;
     private static MapLocation targetMine = null;
     private static java.util.Random rng;
@@ -44,6 +40,7 @@ public class RatSoldier extends Motion {
         if (cats.length > 0) {
             lastCatSightingTurn = rc.getRoundNum();
             MapLocation catLocation = cats[0].getLocation();
+            lastCatSightingLocation = catLocation;
             int locationData = intFromMapLocation(catLocation, 1);
             int squeakType = 0; // 0 for cat
             int encodedMessage = (locationData << 3) | squeakType;
@@ -58,9 +55,11 @@ public class RatSoldier extends Motion {
             if (squeakType == 0) { // Cat squeak
                 int locationData = message >>> 3;
                 MapLocation catLocation = mapLocationFromInt(locationData, 1);
-                if (me.distanceSquaredTo(catLocation) < 81) { // 6 squared
+                if (me.distanceSquaredTo(catLocation) < 81 && rc.getRawCheese() < 100) { // 6 squared
                     bugnavAway(catLocation);
                     return; // Prioritize fleeing
+                } else {
+                    handleCatSighting(catLocation);
                 }
             }
         }
@@ -78,7 +77,11 @@ public class RatSoldier extends Motion {
                 currentState = State.DECONSTRUCT;
             }
         } else {
-            bugnavAway(spawn);
+            if (rc.getRawCheese() < 100) {
+                bugnavAway(spawn);
+            } else {
+                handleCatSighting(lastCatSightingLocation);
+            }
         }
 
 //        tryBiteCat();
@@ -222,7 +225,60 @@ public class RatSoldier extends Motion {
 
         MapLocation catLoc = cat.getLocation();
         MapLocation midpoint = new MapLocation((spawn.x + catLoc.x * 3) / 4, (spawn.y + catLoc.y * 3) / 4);
-        bugnavAway(midpoint);
+        if (rc.getRawCheese() < 100) {
+            bugnavAway(midpoint);
+        } else {
+            handleCatSighting(catLoc);
+        }
+    }
+
+
+    private static MapLocation getKingLocation() {
+        for (RobotInfo robot : allyRobots) {
+            if (robot.getType() == UnitType.RAT_KING) {
+                return robot.getLocation();
+            }
+        }
+        // Fallback to shared array
+        try {
+            int encodedLocation = rc.readSharedArray(0);
+            if (encodedLocation != 0) {
+                return mapLocationFromInt(encodedLocation, 4);
+            }
+        } catch (GameActionException e) {
+            // Fallthrough to spawn
+        }
+        // returning spawn is a safe bet if we can't find king
+        return spawn;
+    }
+
+    private static void handleCatSighting(MapLocation catLocation) throws Exception {
+        MapLocation kingLocation = getKingLocation();
+        if (kingLocation == null) { // Should not happen with the fallback to spawn
+            bugnavAround(catLocation, 4, 25);
+            return;
+        }
+
+        Direction dirToKing = me.directionTo(kingLocation);
+        Direction dirToCat = me.directionTo(catLocation);
+
+        if (dirToKing == Direction.CENTER || dirToCat == Direction.CENTER) {
+            // If we are on top of the king or cat, the angle is not well-defined.
+            // Defaulting to original behavior.
+            bugnavAround(catLocation, 4, 25);
+            return;
+        }
+
+        int ord1 = dirToKing.ordinal();
+        int ord2 = dirToCat.ordinal();
+        int diff = Math.abs(ord1 - ord2);
+        int angle_dist = Math.min(diff, 8 - diff);
+
+        if (angle_dist <= 1) { // 0 or 45 degrees
+            bugnavAround(catLocation, 4, 25);
+        } else {
+            bugnavTowards(kingLocation);
+        }
     }
 
 
