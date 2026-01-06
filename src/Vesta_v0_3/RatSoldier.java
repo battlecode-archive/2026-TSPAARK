@@ -1,4 +1,4 @@
-package Vesta_v0;
+package Vesta_v0_3;
 
 import battlecode.common.*;
 
@@ -9,7 +9,8 @@ public class RatSoldier extends $Motion {
         GATHER,
         DELIVER,
         DECONSTRUCT,
-        COLLECT
+        COLLECT,
+        DEFEND
     }
 
     private static State currentState = State.EXPLORE;
@@ -22,10 +23,11 @@ public class RatSoldier extends $Motion {
     private static MapLocation targetTrapLocation = null;
     private static MapLocation targetMine = null;
     private static java.util.Random rng;
+    private static RobotInfo targetEnemyRat = null;
 
     public static void tryBiteCat() throws GameActionException {
         for (RobotInfo cat : cats) {
-            if (rc.canAttack(cat.getLocation(), 5)) {
+            if (cat.getHealth() > 0 && rc.canAttack(cat.getLocation(), 5)) {
                 rc.attack(cat.getLocation(), 5);
                 break; // Bite one cat per turn
             }
@@ -37,15 +39,22 @@ public class RatSoldier extends $Motion {
             rng = new java.util.Random(rc.getID());
         }
 
-        if (cats.length > 0) {
+        RobotInfo firstHealthyCat = null;
+        for (RobotInfo cat : cats) {
+            if (cat.getHealth() > 0) {
+                firstHealthyCat = cat;
+                break;
+            }
+        }
+        if (firstHealthyCat != null) {
             lastCatSightingTurn = rc.getRoundNum();
-            MapLocation catLocation = cats[0].getLocation();
+            MapLocation catLocation = firstHealthyCat.getLocation();
             lastCatSightingLocation = catLocation;
             int locationData = intFromMapLocation(catLocation, 1);
             int squeakType = 0; // 0 for cat
             int encodedMessage = (locationData << 3) | squeakType;
             rc.squeak(encodedMessage);
-            doCombat(cats[0]);
+            doCombat(firstHealthyCat);
         }
 
         Message[] squeaks = rc.readSqueaks(-1);
@@ -65,23 +74,29 @@ public class RatSoldier extends $Motion {
         }
 
         for (RobotInfo cat : cats) {
-            doCombat(cat);
-            lastCatSightingTurn = round;
-            return;
+            if (cat.getHealth() > 0) {
+                doCombat(cat);
+                lastCatSightingTurn = round;
+                return;
+            }
         }
 
         if (rc.getRoundNum() - lastCatSightingTurn >= 10) {
             MapLocation closestTrap = findClosestTrap();
-            if (closestTrap != null) {
-                targetTrapLocation = closestTrap;
-                currentState = State.DECONSTRUCT;
-            }
+//            if (closestTrap != null) {
+//                targetTrapLocation = closestTrap;
+//                currentState = State.DECONSTRUCT;
+//            }
         } else {
             if (rc.getRawCheese() < 100) {
                 bugnavAway(spawn);
             } else {
                 handleCatSighting(lastCatSightingLocation);
             }
+        }
+
+        if(checkForDefenseCondition()){
+            currentState = State.DEFEND;
         }
 
 //        tryBiteCat();
@@ -102,6 +117,10 @@ public class RatSoldier extends $Motion {
             case DECONSTRUCT:
                 rc.setIndicatorString("DECONSTRUCTING");
                 doDeconstruct();
+                break;
+            case DEFEND:
+                rc.setIndicatorString("DEFENDING");
+                doDefend();
                 break;
             case COLLECT:
                 rc.setIndicatorString("COLLECTING");
@@ -188,6 +207,99 @@ public class RatSoldier extends $Motion {
             rc.setIndicatorString("Navigating to trap location");
             bugnavTowards(targetTrapLocation);
         }
+    }
+
+    private static void doDefend() throws Exception {
+        if (targetEnemyRat == null || !rc.canSenseRobot(targetEnemyRat.getID())) {
+            currentState = State.EXPLORE;
+            return;
+        }
+
+        MapLocation enemyRatLocation = targetEnemyRat.getLocation();
+        MapLocation kingLocation = getKingLocation();
+
+        // Check if we are between king and enemy
+        Direction dirToKing = me.directionTo(kingLocation);
+        Direction dirToEnemy = me.directionTo(enemyRatLocation);
+
+        boolean amBetween = false;
+        if (dirToKing != Direction.CENTER && dirToEnemy != Direction.CENTER) {
+            int ord1 = dirToKing.ordinal();
+            int ord2 = dirToEnemy.ordinal();
+            int diff = Math.abs(ord1 - ord2);
+            int angle_dist = Math.min(diff, 8 - diff);
+            if (angle_dist >= 3) { // 135 or 180 degrees apart
+                amBetween = true;
+            }
+        }
+
+        if (amBetween) {
+            // Try to place a trap
+            Direction dirFromEnemyToKing = enemyRatLocation.directionTo(kingLocation);
+            MapLocation trapLoc = enemyRatLocation.add(dirFromEnemyToKing);
+
+            if (rc.canPlaceRatTrap(trapLoc)) {
+                rc.placeRatTrap(trapLoc);
+                rc.squeak(-1);
+                return;
+            }
+            // Try adjacent locations if ideal is blocked
+            trapLoc = enemyRatLocation.add(dirFromEnemyToKing.rotateLeft());
+            if (rc.canPlaceRatTrap(trapLoc)) {
+                rc.placeRatTrap(trapLoc);
+                rc.squeak(-1);
+                return;
+            }
+            trapLoc = enemyRatLocation.add(dirFromEnemyToKing.rotateRight());
+            if (rc.canPlaceRatTrap(trapLoc)) {
+                rc.placeRatTrap(trapLoc);
+                rc.squeak(-1);
+                return;
+            }
+        }
+
+        // Default action: move and attack
+        bugnavTowards(enemyRatLocation);
+        rc.squeak(-1);
+        attackEnemyRat(enemyRatLocation);
+    }
+
+    private static void attackEnemyRat(MapLocation enemyRatLocation) throws GameActionException {
+        int cheeseToUse = (int)Math.min(10, rc.getRawCheese());
+        if (rc.canAttack(enemyRatLocation, cheeseToUse)) {
+            rc.attack(enemyRatLocation, cheeseToUse);
+            rc.squeak(-1);
+        }
+    }
+
+    private static boolean checkForDefenseCondition() {
+        MapLocation kingLocation = getKingLocation();
+        if (kingLocation == null) return false;
+
+        int defenseRadius;
+        if (currentState == State.DEFEND) {
+            defenseRadius = Math.max(mapWidth, mapHeight);
+        } else {
+            defenseRadius = (mapWidth + mapHeight) / 3;
+        }
+        int defenseRadiusSq = defenseRadius * defenseRadius;
+
+        // Check if current target is still valid
+        if(targetEnemyRat != null) {
+                            if(rc.canSenseRobot(targetEnemyRat.getID()) && targetEnemyRat.getHealth() > 0 && targetEnemyRat.getLocation().distanceSquaredTo(kingLocation) < defenseRadiusSq) {
+                                return true;
+                            }        }
+
+        for (RobotInfo enemy : opponentRobots) {
+            if (enemy.getType() == UnitType.BABY_RAT && enemy.getHealth() > 0) {
+                if (enemy.getLocation().distanceSquaredTo(kingLocation) < defenseRadiusSq) {
+                    targetEnemyRat = enemy;
+                    return true;
+                }
+            }
+        }
+        targetEnemyRat = null;
+        return false;
     }
 
     private static void doCombat(RobotInfo cat) throws Exception {

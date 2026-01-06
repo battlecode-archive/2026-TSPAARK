@@ -1,8 +1,7 @@
-package Vesta_v0;
+package Vesta_v0_3;
 
 import battlecode.common.*;
 
-import java.util.Random;
 
 
 /**
@@ -18,13 +17,6 @@ public class RobotPlayer extends $Global {
      */
     static int turnCount = 0;
 
-    /**
-     * A random number generator.
-     * We will use this RNG to make some random moves. The Random class is provided by the java.util.Random
-     * import at the top of this file. Here, we *seed* the RNG with a constant number (6147); this makes sure
-     * we get the same sequence of numbers every time this code is run. This is very useful for debugging!
-     */
-    static final Random rng = new Random(6147);
 
     /** Array containing all the possible movement directions. */
     static final Direction[] directions = {
@@ -76,24 +68,6 @@ public class RobotPlayer extends $Global {
         }
     }
 
-    /**
-     * Run a single turn for rat kings.
-     * This code is wrapped inside the infinite loop in run(), so it is called once per turn.
-     */
-    public static void runKing(RobotController rc) throws GameActionException{
-        // Pick a direction to build in.
-        Direction dir = directions[rng.nextInt(directions.length)];
-        MapLocation nextLoc = rc.getLocation().add(dir);
-    }
-
-
-    /**
-     * Run a single turn for baby rats.
-     * This code is wrapped inside the infinite loop in run(), so it is called once per turn.
-     */
-    public static void runSoldier(RobotController rc) throws GameActionException{
-        RobotInfo[] allyRobots = rc.senseNearbyRobots(-1, rc.getTeam());
-    }
 
     public static void updateMove() throws Exception {
         // every time we move

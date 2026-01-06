@@ -1,4 +1,4 @@
-package Vesta_v0;
+package Vesta_v0_3;
 
 import battlecode.common.*;
 
