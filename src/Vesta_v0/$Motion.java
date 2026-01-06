@@ -375,11 +375,9 @@ public class $Motion extends $Global {
                 break;
             }
         }
-
         if (stuck) {
             return Direction.CENTER;
         }
-
         if (bugnavTarget == null || !bugnavTarget.equals(target) || bugnavMode != mode) {
             reset();
         }
@@ -423,19 +421,16 @@ public class $Motion extends $Global {
         if (currentObstacle != null && rc.canSenseLocation(currentObstacle) && rc.sensePassability(currentObstacle) && !rc.canSenseRobotAtLocation(currentObstacle)) {
             reset();
         }
-
         if (visitedList.indexOf("" + getState()) != -1) {
             reset();
         }
         visitedList.append(getState());
 
         Direction targetDirection = getTargetDirection();
-
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
                 return targetDirection;
             }
-
             setInitialDirection(targetDirection);
         }
 
@@ -472,7 +467,6 @@ public class $Motion extends $Global {
                     if (circleDirection == COUNTER_CLOCKWISE) {
                         direction = direction.opposite();
                     }
-
                     if (!canMove(direction)) {
                         direction = direction.opposite();
                         circleDirection *= -1;
@@ -512,9 +506,9 @@ public class $Motion extends $Global {
 
         if (leftDistance == rightDistance) {
             obstacleOnRight = (Random.rand() % 2) == 0;
-        } else
+        } else {
             obstacleOnRight = leftDistance < rightDistance;
-
+        }
         if (obstacleOnRight) {
             currentObstacle = rc.adjacentLocation(left.rotateRight());
         } else {
@@ -530,14 +524,12 @@ public class $Motion extends $Global {
             if (canMove(direction)) {
                 return direction;
             }
-
             MapLocation location = rc.adjacentLocation(direction);
             if (canRotate && !rc.onTheMap(location)) {
                 obstacleOnRight = !obstacleOnRight;
                 return followWall(false);
             }
-
-            if (rc.onTheMap(location) && rc.canSenseLocation(location) && (!rc.sensePassability(location) || rc.canSenseRobotAtLocation(location))) {
+            if (rc.canSenseLocation(location) && (!rc.sensePassability(location) || rc.canSenseRobotAtLocation(location))) {
                 currentObstacle = location;
             }
         }
@@ -551,72 +543,8 @@ public class $Motion extends $Global {
         return (char) ((((me.x << 6) | me.y) << 4) | (direction.ordinal() << 1) | rotation);
     }
 
-    public static int[] simulateMovement(MapLocation me, MapLocation dest) throws Exception {
-        MapLocation clockwiseLoc = rc.getLocation();
-        Direction clockwiseLastDir = lastDir;
-        int clockwiseStuck = 0;
-        MapLocation counterClockwiseLoc = rc.getLocation();
-        Direction counterClockwiseLastDir = lastDir;
-        int counterClockwiseStuck = 0;
-        search: for (int t = 0; t < 10; t++) {
-            // search: for (int t = 0; t < 2; t++) {
-            if (clockwiseLoc.equals(dest)) {
-                break;
-            }
-            if (counterClockwiseLoc.equals(dest)) {
-                break;
-            }
-            Direction clockwiseDir = clockwiseLoc.directionTo(dest);
-            {
-                for (int i = 9; --i >= 0;) {
-                    MapLocation loc = clockwiseLoc.add(clockwiseDir);
-                    if (rc.onTheMap(loc)) {
-                        if (!rc.canSenseLocation(loc)) {
-                            break search;
-                        }
-                        if (clockwiseDir != clockwiseLastDir.opposite() && rc.senseMapInfo(loc).isPassable() && rc.senseRobotAtLocation(loc) == null) {
-                            clockwiseLastDir = clockwiseDir;
-                            break;
-                        }
-                    }
-                    clockwiseDir = clockwiseDir.rotateRight();
-                    if (i == 7) {
-                        clockwiseStuck = 1;
-                        break search;
-                    }
-                }
-            }
-            Direction counterClockwiseDir = counterClockwiseLoc.directionTo(dest);
-            {
-                for (int i = 9; --i >= 0;) {
-                    MapLocation loc = counterClockwiseLoc.add(counterClockwiseDir);
-                    if (rc.onTheMap(loc)) {
-                        if (!rc.canSenseLocation(loc)) {
-                            break search;
-                        }
-                        if (counterClockwiseDir != counterClockwiseLastDir.opposite() && rc.senseMapInfo(loc).isPassable() && rc.senseRobotAtLocation(loc) == null) {
-                            counterClockwiseLastDir = counterClockwiseDir;
-                            break;
-                        }
-                    }
-                    counterClockwiseDir = counterClockwiseDir.rotateLeft();
-                    if (i == 7) {
-                        counterClockwiseStuck = 1;
-                        break search;
-                    }
-                }
-            }
-            clockwiseLoc = clockwiseLoc.add(clockwiseDir);
-            counterClockwiseLoc = counterClockwiseLoc.add(counterClockwiseDir);
-        }
-
-        int clockwiseDist = clockwiseLoc.distanceSquaredTo(dest);
-        int counterClockwiseDist = counterClockwiseLoc.distanceSquaredTo(dest);
-
-        return new int[] {clockwiseDist, clockwiseStuck, counterClockwiseDist, counterClockwiseStuck};
-    }
-
-    public static Direction bug2Helper(MapLocation me, MapLocation me2, MapLocation dest, int mode, int minRadiusSquared, int maxRadiusSquared) throws Exception {
+    // this code isnt used anywhere
+    public static Direction bug2LookaheadHelper(MapLocation me, MapLocation dest, int mode, int minRadiusSquared, int maxRadiusSquared) throws Exception {
         Direction direction = me.directionTo(dest);
         if (me.equals(dest)) {
             if (mode == AROUND) {
@@ -820,6 +748,71 @@ public class $Motion extends $Global {
             return lastDir.opposite();
         }
         return Direction.CENTER;
+    }
+
+    public static int[] simulateMovement(MapLocation me, MapLocation dest) throws Exception {
+        MapLocation clockwiseLoc = rc.getLocation();
+        Direction clockwiseLastDir = lastDir;
+        int clockwiseStuck = 0;
+        MapLocation counterClockwiseLoc = rc.getLocation();
+        Direction counterClockwiseLastDir = lastDir;
+        int counterClockwiseStuck = 0;
+        search: for (int t = 0; t < 10; t++) {
+            // search: for (int t = 0; t < 2; t++) {
+            if (clockwiseLoc.equals(dest)) {
+                break;
+            }
+            if (counterClockwiseLoc.equals(dest)) {
+                break;
+            }
+            Direction clockwiseDir = clockwiseLoc.directionTo(dest);
+            {
+                for (int i = 9; --i >= 0;) {
+                    MapLocation loc = clockwiseLoc.add(clockwiseDir);
+                    if (rc.onTheMap(loc)) {
+                        if (!rc.canSenseLocation(loc)) {
+                            break search;
+                        }
+                        if (clockwiseDir != clockwiseLastDir.opposite() && rc.senseMapInfo(loc).isPassable() && rc.senseRobotAtLocation(loc) == null) {
+                            clockwiseLastDir = clockwiseDir;
+                            break;
+                        }
+                    }
+                    clockwiseDir = clockwiseDir.rotateRight();
+                    if (i == 7) {
+                        clockwiseStuck = 1;
+                        break search;
+                    }
+                }
+            }
+            Direction counterClockwiseDir = counterClockwiseLoc.directionTo(dest);
+            {
+                for (int i = 9; --i >= 0;) {
+                    MapLocation loc = counterClockwiseLoc.add(counterClockwiseDir);
+                    if (rc.onTheMap(loc)) {
+                        if (!rc.canSenseLocation(loc)) {
+                            break search;
+                        }
+                        if (counterClockwiseDir != counterClockwiseLastDir.opposite() && rc.senseMapInfo(loc).isPassable() && rc.senseRobotAtLocation(loc) == null) {
+                            counterClockwiseLastDir = counterClockwiseDir;
+                            break;
+                        }
+                    }
+                    counterClockwiseDir = counterClockwiseDir.rotateLeft();
+                    if (i == 7) {
+                        counterClockwiseStuck = 1;
+                        break search;
+                    }
+                }
+            }
+            clockwiseLoc = clockwiseLoc.add(clockwiseDir);
+            counterClockwiseLoc = counterClockwiseLoc.add(counterClockwiseDir);
+        }
+
+        int clockwiseDist = clockwiseLoc.distanceSquaredTo(dest);
+        int counterClockwiseDist = counterClockwiseLoc.distanceSquaredTo(dest);
+
+        return new int[] {clockwiseDist, clockwiseStuck, counterClockwiseDist, counterClockwiseStuck};
     }
 
     public static boolean microMove(int[] scores) throws Exception {
