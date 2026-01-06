@@ -183,6 +183,175 @@ public class $Motion extends $Global {
         }
     }
 
+    // scuffed exploring
+
+    public static MapLocation exploreLoc;
+
+    public static void exploreRandomly() throws Exception {
+        exploreRandomly(defaultMicro);
+    }
+
+    public static void exploreRandomly(Micro m) throws Exception {
+        // exploreLoc = exploreRandomlyLoc();
+        throw new Exception("bnuh not implemented dont use");
+        // if (G.rc.isMovementReady()) {
+        // bugnavTowards(exploreLoc, m);
+        // if (ENABLE_EXPLORE_INDICATORS)
+        // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
+        // }
+    }
+
+    public static boolean handleStuck() throws Exception {
+        if (spreadingCounter > 0) {
+            spreadRandomly();
+            spreadingCounter--;
+            if (spreadingCounter == 0) {
+                forceGenerateExplore();
+            }
+            previousLocation = me;
+            return true; // Turn consumed
+        }
+
+        if (me.distanceSquaredTo(previousLocation) <= 1) {
+            consecutiveTurnsStuck++;
+        } else {
+            consecutiveTurnsStuck = 0;
+        }
+
+        if (consecutiveTurnsStuck >= 4 * (1 + rc.getRawCheese() / 100)) {
+            spreadingCounter = 5;
+            spreadRandomly();
+            spreadingCounter--;
+            consecutiveTurnsStuck = 0;
+            previousLocation = me;
+            return true;
+        }
+
+        previousLocation = me;
+        return false; // Turn not consumed
+    }
+
+    public static void explore() throws Exception {
+        for (MapInfo mapInfo : nearbyMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    rc.pickUpCheese(mapInfo.getMapLocation());
+                    break;
+                }
+            }
+        }
+
+        if (handleStuck()) {
+            return;
+        }
+        if (exploreLocation == null) {
+            forceGenerateExplore();
+        }
+
+        boolean isNearEdge = me.x < 3 || me.x >= mapWidth - 3 || me.y < 3 || me.y >= mapHeight - 3;
+        if (isNearEdge && !rc.onTheMap(exploreLocation)) {
+            forceGenerateExplore();
+        }
+
+        bugnavTowards(exploreLocation);
+        // rc.setIndicatorLine(me, me.add(randomDir), 0, 255, 0);
+        // rc.setIndicatorDot(me.add(randomDir), 0, 255, 0);
+        if (turnSinceLastExploreLocation > (mapHeight + mapWidth) / 2) {
+            forceGenerateExplore();
+        }
+    }
+
+    public static Direction forceGenerateExplore() throws GameActionException {
+        int rng = Random.rand();
+        if (lastRandomDir == Direction.CENTER) {
+            randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
+        } else if (rng % 5 == 0) {
+            randomDir = lastRandomDir.rotateLeft();
+        } else if (rng % 5 == 1) {
+            randomDir = lastRandomDir.rotateRight();
+        } else if (rng % 5 == 2) {
+            randomDir = lastRandomDir.rotateLeft().rotateLeft();
+        } else if (rng % 5 == 3) {
+            randomDir = lastRandomDir.rotateRight().rotateRight();
+        } else {
+            randomDir = me.directionTo(new MapLocation(mapWidth / 2, mapHeight / 2));
+        }
+
+        turnSinceLastExploreLocation = 0;
+        exploreLocation = translateByStepsCount(me, randomDir, Random.rand() % (mapHeight + mapWidth) / 2);
+        lastRandomDir = randomDir;
+
+        return randomDir;
+    }
+
+    // static int total = 0;
+    static int turns = 0;
+
+    // IMPORTANT: bugnav takes around 1100 bytecode
+
+    public static void bugnavTowards(MapLocation dest) throws Exception {
+        // int a = Clock.getBytecodeNum();
+        bugnavTowards(dest, defaultMicro);
+        // total += Clock.getBytecodeNum() - a;
+        turns++;
+        // indicatorString.append("BUG-BT" + (total / turns) + " ");
+        // indicatorString.append("BUG-BT" + (Clock.getBytecodeNum() - a) + " ");
+    }
+
+    public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
+        if (rc.isMovementReady()) {
+            Direction d = bug2Helper(rc.getLocation(), dest, TOWARDS, 0, 0);
+            // Direction d = bug2Helper(dest, TOWARDS, 0, 0);
+            // what is purpose of this v
+            if (d == Direction.CENTER) {
+                d = rc.getLocation().directionTo(dest);
+            }
+            microMove(m.micro(d, dest));
+        }
+    }
+
+    public static void bugnavAway(MapLocation dest) throws Exception {
+        bugnavAway(dest, defaultMicro);
+    }
+
+    public static void bugnavAway(MapLocation dest, Micro m) throws Exception {
+        if (rc.isMovementReady()) {
+            Direction d = bug2Helper(me, dest, AWAY, 0, 0);
+            if (d == Direction.CENTER) {
+                d = rc.getLocation().directionTo(dest);
+            }
+            microMove(m.micro(d, dest));
+        }
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws Exception {
+        bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws Exception {
+        if (rc.isMovementReady()) {
+            Direction d = bug2Helper(rc.getLocation(), dest, AROUND, minRadiusSquared, maxRadiusSquared);
+            // Direction d = bug2Helper(dest, AROUND, minRadiusSquared, maxRadiusSquared);
+            if (d == Direction.CENTER) {
+                d = rc.getLocation().directionTo(dest);
+            }
+            microMove(m.micro(d, dest));
+        }
+    }
+
+    /**
+     * Default movement micro - avoid clusters of bots, especially on non-allied paint
+     */
+    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+        int[] scores = new int[9];
+        scores[dirOrd(d)] += 20;
+        if (d != Direction.CENTER) {
+            scores[dirOrd(d.rotateLeft())] += 15;
+            scores[dirOrd(d.rotateRight())] += 15;
+        }
+        return scores;
+    };
+
     // cow nav
     public static StringBuilder lastVisitedLocations = new StringBuilder();
 
@@ -334,8 +503,6 @@ public class $Motion extends $Global {
 
             right = right.rotateRight();
         }
-
-        // TODO: add paint weightings
 
         MapLocation leftLocation = rc.adjacentLocation(left);
         MapLocation rightLocation = rc.adjacentLocation(right);
@@ -654,175 +821,6 @@ public class $Motion extends $Global {
         }
         return Direction.CENTER;
     }
-
-    // scuffed exploring
-
-    public static MapLocation exploreLoc;
-
-    public static void exploreRandomly() throws Exception {
-        exploreRandomly(defaultMicro);
-    }
-
-    public static void exploreRandomly(Micro m) throws Exception {
-        // exploreLoc = exploreRandomlyLoc();
-        throw new Exception("bnuh not implemented dont use");
-        // if (G.rc.isMovementReady()) {
-        // bugnavTowards(exploreLoc, m);
-        // if (ENABLE_EXPLORE_INDICATORS)
-        // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
-        // }
-    }
-
-    public static boolean handleStuck() throws Exception {
-        if (spreadingCounter > 0) {
-            spreadRandomly();
-            spreadingCounter--;
-            if (spreadingCounter == 0) {
-                forceGenerateExplore();
-            }
-            previousLocation = me;
-            return true; // Turn consumed
-        }
-
-        if (me.distanceSquaredTo(previousLocation) <= 1) {
-            consecutiveTurnsStuck++;
-        } else {
-            consecutiveTurnsStuck = 0;
-        }
-
-        if (consecutiveTurnsStuck >= 4 * (1 + rc.getRawCheese() / 100)) {
-            spreadingCounter = 5;
-            spreadRandomly();
-            spreadingCounter--;
-            consecutiveTurnsStuck = 0;
-            previousLocation = me;
-            return true;
-        }
-
-        previousLocation = me;
-        return false; // Turn not consumed
-    }
-
-    public static void explore() throws Exception {
-        for (MapInfo mapInfo : nearbyMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    rc.pickUpCheese(mapInfo.getMapLocation());
-                    break;
-                }
-            }
-        }
-
-        if (handleStuck()) {
-            return;
-        }
-        if (exploreLocation == null) {
-            forceGenerateExplore();
-        }
-
-        boolean isNearEdge = me.x < 3 || me.x >= mapWidth - 3 || me.y < 3 || me.y >= mapHeight - 3;
-        if (isNearEdge && !rc.onTheMap(exploreLocation)) {
-            forceGenerateExplore();
-        }
-
-        bugnavTowards(exploreLocation);
-        // rc.setIndicatorLine(me, me.add(randomDir), 0, 255, 0);
-        // rc.setIndicatorDot(me.add(randomDir), 0, 255, 0);
-        if (turnSinceLastExploreLocation > (mapHeight + mapWidth) / 2) {
-            forceGenerateExplore();
-        }
-    }
-
-    public static Direction forceGenerateExplore() throws GameActionException {
-        int rng = Random.rand();
-        if (lastRandomDir == Direction.CENTER) {
-            randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
-        } else if (rng % 5 == 0) {
-            randomDir = lastRandomDir.rotateLeft();
-        } else if (rng % 5 == 1) {
-            randomDir = lastRandomDir.rotateRight();
-        } else if (rng % 5 == 2) {
-            randomDir = lastRandomDir.rotateLeft().rotateLeft();
-        } else if (rng % 5 == 3) {
-            randomDir = lastRandomDir.rotateRight().rotateRight();
-        } else {
-            randomDir = me.directionTo(new MapLocation(mapWidth / 2, mapHeight / 2));
-        }
-
-        turnSinceLastExploreLocation = 0;
-        exploreLocation = translateByStepsCount(me, randomDir, Random.rand() % (mapHeight + mapWidth) / 2);
-        lastRandomDir = randomDir;
-
-        return randomDir;
-    }
-
-    // static int total = 0;
-    static int turns = 0;
-
-    // IMPORTANT: bugnav takes around 1100 bytecode
-
-    public static void bugnavTowards(MapLocation dest) throws Exception {
-        // int a = Clock.getBytecodeNum();
-        bugnavTowards(dest, defaultMicro);
-        // total += Clock.getBytecodeNum() - a;
-        turns++;
-        // indicatorString.append("BUG-BT" + (total / turns) + " ");
-        // indicatorString.append("BUG-BT" + (Clock.getBytecodeNum() - a) + " ");
-    }
-
-    public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
-        if (rc.isMovementReady()) {
-            Direction d = bug2Helper(rc.getLocation(), dest, TOWARDS, 0, 0);
-            // Direction d = bug2Helper(dest, TOWARDS, 0, 0);
-            // what is purpose of this v
-            if (d == Direction.CENTER) {
-                d = rc.getLocation().directionTo(dest);
-            }
-            microMove(m.micro(d, dest));
-        }
-    }
-
-    public static void bugnavAway(MapLocation dest) throws Exception {
-        bugnavAway(dest, defaultMicro);
-    }
-
-    public static void bugnavAway(MapLocation dest, Micro m) throws Exception {
-        if (rc.isMovementReady()) {
-            Direction d = bug2Helper(me, dest, AWAY, 0, 0);
-            if (d == Direction.CENTER) {
-                d = rc.getLocation().directionTo(dest);
-            }
-            microMove(m.micro(d, dest));
-        }
-    }
-
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws Exception {
-        bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
-    }
-
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws Exception {
-        if (rc.isMovementReady()) {
-            Direction d = bug2Helper(rc.getLocation(), dest, AROUND, minRadiusSquared, maxRadiusSquared);
-            // Direction d = bug2Helper(dest, AROUND, minRadiusSquared, maxRadiusSquared);
-            if (d == Direction.CENTER) {
-                d = rc.getLocation().directionTo(dest);
-            }
-            microMove(m.micro(d, dest));
-        }
-    }
-
-    /**
-     * Default movement micro - avoid clusters of bots, especially on non-allied paint
-     */
-    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
-        int[] scores = new int[9];
-        scores[dirOrd(d)] += 20;
-        if (d != Direction.CENTER) {
-            scores[dirOrd(d.rotateLeft())] += 15;
-            scores[dirOrd(d.rotateRight())] += 15;
-        }
-        return scores;
-    };
 
     public static boolean microMove(int[] scores) throws Exception {
         int best = 0;
