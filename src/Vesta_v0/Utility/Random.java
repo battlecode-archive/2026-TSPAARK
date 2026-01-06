@@ -1,9 +1,17 @@
 package Vesta_v0.Utility;
 
 public class Random {
-    public static int state;
+    public int state;
 
-    public static int rand() {
+    public Random() {
+        this.state = 0;
+    }
+
+    public Random(int seed) {
+        this.state = seed;
+    }
+
+    public int rand() {
         // xorshift32
         state ^= state << 13;
         state ^= state >> 17;
