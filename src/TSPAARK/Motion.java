@@ -1,7 +1,5 @@
 package TSPAARK;
 
-import org.apache.commons.lang3.NotImplementedException;
-
 import battlecode.common.*;
 
 public class Motion {
@@ -182,7 +180,7 @@ public class Motion {
 
     public static void exploreRandomly(Micro m) throws Exception {
         // exploreLoc = exploreRandomlyLoc();
-        throw new NotImplementedException();
+        throw new Exception("bnuh not implemented dont use");
         // if (G.rc.isMovementReady()) {
         //     bugnavTowards(exploreLoc, m);
         //     if (ENABLE_EXPLORE_INDICATORS)

@@ -6,10 +6,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class $Global {
+    // common rc stuff
     public static RobotController rc;
     public static Team team;
     public static Team opponentTeam;
+    public static int roundSpawned;
+    public static int round;
+    public static int mapWidth;
+    public static int mapHeight;
+    public static int mapArea;
+    public static MapLocation mapCenter;
+    public static StringBuilder indicatorString;
 
+    public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST,};
+    public static final Direction[] ALL_DIRECTIONS = {Direction.SOUTHWEST, Direction.SOUTH, Direction.SOUTHEAST, Direction.EAST, Direction.NORTHEAST, Direction.NORTH, Direction.NORTHWEST, Direction.WEST, Direction.CENTER};
+
+    // things that change every turn
     public static MapLocation me;
     public static MapLocation spawn;
     public static RobotInfo[] allyRobots;
@@ -18,39 +30,7 @@ public class $Global {
     public static StringBuilder allyRobotsString;
     public static StringBuilder opponentRobotsString;
     public static MapInfo[] nearbyMapInfos;
-    public static int roundSpawned;
-    public static int round;
-    public static int mapWidth;
-    public static int mapHeight;
-    public static int mapArea;
-    public static MapLocation mapCenter;
     public static List<MapLocation> cheeseMines;
-
-    public static final Direction[] DIRECTIONS = {
-            Direction.NORTH,
-            Direction.NORTHEAST,
-            Direction.EAST,
-            Direction.SOUTHEAST,
-            Direction.SOUTH,
-            Direction.SOUTHWEST,
-            Direction.WEST,
-            Direction.NORTHWEST,
-    };
-    public static final Direction[] ALL_DIRECTIONS = {
-            Direction.SOUTHWEST,
-            Direction.SOUTH,
-            Direction.SOUTHEAST,
-            Direction.EAST,
-            Direction.NORTHEAST,
-            Direction.NORTH,
-            Direction.NORTHWEST,
-            Direction.WEST,
-            Direction.CENTER
-    };
-
-    public static double cooldown(int cheeseAmount, int cooldownToAdd) {
-        return cooldownToAdd + cheeseAmount * GameConstants.CHEESE_COOLDOWN_PENALTY;
-    }
 
     public static void initGlobals(RobotController rc1) throws GameActionException {
         rc = rc1;
@@ -66,15 +46,7 @@ public class $Global {
         me = rc.getLocation();
         spawn = me;
         $Motion.previousLocation = me;
-    }
-
-    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws GameActionException{
-        MapLocation intermediateStep;
-        for (int i = -1; ++i < count;){
-            intermediateStep = src.add(dir);
-            src = intermediateStep;
-        }
-        return src;
+        indicatorString = new StringBuilder();
     }
 
     public static void updateGlobals() throws GameActionException {
@@ -126,6 +98,7 @@ public class $Global {
         int numSoldiers = 4 * factor + 1;
         return numSoldiers;
     }
+
     public static int getNumSoldiers(boolean modify) throws GameActionException {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
