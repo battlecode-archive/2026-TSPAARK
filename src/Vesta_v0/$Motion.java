@@ -19,7 +19,6 @@ public class $Motion extends $Global {
     public static MapLocation exploreLocation;
     public static int turnSinceLastExploreLocation = 0;
     public static int lastMove = -1;
-    public static int movementCooldown = 0;
     public static MapLocation previousLocation;
     public static int consecutiveTurnsStuck = 0;
     public static int spreadingCounter = 0;
@@ -839,7 +838,6 @@ public class $Motion extends $Global {
             if (rc.canMove(dir)) {
                 rc.move(dir);
             }
-            movementCooldown += GameConstants.TURNING_COOLDOWN; // supposed to be moving cooldown?
             lastDir = dir;
             lastMove = rc.getRoundNum();
             RobotPlayer.updateMove();
