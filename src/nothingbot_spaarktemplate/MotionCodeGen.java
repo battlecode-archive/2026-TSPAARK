@@ -1,4 +1,4 @@
-package oldthing;
+package nothingbot_spaarktemplate;
 
 public class MotionCodeGen {
     public static void bfs20() {
