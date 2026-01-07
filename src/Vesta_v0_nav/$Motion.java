@@ -23,13 +23,8 @@ public class $Motion extends $Global {
     public static int consecutiveTurnsStuck = 0;
     public static int spreadingCounter = 0;
 
-    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws Exception {
-        MapLocation intermediateStep;
-        for (int i = -1; ++i < count;) {
-            intermediateStep = src.add(dir);
-            src = intermediateStep;
-        }
-        return src;
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
+        return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
     }
 
     public static int getManhattanDistance(MapLocation a, MapLocation b) {
