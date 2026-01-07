@@ -1,9 +1,9 @@
-package oldthing;
+package Vesta_v0_nav;
 
 public class Random {
     public static int state;
 
-    public static int rand() throws Exception {
+    public static int rand() {
         // xorshift32
         state ^= state << 13;
         state ^= state >> 17;

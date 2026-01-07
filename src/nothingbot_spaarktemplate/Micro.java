@@ -1,4 +1,4 @@
-package oldthing;
+package nothingbot_spaarktemplate;
 
 import battlecode.common.Direction;
 import battlecode.common.MapLocation;
