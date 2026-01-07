@@ -28,13 +28,13 @@ public class RobotPlayer extends $Comms {
                     rc.setIndicatorString(indicatorString.toString());
                     indicatorString = new StringBuilder();
                 } catch (GameActionException e) {
-                    System.out.println("Unexpected GameActionException");
+                    System.err.println("Unexpected GameActionException");
                     indicatorString.append(" GAErr!");
                     rc.setIndicatorString(indicatorString.toString());
                     indicatorString = new StringBuilder();
                     e.printStackTrace();
                 } catch (Exception e) {
-                    System.out.println("Unexpected Exception");
+                    System.err.println("Unexpected Exception");
                     indicatorString.append(" Err!");
                     rc.setIndicatorString(indicatorString.toString());
                     indicatorString = new StringBuilder();
@@ -47,10 +47,10 @@ public class RobotPlayer extends $Comms {
                 Clock.yield();
             }
         } catch (GameActionException e) {
-            System.out.println("Unexpected GameActionException");
+            System.err.println("Unexpected GameActionException");
             e.printStackTrace();
         } catch (Exception e) {
-            System.out.println("Unexpected Exception");
+            System.err.println("Unexpected Exception");
             e.printStackTrace();
         }
     }
