@@ -417,7 +417,7 @@ public class RatSoldier_Economy extends $Motion {
                 if (cheeseMines.size() > 1 && targetMine != null) { // and we need to pick a different one
                     MapLocation oldMine = targetMine;
                     do {
-                        targetMine = cheeseMines.get(Alfa.Random.rand() % cheeseMines.size());
+                        targetMine = cheeseMines.get(Random.rand() % cheeseMines.size());
                     } while (targetMine.equals(oldMine));
                 } else { // just pick any
                     targetMine = cheeseMines.get(Random.rand() % cheeseMines.size());
