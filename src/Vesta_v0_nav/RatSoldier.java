@@ -23,7 +23,7 @@ public class RatSoldier extends $Comms {
     private static MapLocation targetMine = null;
     private static java.util.Random rng;
 
-    public static void tryBiteCat() throws GameActionException {
+    public static void tryBiteCat() throws Exception {
         for (RobotInfo cat : cats) {
             if (rc.canAttack(cat.getLocation(), 5)) {
                 rc.attack(cat.getLocation(), 5);

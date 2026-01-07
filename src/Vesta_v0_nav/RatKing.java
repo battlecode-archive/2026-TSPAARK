@@ -15,7 +15,7 @@ public class RatKing extends $Comms {
     private static boolean[] isDirectionSafe = new boolean[$Global.DIRECTIONS.length];
     private static List<MapLocation> knownCheeseMines = new ArrayList<>();
 
-    public static void run(RobotController rc) throws GameActionException {
+    public static void run(RobotController rc) throws Exception {
         // PRE MODE BLOCK
         if (!initialRatsSpawned) {
             spawnInitialRats(rc);
@@ -54,7 +54,7 @@ public class RatKing extends $Comms {
         // Can be used for common cleanup, updating global state, or bytecode management
     }
 
-    private static void spawnInitialRats(RobotController rc) throws GameActionException {
+    private static void spawnInitialRats(RobotController rc) throws Exception {
         Direction[] cardinals = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         for (Direction dir : cardinals) {
             if (canSpawn(dir)) {
@@ -82,7 +82,7 @@ public class RatKing extends $Comms {
         }
     }
 
-    private static boolean isDirectionBlocked(RobotController rc, Direction dir, int distance) throws GameActionException {
+    private static boolean isDirectionBlocked(RobotController rc, Direction dir, int distance) throws Exception {
         for (int i = 1; i <= distance; i++) {
             MapLocation targetLocation = new MapLocation(me.x + dir.dx * i, me.y + dir.dy * i);
             if (!rc.onTheMap(targetLocation) || rc.senseMapInfo(targetLocation).isWall()) {
@@ -92,7 +92,7 @@ public class RatKing extends $Comms {
         return false;
     }
 
-    private static Direction findLongestUnexploredDiagonal(RobotController rc) throws GameActionException {
+    private static Direction findLongestUnexploredDiagonal(RobotController rc) throws Exception {
         Direction bestDir = Direction.CENTER;
         int maxDist = -1;
 
@@ -138,7 +138,7 @@ public class RatKing extends $Comms {
         return rc.canBuildRat(me.add(dir).add(dir));
     }
 
-    private static void spawn(Direction dir) throws GameActionException {
+    private static void spawn(Direction dir) throws Exception {
         rc.buildRat(me.add(dir).add(dir));
     }
 }

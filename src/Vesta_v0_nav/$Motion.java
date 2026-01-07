@@ -23,7 +23,7 @@ public class $Motion extends $Global {
     public static int consecutiveTurnsStuck = 0;
     public static int spreadingCounter = 0;
 
-    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws GameActionException {
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws Exception {
         MapLocation intermediateStep;
         for (int i = -1; ++i < count;) {
             intermediateStep = src.add(dir);
@@ -258,7 +258,7 @@ public class $Motion extends $Global {
         }
     }
 
-    public static Direction forceGenerateExplore() throws GameActionException {
+    public static Direction forceGenerateExplore() throws Exception {
         int rng = Random.rand();
         if (lastRandomDir == Direction.CENTER) {
             randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
@@ -824,10 +824,7 @@ public class $Motion extends $Global {
                 best = i;
             }
         }
-        // if (scores[best] > 0) {
         return move(ALL_DIRECTIONS[best]);
-        // }
-        // return false;
     }
 
     public static boolean move(Direction dir) throws Exception {
@@ -852,10 +849,9 @@ public class $Motion extends $Global {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        // commented out now because low bot counts
-        // if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
-        //     return true;
-        // }
+        if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
+            return true;
+        }
         return false;
     }
 

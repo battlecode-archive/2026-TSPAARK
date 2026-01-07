@@ -4,7 +4,7 @@ import battlecode.common.*;
 
 public class RobotPlayer extends $Comms {
 
-    public static void run(RobotController rc) throws GameActionException {
+    public static void run(RobotController rc) throws Exception {
         try {
             initGlobals(rc);
             indicatorString = new StringBuilder();

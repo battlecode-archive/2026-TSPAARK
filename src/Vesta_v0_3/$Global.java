@@ -52,7 +52,7 @@ public class $Global {
         return cooldownToAdd + cheeseAmount * GameConstants.CHEESE_COOLDOWN_PENALTY;
     }
 
-    public static void initGlobals(RobotController rc1) throws GameActionException {
+    public static void initGlobals(RobotController rc1) throws Exception {
         rc = rc1;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
         mapWidth = rc.getMapWidth();
@@ -68,7 +68,7 @@ public class $Global {
         $Motion.previousLocation = me;
     }
 
-    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws GameActionException{
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) throws Exception{
         MapLocation intermediateStep;
         for (int i = -1; ++i < count;){
             intermediateStep = src.add(dir);
@@ -77,7 +77,7 @@ public class $Global {
         return src;
     }
 
-    public static void updateGlobals() throws GameActionException {
+    public static void updateGlobals() throws Exception {
         me = rc.getLocation();
         allyRobots = rc.senseNearbyRobots(-1, team);
         opponentRobots = rc.senseNearbyRobots(-1, opponentTeam);
@@ -112,7 +112,7 @@ public class $Global {
         };
     }
 
-    public static int getNumSoldiers() throws GameActionException {
+    public static int getNumSoldiers() throws Exception {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats
@@ -126,7 +126,7 @@ public class $Global {
         int numSoldiers = 4 * factor + 1;
         return numSoldiers;
     }
-    public static int getNumSoldiers(boolean modify) throws GameActionException {
+    public static int getNumSoldiers(boolean modify) throws Exception {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats
