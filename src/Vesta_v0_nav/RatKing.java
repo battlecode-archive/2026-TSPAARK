@@ -5,6 +5,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class RatKing extends $Comms {
+    // Define the different operational modes for the RatKing
+    private enum Mode {
+        EXPLORE,        // Focus on exploring the map with rats
+        DEFEND_CAT,     // Respond to detected enemy cats, possibly with suicide missions
+        DEFEND_RAT,     // Protect existing rats from threats
+        REPOSITION      // Move the RatKing to a more advantageous position
+    }
 
     private static Mode currentMode = Mode.EXPLORE; // Default mode
     private static int initialRatsSpawned = 0;
@@ -57,27 +64,16 @@ public class RatKing extends $Comms {
     }
 
     private static void spawnInitialRats(RobotController rc) throws Exception {
-        Direction[] cardinals = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-        Direction dir = cardinals[initialRatsSpawned];
+        Direction dir = CARDINAL_DIRECTIONS[initialRatsSpawned];
         if (canSpawn(dir)) {
             if (!isDirectionBlocked(rc, dir, 5)) {
                 spawn(dir);
-                try {
-                    hasExploredDirection[$Global.dirOrd(dir)] = true;
-                } catch (Exception e) {
-                    // Should not happen as cardinals are in $Global.DIRECTIONS
-                    System.out.println("Error marking cardinal direction as explored: " + e.getMessage());
-                }
+                hasExploredDirection[dir.ordinal()] = true;
             } else {
                 Direction longestDiagonal = findLongestUnexploredDiagonal(rc);
                 if (longestDiagonal != null && canSpawn(longestDiagonal)) {
                     spawn(longestDiagonal);
-                    try {
-                        hasExploredDirection[$Global.dirOrd(longestDiagonal)] = true;
-                    } catch (Exception e) {
-                        // Should not happen as diagonals are in $Global.DIRECTIONS
-                        System.out.println("Error marking diagonal direction as explored: " + e.getMessage());
-                    }
+                    hasExploredDirection[longestDiagonal.ordinal()] = true;
                 }
             }
         }
@@ -97,42 +93,28 @@ public class RatKing extends $Comms {
         Direction bestDir = Direction.CENTER;
         int maxDist = -1;
 
-        Direction[] diagonals = {Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST, Direction.NORTHWEST};
         MapLocation me = rc.getLocation();
         int mapWidth = rc.getMapWidth();
         int mapHeight = rc.getMapHeight();
 
-        for (Direction dir : diagonals) {
-            try {
-                // Ensure the direction is one that can be ordered and is not CENTER
-                if ($Global.dirOrd(dir) < $Global.DIRECTIONS.length && !hasExploredDirection[$Global.dirOrd(dir)]) {
-                    int dist = switch (dir) {
-                        case NORTHEAST -> Math.min(mapWidth - 1 - me.x, mapHeight - 1 - me.y);
-                        case SOUTHEAST -> Math.min(mapWidth - 1 - me.x, me.y);
-                        case SOUTHWEST -> Math.min(me.x, me.y);
-                        case NORTHWEST -> Math.min(me.x, mapHeight - 1 - me.y);
-                        default -> 0;
-                    };
+        for (Direction dir : $Global.DIAGONAL_DIRECTIONS) {
+            // Ensure the direction is one that can be ordered and is not CENTER
+            if (dir.ordinal() < DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
+                int dist = switch (dir) {
+                    case NORTHEAST -> Math.min(mapWidth - 1 - me.x, mapHeight - 1 - me.y);
+                    case SOUTHEAST -> Math.min(mapWidth - 1 - me.x, me.y);
+                    case SOUTHWEST -> Math.min(me.x, me.y);
+                    case NORTHWEST -> Math.min(me.x, mapHeight - 1 - me.y);
+                    default -> 0;
+                };
 
-                    if (dist > maxDist) {
-                        maxDist = dist;
-                        bestDir = dir;
-                    }
+                if (dist > maxDist) {
+                    maxDist = dist;
+                    bestDir = dir;
                 }
-            } catch (Exception e) {
-                // Should not happen if logic for $Global.dirOrd is correct
-                System.out.println("Error in findLongestUnexploredDiagonal: " + e.getMessage());
             }
         }
         return bestDir;
-    }
-
-    // Define the different operational modes for the RatKing
-    private enum Mode {
-        EXPLORE,        // Focus on exploring the map with rats
-        DEFEND_CAT,     // Respond to detected enemy cats, possibly with suicide missions
-        DEFEND_RAT,     // Protect existing rats from threats
-        REPOSITION      // Move the RatKing to a more advantageous position
     }
 
     private static boolean canSpawn(Direction dir) {

@@ -21,23 +21,11 @@ public class $Global {
     /** MapData contains MapInfo for the entire map, updated as often as possible */
     static MapInfo[] mapData;
 
-    public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST,};
-    public static final Direction[] ALL_DIRECTIONS = {Direction.SOUTHWEST, Direction.SOUTH, Direction.SOUTHEAST, Direction.EAST, Direction.NORTHEAST, Direction.NORTH, Direction.NORTHWEST, Direction.WEST, Direction.CENTER};
-
-    public static int dirOrd(Direction d) throws Exception {
-        return switch (d) {
-            case Direction.SOUTHWEST -> 0;
-            case Direction.SOUTH -> 1;
-            case Direction.SOUTHEAST -> 2;
-            case Direction.EAST -> 3;
-            case Direction.NORTHEAST -> 4;
-            case Direction.NORTH -> 5;
-            case Direction.NORTHWEST -> 6;
-            case Direction.WEST -> 7;
-            case Direction.CENTER -> 8;
-            default -> throw new Exception("how did you get an invalid dir bros trying to go up");
-        };
-    }
+    // should be the same as ordered in the API
+    public static final Direction[] DIRECTIONS = {Direction.WEST, Direction.NORTHWEST, Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST};
+    public static final Direction[] ALL_DIRECTIONS = Direction.allDirections();
+    public static final Direction[] CARDINAL_DIRECTIONS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    public static final Direction[] DIAGONAL_DIRECTIONS = {Direction.NORTHWEST, Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST};
 
     // things that change every turn
     public static MapLocation me;

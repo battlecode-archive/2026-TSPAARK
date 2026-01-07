@@ -298,6 +298,7 @@ public class $Motion extends $Global {
             if (d == Direction.CENTER) {
                 d = rc.getLocation().directionTo(dest);
             }
+            indicatorString.append("BUG2:").append(d).append(" ");
             microMove(m.micro(d, dest));
         }
     }
@@ -335,12 +336,16 @@ public class $Motion extends $Global {
      * Default movement micro - avoid clusters of bots, especially on non-allied paint
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+        indicatorString.append("D=").append(d).append(" ");
         int[] scores = new int[9];
-        scores[dirOrd(d)] += 20;
+        scores[d.ordinal()] += 20;
         if (d != Direction.CENTER) {
-            scores[dirOrd(d.rotateLeft())] += 15;
-            scores[dirOrd(d.rotateRight())] += 15;
+            scores[d.ordinal()] += 15;
+            scores[d.ordinal()] += 15;
         }
+        indicatorString.append("SCORES=");
+        for (int i = 0; i < 9; i++) indicatorString.append(scores[i]).append(",");
+        indicatorString.append(" ");
         return scores;
     };
 
