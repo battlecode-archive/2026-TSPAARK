@@ -7,12 +7,14 @@ public class RobotPlayer extends $Comms {
     public static void run(RobotController rc) throws GameActionException {
         try {
             initGlobals(rc);
+            indicatorString = new StringBuilder();
             // init bytecode count
-            indicatorString.append("INIT " + Clock.getBytecodeNum() + " ");
+            indicatorString.append("INIT=" + Clock.getBytecodeNum() + " ");
             while (true) {
                 int r = rc.getRoundNum();
                 try {
-                    updateGlobals();
+                    updateNewTurnGlobals();
+                    indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
                     // BOT CODE GOES HERE
                     // BOT CODE GOES HERE
                     if (rc.getType() == UnitType.RAT_KING) {

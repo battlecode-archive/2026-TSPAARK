@@ -2,9 +2,6 @@ package Vesta_v0;
 
 import battlecode.common.*;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class $Global {
     // common rc stuff
     public static RobotController rc;
@@ -18,23 +15,24 @@ public class $Global {
     public static MapLocation mapCenter;
     public static StringBuilder indicatorString;
 
+    // big map tracking thing that gets updated
+    static MapInfo[] mapData;
+
     public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST,};
     public static final Direction[] ALL_DIRECTIONS = {Direction.SOUTHWEST, Direction.SOUTH, Direction.SOUTHEAST, Direction.EAST, Direction.NORTHEAST, Direction.NORTH, Direction.NORTHWEST, Direction.WEST, Direction.CENTER};
 
     // things that change every turn
     public static MapLocation me;
     public static MapLocation spawn;
-    public static RobotInfo[] allyRobots;
-    public static RobotInfo[] opponentRobots;
-    public static RobotInfo[] cats;
-    public static StringBuilder allyRobotsString;
-    public static StringBuilder opponentRobotsString;
-    public static MapInfo[] nearbyMapInfos;
-    public static List<MapLocation> cheeseMines;
+    public static ZLinkedList<RobotInfo> allyRobots;
+    public static ZLinkedList<RobotInfo> opponentRobots;
+    public static ZLinkedList<RobotInfo> cats;
+    public static StringBuilder allyRobotLocationString;
+    public static StringBuilder opponentRobotLocationString;
+    public static StringBuilder catLocationString;
+    public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
-    // big map tracking thing that gets updated
-    
-
+    /**Run at start of round */
     public static void initGlobals(RobotController rc1) throws GameActionException {
         rc = rc1;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
@@ -45,31 +43,36 @@ public class $Global {
         team = rc.getTeam();
         opponentTeam = team.opponent();
         roundSpawned = rc.getRoundNum();
-        cheeseMines = new ArrayList<>();
+        mapData = new MapInfo[mapHeight * mapWidth];
         me = rc.getLocation();
         spawn = me;
         $Motion.previousLocation = me;
         indicatorString = new StringBuilder();
     }
 
-    public static void updateGlobals() throws GameActionException {
+    /**Resets globals for the start of a new turn */
+    public static void updateNewTurnGlobals() throws GameActionException {
         me = rc.getLocation();
+        allyRobots.clear();
+        opponentRobots.clear();
+        cats.clear();
+    }
+
+    /**Updates globals for the turn */
+    public static void updateGlobals() throws GameActionException {
         allyRobots = rc.senseNearbyRobots(-1, team);
         opponentRobots = rc.senseNearbyRobots(-1, opponentTeam);
         cats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         allyRobotsString = new StringBuilder();
         for (int i = allyRobots.length; --i >= 0;) {
-            if (allyRobots[i].type.isRobotType()) {
-                allyRobotsString.append(allyRobots[i].location.toString());
-            }
+            allyRobotsString.append(allyRobots[i].location.toString());
         }
         opponentRobotsString = new StringBuilder();
         for (int i = opponentRobots.length; --i >= 0;) {
-            if (opponentRobots[i].type.isRobotType()) {
-                opponentRobotsString.append(opponentRobots[i].location.toString());
-            }
+            opponentRobotsString.append(opponentRobots[i].location.toString());
         }
         nearbyMapInfos = rc.senseNearbyMapInfos();
+
     }
 
     public static int dirOrd(Direction d) throws Exception {
