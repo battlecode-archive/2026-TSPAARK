@@ -1,4 +1,4 @@
-package nothingbot_spaarktemplate;
+package nothingbot;
 
 public class Random {
     public static int state;

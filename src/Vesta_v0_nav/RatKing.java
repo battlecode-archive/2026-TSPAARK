@@ -15,9 +15,9 @@ public class RatKing extends $Comms {
     private static int initialRatsSpawned = 0;
 
     // Tracking variables for exploration and safety
-    // The size of these arrays will correspond to the number of possible directions in $Global.DIRECTIONS (8 directions)
-    private static boolean[] hasExploredDirection = new boolean[$Global.DIRECTIONS.length];
-    private static boolean[] isDirectionSafe = new boolean[$Global.DIRECTIONS.length];
+    // The size of these arrays will correspond to the number of possible directions in DIRECTIONS (8 directions)
+    private static boolean[] hasExploredDirection = new boolean[DIRECTIONS.length];
+    private static boolean[] isDirectionSafe = new boolean[DIRECTIONS.length];
     private static ZArrayList<MapLocation> knownCheeseMines = new ZArrayList<>();
 
     public static void run(RobotController rc) throws Exception {
@@ -29,11 +29,11 @@ public class RatKing extends $Comms {
             initialRatsSpawned++;
 
             indicatorString.append("DirExp=[");
-            for (int i = 0; i < $Global.DIRECTIONS.length; i++) {
+            for (int i = 0; i < DIRECTIONS.length; i++) {
                 indicatorString.append(hasExploredDirection[i] ? "1" : "0");
             }
             indicatorString.append("] DirSafe=[");
-            for (int i = 0; i < $Global.DIRECTIONS.length; i++) {
+            for (int i = 0; i < DIRECTIONS.length; i++) {
                 indicatorString.append(isDirectionSafe[i] ? "1" : "0");
             }
             indicatorString.append("] ");
@@ -95,7 +95,7 @@ public class RatKing extends $Comms {
         int mapWidth = rc.getMapWidth();
         int mapHeight = rc.getMapHeight();
 
-        for (Direction dir : $Global.DIAGONAL_DIRECTIONS) {
+        for (Direction dir : DIAGONAL_DIRECTIONS) {
             // Ensure the direction is one that can be ordered and is not CENTER
             if (dir.ordinal() < DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
                 int dist = switch (dir) {

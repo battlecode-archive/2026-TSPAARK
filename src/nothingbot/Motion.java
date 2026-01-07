@@ -1,4 +1,4 @@
-package nothingbot_spaarktemplate;
+package nothingbot;
 
 import battlecode.common.*;
 
