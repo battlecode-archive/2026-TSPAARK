@@ -15,6 +15,9 @@ public class $Global {
     public static MapLocation mapCenter;
     public static StringBuilder indicatorString;
 
+    // OOPS
+    public static MapInfo[] nearbyMapInfos;
+
     // big map tracking thing that gets updated
     static MapInfo[] mapData;
 
@@ -50,28 +53,30 @@ public class $Global {
         indicatorString = new StringBuilder();
     }
 
+
     /**Resets globals for the start of a new turn */
     public static void updateNewTurnGlobals() throws GameActionException {
         me = rc.getLocation();
         allyRobots.clear();
         opponentRobots.clear();
         cats.clear();
+        nearbyMapInfos = rc.senseNearbyMapInfos();
     }
 
     /**Updates globals for the turn */
     public static void updateGlobals() throws GameActionException {
-        allyRobots = rc.senseNearbyRobots(-1, team);
-        opponentRobots = rc.senseNearbyRobots(-1, opponentTeam);
-        cats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        allyRobotsString = new StringBuilder();
-        for (int i = allyRobots.length; --i >= 0;) {
-            allyRobotsString.append(allyRobots[i].location.toString());
-        }
-        opponentRobotsString = new StringBuilder();
-        for (int i = opponentRobots.length; --i >= 0;) {
-            opponentRobotsString.append(opponentRobots[i].location.toString());
-        }
-        nearbyMapInfos = rc.senseNearbyMapInfos();
+        // RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
+        // RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
+        // RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+        // allyRobotsString = new StringBuilder();
+        // for (int i = allyRobots.length; --i >= 0;) {
+        //     allyRobotsString.append(allyRobots[i].location.toString());
+        // }
+        // opponentRobotsString = new StringBuilder();
+        // for (int i = opponentRobots.length; --i >= 0;) {
+        //     opponentRobotsString.append(opponentRobots[i].location.toString());
+        // }
+        // nearbyMapInfos = rc.senseNearbyMapInfos();
 
     }
 

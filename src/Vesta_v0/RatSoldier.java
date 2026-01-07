@@ -37,15 +37,16 @@ public class RatSoldier extends $Comms {
             rng = new java.util.Random(rc.getID());
         }
 
-        if (cats.length > 0) {
+        if (!cats.isEmpty()) {
+            RobotInfo cat = cats.first.el;
             lastCatSightingTurn = rc.getRoundNum();
-            MapLocation catLocation = cats[0].getLocation();
+            MapLocation catLocation = cat.getLocation();
             lastCatSightingLocation = catLocation;
             int locationData = intFromMapLocation(catLocation, 1);
             int squeakType = 0; // 0 for cat
             int encodedMessage = (locationData << 3) | squeakType;
             rc.squeak(encodedMessage);
-            doCombat(cats[0]);
+            doCombat(cat);
         }
 
         Message[] squeaks = rc.readSqueaks(-1);

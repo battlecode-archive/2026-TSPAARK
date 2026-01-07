@@ -139,10 +139,8 @@ public class $Motion extends $Global {
         }
         if (rc.isMovementReady()) {
             MapLocation target = me;
-            for (int i = allyRobots.length; --i >= 0;) {
-                // ignore towers
-                if (!allyRobots[i].type.isRobotType())
-                    target = target.subtract(me.directionTo(allyRobots[i].getLocation()));
+            for (RobotInfo bot : allyRobots) {
+                target = target.subtract(me.directionTo(bot.getLocation()));
             }
             for (int i = 8; --i >= 0;) {
                 if (!rc.canMove(DIRECTIONS[i])) {
