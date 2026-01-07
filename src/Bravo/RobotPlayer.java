@@ -16,13 +16,16 @@ public class RobotPlayer {
                     G.indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
                     // BOT CODE GOES HERE
                     // BOT CODE GOES HERE
-                    if (rc.getType() == UnitType.RAT_KING) {
-                        RatKing.run(rc);
-                    } else {
-                        RatSoldier.run(rc);
+                    switch (rc.getType()) {
+                        case RAT_KING -> RatKing.run();
+                        case BABY_RAT -> RatSoldier.run();
+                        default -> {
+                            // what
+                        }
                     }
                     // BOT CODE GOES HERE
                     // BOT CODE GOES HERE
+                    G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
                     rc.setIndicatorString(G.indicatorString.toString());
                     G.indicatorString = new StringBuilder();
                 } catch (GameActionException e) {

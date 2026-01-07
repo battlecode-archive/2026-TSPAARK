@@ -3,16 +3,20 @@ package Bravo;
 import battlecode.common.*;
 
 public class G {
-    // common rc stuff
+    public static final boolean ENABLE_INDICATORS = true;
+
+    // robot things that dont change
     public static RobotController rc;
     public static Team team;
     public static Team opponentTeam;
     public static int roundSpawned;
-    public static int round;
     public static int mapWidth;
     public static int mapHeight;
     public static int mapArea;
     public static MapLocation mapCenter;
+    public static MapLocation spawn;
+
+    // the all-important indicator string
     public static StringBuilder indicatorString;
 
     public static MapInfo[] visibleMapInfos;
@@ -27,7 +31,7 @@ public class G {
 
     // things that change every turn
     public static MapLocation me;
-    public static MapLocation spawn;
+    public static int round;
     public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
     public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
@@ -36,7 +40,7 @@ public class G {
     public static StringBuilder catLocationString;
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
-    /** Run at start of round */
+    /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
         G.rc = rc;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
@@ -56,6 +60,7 @@ public class G {
     /** Resets globals for the start of a new turn */
     public static void updateTurn() throws Exception {
         me = rc.getLocation();
+        round = rc.getRoundNum();
         allyRobots.clear();
         opponentRobots.clear();
         cats.clear();
@@ -82,6 +87,7 @@ public class G {
 
     /** Updates globals during a turn */
     public static void updateInfos() throws Exception {
+        me = rc.getLocation();
         // merging new information with old stuff to combat vision cone
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);

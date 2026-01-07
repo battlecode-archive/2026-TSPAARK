@@ -3,8 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_EXPLORE_INDICATORS = true;
-    public static final boolean ENABLE_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_MICRO_INDICATORS = false;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -463,9 +462,16 @@ public class Motion {
             }
         }
         if (ENABLE_MICRO_INDICATORS) {
-            G.rc.setIndicatorLine(G.me, G.me.add(G.me.directionTo(dest)), 0, 0, 0);
-            G.rc.setIndicatorLine(G.me, G.me.add(d), 80, 80, 80);
-            G.rc.setIndicatorLine(G.me, G.me.add(G.ALL_DIRECTIONS[best]), 140, 140, 140);
+            G.rc.setIndicatorDot(G.me, 0, 0, 0);
+            MapLocation loc = G.me.add(G.me.directionTo(dest));
+            if (G.rc.onTheMap(loc))
+                G.rc.setIndicatorLine(G.me, loc, 0, 0, 0);
+            loc = G.me.add(d);
+            if (G.rc.onTheMap(loc))
+                G.rc.setIndicatorLine(G.me, loc, 80, 80, 80);
+            loc = G.me.add(G.ALL_DIRECTIONS[best]);
+            if (G.rc.onTheMap(loc))
+                G.rc.setIndicatorLine(G.me, loc, 140, 140, 140);
         }
         return move(G.ALL_DIRECTIONS[best]);
     }

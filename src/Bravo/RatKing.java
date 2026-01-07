@@ -3,28 +3,71 @@ package Bravo;
 import battlecode.common.*;
 
 public class RatKing {
-    // Define the different operational modes for the RatKing
+    public static final boolean ENABLE_INDICATORS = true;
+
     private enum Mode {
-        EXPLORE,        // Focus on exploring the map with rats
-        DEFEND_CAT,     // Respond to detected enemy cats, possibly with suicide missions
-        DEFEND_RAT,     // Protect existing rats from threats
-        REPOSITION      // Move the RatKing to a more advantageous position
+        /** Focus on exploring the map with rats */
+        EXPLORE(0, 255, 0),
+        /** Respond to detected enemy cats, possibly with suicide missions */
+        DEFEND_CAT(255, 0, 0),
+        /** Protect existing rats from threats */
+        DEFEND_RAT(255, 0, 255),
+        /** Move the RatKing to a more advantageous position */
+        REPOSITION(0, 0, 255);
+
+        public final int r, g, b;
+
+        Mode(int r, int g, int b) {
+            this.r = r;
+            this.g = g;
+            this.b = b;
+        }
     }
 
-    private static Mode currentMode = Mode.EXPLORE; // Default mode
+    private static Mode mode = Mode.EXPLORE;
     private static int initialRatsSpawned = 0;
 
-    // Tracking variables for exploration and safety
-    // The size of these arrays will correspond to the number of possible directions in DIRECTIONS (8 directions)
     private static boolean[] hasExploredDirection = new boolean[G.DIRECTIONS.length];
     private static boolean[] isDirectionSafe = new boolean[G.DIRECTIONS.length];
 
-    public static void run(RobotController rc) throws Exception {
-        // PRE MODE BLOCK
+    public static void run() throws Exception {
+        runPre();
+        G.indicatorString.append("CHECK_").append(mode).append(" ");
+        switch (mode) {
+            case EXPLORE -> checkExplore();
+            case DEFEND_CAT -> checkDefendCat();
+            case DEFEND_RAT -> checkDefendRat();
+            case REPOSITION -> checkReposition();
+        }
+        G.indicatorString.append(mode).append(" ");
+        switch (mode) {
+            case EXPLORE -> runExplore();
+            case DEFEND_CAT -> runDefendCat();
+            case DEFEND_RAT -> runDefendRat();
+            case REPOSITION -> runReposition();
+        }
+        runPost();
+    }
+
+    // pre
+
+    private static void runPre() throws Exception {
         int encodedLocation = Comms.packLocation8(G.me);
-        rc.writeSharedArray(0, encodedLocation);
+        G.rc.writeSharedArray(0, encodedLocation);
         if (initialRatsSpawned < 4) {
-            spawnInitialRats(rc);
+            Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
+            if (canSpawn(dir)) {
+                if (!isDirectionBlocked(dir, 5)) {
+                    spawn(dir);
+                    hasExploredDirection[dir.ordinal()] = true;
+                } else {
+                    Direction longestDiagonal = findLongestUnexploredDiagonal();
+                    if (longestDiagonal != null && canSpawn(longestDiagonal)) {
+                        spawn(longestDiagonal);
+                        hasExploredDirection[longestDiagonal.ordinal()] = true;
+                    }
+                }
+            }
             initialRatsSpawned++;
 
             G.indicatorString.append("DirExp=[");
@@ -37,62 +80,55 @@ public class RatKing {
             }
             G.indicatorString.append("] ");
         }
-
-        // MODE BLOCK
-        // This block contains the main logic for each mode
-        switch (currentMode) {
-            case EXPLORE:
-                // Logic for exploring the map
-                break;
-            case DEFEND_CAT:
-                // Logic for defending against cats
-                break;
-            case DEFEND_RAT:
-                // Logic for defending rats (e.g., from traps, enemy units)
-                break;
-            case REPOSITION:
-                // Logic for moving the RatKing to a new strategic position
-                break;
-        }
-
-        // POST MODE BLOCK
-        // This block runs after the main mode logic
-        // Can be used for common cleanup, updating global state, or bytecode management
     }
 
-    private static void spawnInitialRats(RobotController rc) throws Exception {
-        Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
-        if (canSpawn(dir)) {
-            if (!isDirectionBlocked(rc, dir, 5)) {
-                spawn(dir);
-                hasExploredDirection[dir.ordinal()] = true;
-            } else {
-                Direction longestDiagonal = findLongestUnexploredDiagonal(rc);
-                if (longestDiagonal != null && canSpawn(longestDiagonal)) {
-                    spawn(longestDiagonal);
-                    hasExploredDirection[longestDiagonal.ordinal()] = true;
-                }
-            }
-        }
+    // state machine mode change
+
+    private static void checkExplore() throws Exception {}
+
+    private static void checkDefendCat() throws Exception {}
+
+    private static void checkDefendRat() throws Exception {}
+
+    private static void checkReposition() throws Exception {}
+
+    // state machine execution
+
+    private static void runExplore() throws Exception {}
+
+    private static void runDefendCat() throws Exception {}
+
+    private static void runDefendRat() throws Exception {}
+
+    private static void runReposition() throws Exception {}
+
+    // post
+
+    private static void runPost() throws Exception {
+        // Set mode indicators AFTER moving
+        if (G.ENABLE_INDICATORS)
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
     }
 
-    private static boolean isDirectionBlocked(RobotController rc, Direction dir, int distance) throws Exception {
+    // spawning explore rats
+
+    private static boolean isDirectionBlocked(Direction dir, int distance) throws Exception {
         for (int i = 1; i <= distance; i++) {
             MapLocation targetLocation = new MapLocation(G.me.x + dir.dx * i, G.me.y + dir.dy * i);
-            if (!rc.canSenseLocation(targetLocation) || rc.senseMapInfo(targetLocation).isWall()) {
+            if (!G.rc.canSenseLocation(targetLocation) || G.rc.senseMapInfo(targetLocation).isWall()) {
                 return true;
             }
         }
         return false;
     }
 
-    private static Direction findLongestUnexploredDiagonal(RobotController rc) throws Exception {
+    private static Direction findLongestUnexploredDiagonal() throws Exception {
         Direction bestDir = Direction.CENTER;
         int maxDist = -1;
 
-        MapLocation me = rc.getLocation();
-        int mapWidth = rc.getMapWidth();
-        int mapHeight = rc.getMapHeight();
+        MapLocation me = G.rc.getLocation();
+        int mapWidth = G.rc.getMapWidth();
+        int mapHeight = G.rc.getMapHeight();
 
         for (Direction dir : G.DIAGONAL_DIRECTIONS) {
             // Ensure the direction is one that can be ordered and is not CENTER
