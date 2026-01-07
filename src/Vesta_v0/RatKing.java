@@ -1,111 +1,52 @@
 package Vesta_v0;
 
 import battlecode.common.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RatKing extends $Comms {
-    private static boolean isFleeing = false;
-    private static MapLocation originalLocation = null;
-    private static int turnsWithoutCat = 0;
-    private static Direction lastCatDirection = null;
-    private static int lastCatSightingTurn = 0;
 
-    public static void run(RobotController rc) throws Exception {
-        int encodedLocation = intFromMapLocation(me, 4);
-        rc.writeSharedArray(0, encodedLocation);
+    private static Mode currentMode = Mode.EXPLORE; // Default mode
 
-        if (cats.length > 0) {
-            // Cat is visible
-            turnsWithoutCat = 0;
-            lastCatSightingTurn = rc.getRoundNum();
-            lastCatDirection = me.directionTo(cats[0].getLocation());
+    // Tracking variables for exploration and safety
+    // The size of these arrays will correspond to the number of possible directions in $Global.DIRECTIONS
+    private static boolean[] hasExploredDirection = new boolean[$Global.DIRECTIONS.length];
+    private static boolean[] isDirectionSafe = new boolean[$Global.DIRECTIONS.length];
+    private static List<MapLocation> knownCheeseMines = new ArrayList<>();
 
-            if (!isFleeing) {
-                isFleeing = true;
-                if (originalLocation == null) {
-                    originalLocation = me;
-                }
-            }
+    public static void run(RobotController rc) throws GameActionException {
+        // PRE MODE BLOCK
+        // This block runs before the main mode logic
+        // Can be used for common setup or checks before deciding on a mode
+        // For example, checking for urgent threats or global conditions
 
-            MapLocation catLocation = cats[0].getLocation();
-            // Spawn one rat towards the cat, 2 squares away
-            Direction dirToCat = me.directionTo(catLocation);
-
-            // Move away from the cat
-            bugnavAway(catLocation);
-            Direction spawnDir = dirToCat;
-            MapLocation spawnLoc = me.add(spawnDir).add(spawnDir);
-            spawnDir = spawnDir.rotateRight();
-            rc.setIndicatorDot(spawnLoc, 255, 0, 0);
-            if (rc.canPlaceCatTrap(spawnLoc)) {
-                rc.placeCatTrap(spawnLoc);
-            } else {
-                spawnLoc = me.add(spawnDir).add(spawnDir);
-                rc.setIndicatorDot(spawnLoc, 255, 0, 0);
-                if (rc.canPlaceCatTrap(spawnLoc)) {
-                    rc.placeCatTrap(spawnLoc);
-                } else {
-                    spawnDir = spawnDir.rotateLeft().rotateLeft();
-                    spawnLoc = me.add(spawnDir).add(spawnDir);
-                    if (rc.canPlaceCatTrap(spawnLoc)) {
-                        rc.placeCatTrap(spawnLoc);
-                    }
-                }
-            }
-            if (rc.canPlaceDirt(spawnLoc)) {
-                rc.placeDirt(spawnLoc);
-            }
-
-
-        } else {
-            // No cat is visible
-            if (isFleeing) {
-                turnsWithoutCat++;
-                if (turnsWithoutCat >= 3) {
-                    isFleeing = false;
-                }
-            }
-            if (!isFleeing) {
-                // Not fleeing anymore, or never was.
-                if (originalLocation != null) {
-                    if (me.distanceSquaredTo(originalLocation) > 2) {
-                        bugnavTowards(originalLocation);
-                    } else {
-                        originalLocation = null; // We are back.
-                    }
-                } else {
-                    // At home base
-                    if (lastCatDirection != null && rc.getRoundNum() - lastCatSightingTurn <= 50) {
-                        // Build a dirt wall
-                        Direction wallDir = lastCatDirection.rotateLeft().rotateLeft(); // Perpendicular
-                        MapLocation centerWall = me.add(lastCatDirection).add(lastCatDirection); // 2 units away
-
-                        MapLocation[] wallLocs = {
-                            centerWall.add(wallDir.opposite()),
-                            centerWall,
-                            centerWall.add(wallDir)
-                        };
-
-                        for (MapLocation loc : wallLocs) {
-                            if (rc.canPlaceDirt(loc)) {
-                                rc.placeDirt(loc);
-                                break;
-                            }
-                        }
-                    } else {
-                        // Normal operation: spawn rats
-                        lastCatDirection = null; // Forget old cat direction
-                        if (getNumSoldiers() < 8) {
-                            for (Direction dir : DIRECTIONS) {
-                                MapLocation spawnLoc = me.add(dir).add(dir);
-                                if (rc.canBuildRat(spawnLoc)) {
-                                    rc.buildRat(spawnLoc);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        // MODE BLOCK
+        // This block contains the main logic for each mode
+        switch (currentMode) {
+            case EXPLORE:
+                // Logic for exploring the map
+                break;
+            case DEFEND_CAT:
+                // Logic for defending against cats
+                break;
+            case DEFEND_RAT:
+                // Logic for defending rats (e.g., from traps, enemy units)
+                break;
+            case REPOSITION:
+                // Logic for moving the RatKing to a new strategic position
+                break;
         }
+
+        // POST MODE BLOCK
+        // This block runs after the main mode logic
+        // Can be used for common cleanup, updating global state, or bytecode management
+    }
+
+    // Define the different operational modes for the RatKing
+    private enum Mode {
+        EXPLORE,        // Focus on exploring the map with rats
+        DEFEND_CAT,     // Respond to detected enemy cats, possibly with suicide missions
+        DEFEND_RAT,     // Protect existing rats from threats
+        REPOSITION      // Move the RatKing to a more advantageous position
     }
 }

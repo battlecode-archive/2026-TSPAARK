@@ -72,10 +72,10 @@ public class RobotPlayer extends $Global {
     public static void updateMove() throws Exception {
         // every time we move
         updateGlobals();
-        $Motion.lastVisitedLocations.append(me.toString());
-        switch ($Motion.lastVisitedLocations.length() % 8) {
+        Vesta_v0_3.$Motion.lastVisitedLocations.append(me.toString());
+        switch (Vesta_v0_3.$Motion.lastVisitedLocations.length() % 8) {
             case 6:
-                $Motion.lastVisitedLocations.append("  ");
+                Vesta_v0_3.$Motion.lastVisitedLocations.append("  ");
                 break;
             case 7:
                 $Motion.lastVisitedLocations.append(" ");

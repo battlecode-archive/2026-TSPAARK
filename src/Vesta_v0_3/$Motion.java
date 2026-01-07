@@ -85,9 +85,9 @@ public class $Motion extends $Global {
     }
 
     public static Direction forceGenerateExplore() throws GameActionException {
-        int rng = Random.rand();
+        int rng = Vesta_v0_3.Random.rand();
         if (lastRandomDir == Direction.CENTER) {
-            randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
+            randomDir = DIRECTIONS[Vesta_v0_3.Random.rand() % DIRECTIONS.length];
         } else if (rng % 5 == 0) {
             randomDir = lastRandomDir.rotateLeft();
         } else if (rng % 5 == 1) {
@@ -101,7 +101,7 @@ public class $Motion extends $Global {
         }
 
         turnSinceLastExploreLocation = 0;
-        exploreLocation = translateByStepsCount(me, randomDir, Random.rand() % (mapHeight + mapWidth) / 2);
+        exploreLocation = translateByStepsCount(me, randomDir, Vesta_v0_3.Random.rand() % (mapHeight + mapWidth) / 2);
         lastRandomDir = randomDir;
 
         return randomDir;
@@ -175,7 +175,7 @@ public class $Motion extends $Global {
         moveRandomly(defaultMicro);
     }
 
-    public static void moveRandomly(Micro m) throws Exception {
+    public static void moveRandomly(Vesta_v0_3.Micro m) throws Exception {
         if (rc.isMovementReady()) {
             boolean stuck = true;
             for (int i = 8; --i >= 0;) {
@@ -188,7 +188,7 @@ public class $Motion extends $Global {
             }
             // move in a random direction but minimize making useless moves back to where
             // you came from
-            Direction direction = DIRECTIONS[Random.rand() & 7];
+            Direction direction = DIRECTIONS[Vesta_v0_3.Random.rand() & 7];
             if (direction == lastRandomDir.opposite() && rc.canMove(direction.opposite())) {
                 direction = direction.opposite();
             }
@@ -202,7 +202,7 @@ public class $Motion extends $Global {
         spreadRandomly(defaultMicro);
     }
 
-    public static void spreadRandomly(Micro m) throws Exception {
+    public static void spreadRandomly(Vesta_v0_3.Micro m) throws Exception {
         boolean stuck = true;
         for (int i = DIRECTIONS.length; --i >= 0;) {
             if (rc.canMove(DIRECTIONS[i])) {
@@ -228,9 +228,9 @@ public class $Motion extends $Global {
                 // just keep moving in the same direction as before if there's no robots nearby
                 if (round % 3 == 0 || lastRandomSpread == null) {
                     moveRandomly(); // occasionally move randomly to avoid getting stuck
-                } else if (Random.rand() % 20 == 0) {
+                } else if (Vesta_v0_3.Random.rand() % 20 == 0) {
                     // don't get stuck in corners
-                    lastRandomSpread = me.add(DIRECTIONS[Random.rand() & 7]);
+                    lastRandomSpread = me.add(DIRECTIONS[Vesta_v0_3.Random.rand() & 7]);
                     moveRandomly();
                 } else {
                     // Direction direction = bug2Helper(me, lastRandomSpread, TOWARDS, 0, 0);
@@ -420,7 +420,7 @@ public class $Motion extends $Global {
         int rightDistance = getChebyshevDistance(rightLocation, bugnavTarget);
 
         if (leftDistance == rightDistance) {
-            obstacleOnRight = (Random.rand() % 2) == 0;
+            obstacleOnRight = (Vesta_v0_3.Random.rand() % 2) == 0;
         } else obstacleOnRight = leftDistance < rightDistance;
 
         if (obstacleOnRight) {
@@ -749,7 +749,7 @@ public class $Motion extends $Global {
         // indicatorString.append("BUG-BT" + (Clock.getBytecodeNum() - a) + " ");
     }
 
-    public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
+    public static void bugnavTowards(MapLocation dest, Vesta_v0_3.Micro m) throws Exception {
         if (rc.isMovementReady()) {
             Direction d = bug2Helper(rc.getLocation(), dest, TOWARDS, 0, 0);
             // Direction d = bug2Helper(dest, TOWARDS, 0, 0);
@@ -765,7 +765,7 @@ public class $Motion extends $Global {
         bugnavAway(dest, defaultMicro);
     }
 
-    public static void bugnavAway(MapLocation dest, Micro m) throws Exception {
+    public static void bugnavAway(MapLocation dest, Vesta_v0_3.Micro m) throws Exception {
         if (rc.isMovementReady()) {
             Direction d = bug2Helper(me, dest, AWAY, 0, 0);
             if (d == Direction.CENTER) {
@@ -779,7 +779,7 @@ public class $Motion extends $Global {
         bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
     }
 
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m)
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Vesta_v0_3.Micro m)
             throws Exception {
         if (rc.isMovementReady()) {
             Direction d = bug2Helper(rc.getLocation(), dest, AROUND, minRadiusSquared, maxRadiusSquared);
@@ -813,7 +813,7 @@ public class $Motion extends $Global {
             if (scores[i] > scores[best]) {
                 best = i;
                 numBest = 1;
-            } else if (scores[i] == best && Random.rand() % ++numBest == 0) {
+            } else if (scores[i] == best && Vesta_v0_3.Random.rand() % ++numBest == 0) {
                 best = i;
             }
         }
