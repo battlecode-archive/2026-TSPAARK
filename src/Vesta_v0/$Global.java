@@ -32,6 +32,9 @@ public class $Global {
     public static MapInfo[] nearbyMapInfos;
     public static List<MapLocation> cheeseMines;
 
+    // big map tracking thing that gets updated
+    
+
     public static void initGlobals(RobotController rc1) throws GameActionException {
         rc = rc1;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
@@ -114,19 +117,5 @@ public class $Global {
             numSoldiers -= round / 100;
         }
         return numSoldiers;
-    }
-
-    public static int intFromMapLocation(MapLocation loc, int accuracy) {
-        int scaledX = loc.x / accuracy;
-        int scaledY = loc.y / accuracy;
-        int scaledWidth = mapWidth / accuracy;
-        return scaledX * scaledWidth + scaledY;
-    }
-
-    public static MapLocation mapLocationFromInt(int data, int accuracy) {
-        int scaledWidth = mapWidth / accuracy;
-        int scaledX = data / scaledWidth;
-        int scaledY = data % scaledWidth;
-        return new MapLocation(scaledX * accuracy, scaledY * accuracy);
     }
 }

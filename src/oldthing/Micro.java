@@ -1,4 +1,4 @@
-package TSPAARK;
+package oldthing;
 
 import battlecode.common.Direction;
 import battlecode.common.MapLocation;
