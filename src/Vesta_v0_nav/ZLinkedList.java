@@ -67,21 +67,22 @@ public class ZLinkedList<T> implements Iterable<T> {
     }
 
     public class ZLinkedListIterator implements Iterator<T> {
-        public Node curr;
+        public Node next;
 
         public ZLinkedListIterator(ZLinkedList<T> list) {
-            curr = list.first;
+            next = list.first;
         }
 
         @Override
         public boolean hasNext() {
-            return curr != null;
+            return next != null;
         }
 
         @Override
         public T next() {
-            curr = curr.next;
-            return curr.el;
+            T ret = next.el;
+            next = next.next;
+            return ret;
         }
     }
 }
