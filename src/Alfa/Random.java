@@ -1,4 +1,4 @@
-package Vesta_v1;
+package Alfa;
 
 public class Random {
     public static int state;

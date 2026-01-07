@@ -1,4 +1,4 @@
-package Vesta_v0_3;
+package Alfa;
 
 import battlecode.common.*;
 
@@ -241,20 +241,20 @@ public class RatSoldier extends $Motion {
             if (rc.canPlaceRatTrap(trapLoc)) {
                 rc.placeRatTrap(trapLoc);
                 rc.squeak(-1);
-                return;
+//                return;
             }
             // Try adjacent locations if ideal is blocked
             trapLoc = enemyRatLocation.add(dirFromEnemyToKing.rotateLeft());
             if (rc.canPlaceRatTrap(trapLoc)) {
                 rc.placeRatTrap(trapLoc);
                 rc.squeak(-1);
-                return;
+//                return;
             }
             trapLoc = enemyRatLocation.add(dirFromEnemyToKing.rotateRight());
             if (rc.canPlaceRatTrap(trapLoc)) {
                 rc.placeRatTrap(trapLoc);
                 rc.squeak(-1);
-                return;
+//                return;
             }
         }
 
@@ -308,7 +308,7 @@ public class RatSoldier extends $Motion {
         boolean isFacingMe = (dirToMe == catDir || dirToMe == catDir.rotateLeft() || dirToMe == catDir.rotateRight());
         boolean isMovementCooldownLow = true;
 
-        if ((me.distanceSquaredTo(spawn) <= 40 || (me.distanceSquaredTo(spawn) <= 60 && cat.getHealth() <= cat.getType().health / 2.0)) && isFacingMe && isMovementCooldownLow) {
+        if ((me.distanceSquaredTo(spawn) <= 400 || (me.distanceSquaredTo(spawn) <= 1000 && cat.getHealth() <= cat.getType().health / 2.0)) && isFacingMe && isMovementCooldownLow) {
             MapLocation catLoc = cat.getLocation();
             MapLocation bestTrapLoc = null;
             int bestDist = Integer.MAX_VALUE;
@@ -458,20 +458,6 @@ public class RatSoldier extends $Motion {
                 bugnavAroundCount = 0;
                 gatherTurnCounter = 0; // reset counter
                 return;
-            } else {
-                if (gatherTurnCounter < 3) {
-                    // Turn left 90 degrees
-                    Direction currentDir = lastDir == Direction.CENTER ? Direction.NORTH : lastDir;
-                    Direction leftDir = currentDir.rotateLeft().rotateLeft();
-                    if(move(leftDir)) { // This is the move from Motion.java
-                        gatherTurnCounter++;
-                    }
-                    rc.setIndicatorString("checking for additional cheese");
-                    return;
-                } else {
-                    // After 3 turns, reset and continue gathering
-                    gatherTurnCounter = 0;
-                }
             }
         }
 

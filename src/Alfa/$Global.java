@@ -1,4 +1,4 @@
-package Vesta_v0_3;
+package Alfa;
 
 import battlecode.common.*;
 
