@@ -38,7 +38,7 @@ public class RatSoldier extends $Comms {
         }
 
         if (!cats.isEmpty()) {
-            RobotInfo cat = cats.first.el;
+            RobotInfo cat = cats.get(0);
             lastCatSightingTurn = rc.getRoundNum();
             MapLocation catLocation = cat.getLocation();
             lastCatSightingLocation = catLocation;
@@ -145,7 +145,7 @@ public class RatSoldier extends $Comms {
     private static MapLocation findClosestCheese() {
         MapLocation closestCheese = null;
         int closestDist = Integer.MAX_VALUE;
-        for (MapInfo mapInfo : nearbyMapInfos) {
+        for (MapInfo mapInfo : visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
                 int dist = me.distanceSquaredTo(mapInfo.getMapLocation());
                 if (dist < closestDist) {
@@ -160,7 +160,7 @@ public class RatSoldier extends $Comms {
     private static MapLocation findClosestTrap() {
         MapLocation closestTrap = null;
         int closestDist = Integer.MAX_VALUE;
-        for (MapInfo info : nearbyMapInfos) {
+        for (MapInfo info : visibleMapInfos) {
             TrapType trap = info.getTrap();
             if (trap == TrapType.CAT_TRAP) {
                 int dist = me.distanceSquaredTo(info.getMapLocation());
@@ -294,7 +294,7 @@ public class RatSoldier extends $Comms {
         }
 
         // Check for pickup-able cheese
-        for (MapInfo mapInfo : nearbyMapInfos) {
+        for (MapInfo mapInfo : visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
                 if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
                     rc.pickUpCheese(mapInfo.getMapLocation());
@@ -338,7 +338,7 @@ public class RatSoldier extends $Comms {
 
         if (rc.getRawCheese() > 50) {
             int totalCheeseInVision = 0;
-            for (MapInfo mapInfo : nearbyMapInfos) {
+            for (MapInfo mapInfo : visibleMapInfos) {
                 totalCheeseInVision += mapInfo.getCheeseAmount();
             }
 
@@ -372,7 +372,7 @@ public class RatSoldier extends $Comms {
         } else {
             closestCheese = null;
             int closestDist = Integer.MAX_VALUE;
-            for (MapInfo mapInfo : nearbyMapInfos) {
+            for (MapInfo mapInfo : visibleMapInfos) {
                 if (mapInfo.getCheeseAmount() > 0) {
                     int dist = me.distanceSquaredTo(mapInfo.getMapLocation());
                     if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
@@ -461,7 +461,7 @@ public class RatSoldier extends $Comms {
 
         if (firstCheeseSighting != null) {
             // Also update cheese mines
-            for (MapInfo mapInfo : nearbyMapInfos) {
+            for (MapInfo mapInfo : visibleMapInfos) {
                 if (mapInfo.hasCheeseMine()) {
                     boolean knownMine = false;
                     for (MapLocation mine : cheeseMines) {

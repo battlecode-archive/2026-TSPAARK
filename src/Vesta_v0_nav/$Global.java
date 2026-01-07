@@ -15,27 +15,40 @@ public class $Global {
     public static MapLocation mapCenter;
     public static StringBuilder indicatorString;
 
-    // OOPS
-    public static MapInfo[] nearbyMapInfos;
-
-    // big map tracking thing that gets updated
+    static MapInfo[] visibleMapInfos;
+    /** MapData contains MapInfo for the entire map, updated as often as possible */
     static MapInfo[] mapData;
 
     public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST,};
     public static final Direction[] ALL_DIRECTIONS = {Direction.SOUTHWEST, Direction.SOUTH, Direction.SOUTHEAST, Direction.EAST, Direction.NORTHEAST, Direction.NORTH, Direction.NORTHWEST, Direction.WEST, Direction.CENTER};
 
+    public static int dirOrd(Direction d) throws Exception {
+        return switch (d) {
+            case Direction.SOUTHWEST -> 0;
+            case Direction.SOUTH -> 1;
+            case Direction.SOUTHEAST -> 2;
+            case Direction.EAST -> 3;
+            case Direction.NORTHEAST -> 4;
+            case Direction.NORTH -> 5;
+            case Direction.NORTHWEST -> 6;
+            case Direction.WEST -> 7;
+            case Direction.CENTER -> 8;
+            default -> throw new Exception("how did you get an invalid dir bros trying to go up");
+        };
+    }
+
     // things that change every turn
     public static MapLocation me;
     public static MapLocation spawn;
-    public static ZLinkedList<RobotInfo> allyRobots;
-    public static ZLinkedList<RobotInfo> opponentRobots;
-    public static ZLinkedList<RobotInfo> cats;
+    public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>(64);
+    public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
+    public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
     public static StringBuilder allyRobotLocationString;
     public static StringBuilder opponentRobotLocationString;
     public static StringBuilder catLocationString;
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
-    /**Run at start of round */
+    /** Run at start of round */
     public static void initGlobals(RobotController rc1) throws GameActionException {
         rc = rc1;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
@@ -53,47 +66,116 @@ public class $Global {
         indicatorString = new StringBuilder();
     }
 
-
-    /**Resets globals for the start of a new turn */
+    /** Resets globals for the start of a new turn */
     public static void updateNewTurnGlobals() throws GameActionException {
         me = rc.getLocation();
         allyRobots.clear();
         opponentRobots.clear();
         cats.clear();
-        nearbyMapInfos = rc.senseNearbyMapInfos();
+        RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
+        RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
+        RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+        allyRobotLocationString = new StringBuilder();
+        opponentRobotLocationString = new StringBuilder();
+        catLocationString = new StringBuilder();
+        for (int i = visibleAllies.length; --i >= 0;) {
+            allyRobots.add(visibleAllies[i]);
+            allyRobotLocationString.append(visibleAllies[i].location.toString());
+        }
+        for (int i = visibleOpponents.length; --i >= 0;) {
+            opponentRobots.add(visibleOpponents[i]);
+            opponentRobotLocationString.append(visibleOpponents[i].location.toString());
+        }
+        for (int i = visibleCats.length; --i >= 0;) {
+            cats.add(visibleCats[i]);
+            catLocationString.append(visibleCats[i].location.toString());
+        }
+        updateMapData();
     }
 
-    /**Updates globals for the turn */
+    /** Updates globals for the turn */
     public static void updateGlobals() throws GameActionException {
-        // RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
-        // RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
-        // RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        // allyRobotsString = new StringBuilder();
-        // for (int i = allyRobots.length; --i >= 0;) {
-        //     allyRobotsString.append(allyRobots[i].location.toString());
-        // }
-        // opponentRobotsString = new StringBuilder();
-        // for (int i = opponentRobots.length; --i >= 0;) {
-        //     opponentRobotsString.append(opponentRobots[i].location.toString());
-        // }
-        // nearbyMapInfos = rc.senseNearbyMapInfos();
-
+        // merging new information with old stuff to combat vision cone
+        RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
+        RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
+        RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
+        for (int i = visibleAllies.length; --i >= 0;) {
+            if (allyRobotLocationString.indexOf(visibleAllies[i].location.toString()) == -1) {
+                allyRobots.add(visibleAllies[i]);
+                allyRobotLocationString.append(visibleAllies[i].location.toString());
+            }
+        }
+        for (int i = visibleOpponents.length; --i >= 0;) {
+            if (opponentRobotLocationString.indexOf(visibleOpponents[i].location.toString()) == -1) {
+                opponentRobots.add(visibleOpponents[i]);
+                opponentRobotLocationString.append(visibleOpponents[i].location.toString());
+            }
+        }
+        for (int i = visibleCats.length; --i >= 0;) {
+            if (catLocationString.indexOf(visibleCats[i].location.toString()) == -1) {
+                cats.add(visibleCats[i]);
+                catLocationString.append(visibleCats[i].location.toString());
+            }
+        }
+        updateMapData();
     }
 
-    public static int dirOrd(Direction d) throws Exception {
-        return switch (d) {
-            case Direction.SOUTHWEST -> 0;
-            case Direction.SOUTH -> 1;
-            case Direction.SOUTHEAST -> 2;
-            case Direction.EAST -> 3;
-            case Direction.NORTHEAST -> 4;
-            case Direction.NORTH -> 5;
-            case Direction.NORTHWEST -> 6;
-            case Direction.WEST -> 7;
-            case Direction.CENTER -> 8;
-            default -> throw new Exception("how did you get an invalid dir bros trying to go up");
-        };
+    /** Update the mapInfo grid */
+    public static void updateMapData() {
+        visibleMapInfos = rc.senseNearbyMapInfos();
+        MapLocation loc;
+        for (int i = visibleMapInfos.length; --i >= 0;) {
+            loc = visibleMapInfos[i].getMapLocation();
+            mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
+        }
     }
+
+    /** Here in case for whatever reason adding MapInfo manually is necessary */
+    public static void patchMapData(MapInfo info) {
+        MapLocation loc = info.getMapLocation();
+        mapData[loc.y * mapWidth + loc.x] = info;
+    }
+
+    /** Get MapInfo for a specific location (can be null!!) */
+    public static MapInfo getMapData(MapLocation loc) {
+        return mapData[loc.y * mapWidth + loc.x];
+    }
+
+    // /**
+    //  * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+    //  * 
+    //  * @apiNote Can return a lot of null!
+    //  */
+    // public static MapInfo[] getNearbyMapData(int radiusSquared) {
+
+    // }
+
+    // /**
+    //  * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+    //  * 
+    //  * @apiNote Can return a lot of null!
+    //  */
+    // public static MapInfo[] getNearbyMapData(int radiusSquared, MapLocation center) {
+
+    // }
+
+    // /**
+    //  * Get map data within a rectangular area.
+    //  * 
+    //  * @apiNote Can return a lot of null!
+    //  */
+    // public static MapInfo[] getNearbyMapData(MapLocation corner1, MapLocation corner2) {
+
+    // }
+
+    // /**
+    //  * Get map data within a rectangular area.
+    //  * 
+    //  * @apiNote Can return a lot of null!
+    //  */
+    // public static MapInfo[] getNearbyMapData(int x, int y, int w, int h) {
+
+    // }
 
     public static int getNumSoldiers() throws GameActionException {
         int currentRatCost = rc.getCurrentRatCost();

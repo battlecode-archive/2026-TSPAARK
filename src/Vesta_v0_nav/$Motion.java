@@ -229,7 +229,7 @@ public class $Motion extends $Global {
     }
 
     public static void explore() throws Exception {
-        for (MapInfo mapInfo : nearbyMapInfos) {
+        for (MapInfo mapInfo : visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
                 if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
                     rc.pickUpCheese(mapInfo.getMapLocation());
