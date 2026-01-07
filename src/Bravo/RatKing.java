@@ -2,7 +2,7 @@ package Bravo;
 
 import battlecode.common.*;
 
-public class RatKing extends $Comms {
+public class RatKing {
     // Define the different operational modes for the RatKing
     private enum Mode {
         EXPLORE,        // Focus on exploring the map with rats
@@ -16,27 +16,26 @@ public class RatKing extends $Comms {
 
     // Tracking variables for exploration and safety
     // The size of these arrays will correspond to the number of possible directions in DIRECTIONS (8 directions)
-    private static boolean[] hasExploredDirection = new boolean[DIRECTIONS.length];
-    private static boolean[] isDirectionSafe = new boolean[DIRECTIONS.length];
-    private static ZArrayList<MapLocation> knownCheeseMines = new ZArrayList<>();
+    private static boolean[] hasExploredDirection = new boolean[G.DIRECTIONS.length];
+    private static boolean[] isDirectionSafe = new boolean[G.DIRECTIONS.length];
 
     public static void run(RobotController rc) throws Exception {
         // PRE MODE BLOCK
-        int encodedLocation = intFromMapLocation(me, 4);
+        int encodedLocation = Comms.packLocation8(G.me);
         rc.writeSharedArray(0, encodedLocation);
         if (initialRatsSpawned < 4) {
             spawnInitialRats(rc);
             initialRatsSpawned++;
 
-            indicatorString.append("DirExp=[");
-            for (int i = 0; i < DIRECTIONS.length; i++) {
-                indicatorString.append(hasExploredDirection[i] ? "1" : "0");
+            G.indicatorString.append("DirExp=[");
+            for (int i = 0; i < G.DIRECTIONS.length; i++) {
+                G.indicatorString.append(hasExploredDirection[i] ? "1" : "0");
             }
-            indicatorString.append("] DirSafe=[");
-            for (int i = 0; i < DIRECTIONS.length; i++) {
-                indicatorString.append(isDirectionSafe[i] ? "1" : "0");
+            G.indicatorString.append("] DirSafe=[");
+            for (int i = 0; i < G.DIRECTIONS.length; i++) {
+                G.indicatorString.append(isDirectionSafe[i] ? "1" : "0");
             }
-            indicatorString.append("] ");
+            G.indicatorString.append("] ");
         }
 
         // MODE BLOCK
@@ -62,7 +61,7 @@ public class RatKing extends $Comms {
     }
 
     private static void spawnInitialRats(RobotController rc) throws Exception {
-        Direction dir = CARDINAL_DIRECTIONS[initialRatsSpawned];
+        Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
         if (canSpawn(dir)) {
             if (!isDirectionBlocked(rc, dir, 5)) {
                 spawn(dir);
@@ -79,8 +78,8 @@ public class RatKing extends $Comms {
 
     private static boolean isDirectionBlocked(RobotController rc, Direction dir, int distance) throws Exception {
         for (int i = 1; i <= distance; i++) {
-            MapLocation targetLocation = new MapLocation(me.x + dir.dx * i, me.y + dir.dy * i);
-            if (!rc.onTheMap(targetLocation) || rc.senseMapInfo(targetLocation).isWall()) {
+            MapLocation targetLocation = new MapLocation(G.me.x + dir.dx * i, G.me.y + dir.dy * i);
+            if (!rc.canSenseLocation(targetLocation) || rc.senseMapInfo(targetLocation).isWall()) {
                 return true;
             }
         }
@@ -95,9 +94,9 @@ public class RatKing extends $Comms {
         int mapWidth = rc.getMapWidth();
         int mapHeight = rc.getMapHeight();
 
-        for (Direction dir : DIAGONAL_DIRECTIONS) {
+        for (Direction dir : G.DIAGONAL_DIRECTIONS) {
             // Ensure the direction is one that can be ordered and is not CENTER
-            if (dir.ordinal() < DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
+            if (dir.ordinal() < G.DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
                 int dist = switch (dir) {
                     case NORTHEAST -> Math.min(mapWidth - 1 - me.x, mapHeight - 1 - me.y);
                     case SOUTHEAST -> Math.min(mapWidth - 1 - me.x, me.y);
@@ -116,10 +115,10 @@ public class RatKing extends $Comms {
     }
 
     private static boolean canSpawn(Direction dir) {
-        return rc.canBuildRat(me.add(dir).add(dir));
+        return G.rc.canBuildRat(G.me.add(dir).add(dir));
     }
 
     private static void spawn(Direction dir) throws Exception {
-        rc.buildRat(me.add(dir).add(dir));
+        G.rc.buildRat(G.me.add(dir).add(dir));
     }
 }

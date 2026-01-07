@@ -1,0 +1,512 @@
+package Bravo;
+
+import battlecode.common.*;
+
+public class Motion {
+    public static final boolean ENABLE_EXPLORE_INDICATORS = true;
+    public static final boolean ENABLE_MICRO_INDICATORS = true;
+
+    public enum BugMode {
+        NONE, TOWARDS, AWAY, AROUND
+    }
+
+    // stuff used by everything
+
+    public static Direction lastDir = Direction.CENTER;
+    public static Direction lastRandomDir = Direction.CENTER;
+
+    // simple utilities
+
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
+        return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
+    }
+
+    public static int getManhattanDistance(MapLocation a, MapLocation b) {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    }
+
+    public static int getChebyshevDistance(MapLocation a, MapLocation b) {
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    }
+
+    public static MapLocation getClosest(MapLocation[] a) throws Exception {
+        return getClosest(a, G.me);
+    }
+
+    public static MapLocation getClosest(MapLocation[] a, MapLocation me) throws Exception {
+        /* Get closest MapLocation to me (Euclidean) */
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) < distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) throws Exception {
+        /* Get closest pair (Euclidean) */
+        MapLocation closest = a[0];
+        int distance = b[0].distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            for (int j = b.length; --j >= 0;) {
+                MapLocation loc2 = b[i];
+                if (loc2.distanceSquaredTo(loc) < distance) {
+                    closest = loc;
+                    distance = loc2.distanceSquaredTo(loc);
+                    break;
+                }
+            }
+        }
+        return closest;
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a) throws Exception {
+        /* Get farthest MapLocation to this robot (Euclidean) */
+        return getFarthest(a, G.me);
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) throws Exception {
+        /* Get farthest MapLocation to me (Euclidean) */
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) > distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    // basic random movement
+
+    public static MapLocation lastRandomSpread;
+
+    public static void moveRandomly() throws Exception {
+        moveRandomly(defaultMicro);
+    }
+
+    public static void moveRandomly(Micro m) throws Exception {
+        if (G.rc.isMovementReady()) {
+            boolean stuck = true;
+            for (int i = 8; --i >= 0;) {
+                if (G.rc.canMove(G.DIRECTIONS[i])) {
+                    stuck = false;
+                }
+            }
+            if (stuck) {
+                return;
+            }
+            // move in a random direction but minimize making useless moves back to where
+            // you came from
+            Direction direction = G.DIRECTIONS[Random.rand() & 7];
+            if (direction == lastRandomDir.opposite() && G.rc.canMove(direction.opposite())) {
+                direction = direction.opposite();
+            }
+            if (microMove(m, direction, G.me.add(direction))) {
+                lastRandomDir = direction;
+            }
+        }
+    }
+
+    public static void spreadRandomly() throws Exception {
+        spreadRandomly(defaultMicro);
+    }
+
+    public static void spreadRandomly(Micro m) throws Exception {
+        boolean stuck = true;
+        for (int i = G.DIRECTIONS.length; --i >= 0;) {
+            if (G.rc.canMove(G.DIRECTIONS[i])) {
+                stuck = false;
+            }
+        }
+        if (stuck) {
+            return;
+        }
+        if (G.rc.isMovementReady()) {
+            MapLocation target = G.me;
+            for (RobotInfo bot : G.allyRobots) {
+                target = target.subtract(G.me.directionTo(bot.getLocation()));
+            }
+            for (int i = 8; --i >= 0;) {
+                if (!G.rc.canMove(G.DIRECTIONS[i])) {
+                    target = target.subtract(G.DIRECTIONS[i]);
+                }
+            }
+            if (target.equals(G.me)) {
+                // just keep moving in the same direction as before if there's no robots nearby
+                if (G.round % 3 == 0 || lastRandomSpread == null) {
+                    moveRandomly(); // occasionally move randomly to avoid getting stuck
+                } else if (Random.rand() % 20 == 0) {
+                    // don't get stuck in corners
+                    lastRandomSpread = G.me.add(G.DIRECTIONS[Random.rand() & 7]);
+                    moveRandomly();
+                } else {
+                    // Direction direction = bug2Helper(me, lastRandomSpread, TOWARDS, 0, 0);
+                    Direction direction = G.me.directionTo(target);
+                    if (microMove(m, direction, target)) {
+                        lastRandomSpread = lastRandomSpread.add(direction);
+                        lastRandomDir = direction;
+                    } else {
+                        moveRandomly();
+                    }
+                }
+                lastDir = Direction.CENTER;
+            } else {
+                if (lastDir == G.me.directionTo(target)) {
+                    lastDir = Direction.CENTER;
+                }
+                Direction direction = bug2Helper(G.me, target, BugMode.TOWARDS, 0, 0);
+                if (microMove(m, direction, target)) {
+                    lastRandomSpread = target;
+                    lastRandomDir = direction;
+                }
+            }
+        }
+    }
+
+    // scuffed exploring
+
+    public static MapLocation exploreLoc;
+
+    public static void exploreRandomly() throws Exception {
+        exploreRandomly(defaultMicro);
+    }
+
+    public static void exploreRandomly(Micro m) throws Exception {
+        // exploreLoc = exploreRandomlyLoc();
+        throw new Exception("bnuh not implemented dont use");
+        // if (G.rc.isMovementReady()) {
+        // bugnavTowards(exploreLoc, m);
+        // if (ENABLE_EXPLORE_INDICATORS)
+        // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
+        // }
+    }
+
+    // IMPORTANT: bugnav takes around 1100 bytecode
+    // public static int bugBytecodeTotal = 0;
+    // public static int bugExecutionsTotal = 0;
+
+    public static int rotation = 0;
+    public static int circleDirection = 1; // positive adds positive angle or something
+
+    public static void bugnavTowards(MapLocation dest) throws Exception {
+        // int a = Clock.getBytecodeNum();
+        bugnavTowards(dest, defaultMicro);
+        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
+        // bugExecutionsTotal++;
+        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
+    }
+
+    public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
+        if (G.rc.isMovementReady()) {
+            Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
+            microMove(m, d, dest);
+        }
+    }
+
+    public static void bugnavAway(MapLocation dest) throws Exception {
+        bugnavAway(dest, defaultMicro);
+    }
+
+    public static void bugnavAway(MapLocation dest, Micro m) throws Exception {
+        if (G.rc.isMovementReady()) {
+            Direction d = bug2Helper(G.me, dest, BugMode.AWAY, 0, 0);
+            microMove(m, d, dest);
+        }
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws Exception {
+        // int a = Clock.getBytecodeNum();
+        bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
+        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
+        // bugExecutionsTotal++;
+        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws Exception {
+        if (G.rc.isMovementReady()) {
+            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
+            microMove(m, d, dest);
+        }
+    }
+
+    /**
+     * Default movement micro - avoid clusters of bots, especially on non-allied paint
+     */
+    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+        int[] scores = new int[9];
+        scores[d.ordinal()] += 20;
+        if (d != Direction.CENTER) {
+            scores[d.ordinal()] += 15;
+            scores[d.ordinal()] += 15;
+        }
+        return scores;
+    };
+
+    // cow nav
+    public static StringBuilder lastVisitedLocations = new StringBuilder();
+
+    // bugnav helpers
+    public static MapLocation bugnavTarget;
+    public static BugMode bugnavMode = BugMode.TOWARDS;
+
+    public static int minDistanceToTarget;
+    public static int maxDistanceFromTarget;
+    public static int minCircleDistance;
+    public static int maxCircleDistance;
+    public static boolean obstacleOnRight;
+    public static MapLocation currentObstacle;
+    public static StringBuilder visitedList = new StringBuilder();
+
+    public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws Exception {
+        boolean stuck = true;
+        for (int i = 8; --i >= 0;) {
+            if (G.rc.canMove(G.DIRECTIONS[i])) {
+                stuck = false;
+                break;
+            }
+        }
+        if (stuck) {
+            return Direction.CENTER;
+        }
+
+        if (bugnavTarget == null || !bugnavTarget.equals(target) || bugnavMode != mode) {
+            reset();
+        }
+        bugnavTarget = target;
+        bugnavMode = mode;
+        minCircleDistance = minCircleDistance1;
+        maxCircleDistance = maxCircleDistance1;
+
+        int distanceToTarget = getChebyshevDistance(G.me, target);
+        switch (bugnavMode) {
+            case BugMode.TOWARDS:
+                if (distanceToTarget < minDistanceToTarget) {
+                    reset();
+                    minDistanceToTarget = distanceToTarget;
+                }
+                break;
+            case BugMode.AWAY:
+                if (distanceToTarget > maxDistanceFromTarget) {
+                    reset();
+                    maxDistanceFromTarget = distanceToTarget;
+                }
+                break;
+            case BugMode.AROUND:
+                // kind of approximation
+                // probably wont circle around something with very large radius?
+                int dist = G.me.distanceSquaredTo(bugnavTarget);
+                if (dist < minCircleDistance) {
+                    if (distanceToTarget > maxDistanceFromTarget) {
+                        reset();
+                        maxDistanceFromTarget = distanceToTarget;
+                    }
+                } else if (dist > maxCircleDistance) {
+                    if (distanceToTarget < minDistanceToTarget) {
+                        reset();
+                        minDistanceToTarget = distanceToTarget;
+                    }
+                }
+                break;
+            default:
+                // how
+        }
+
+        if (currentObstacle != null && G.rc.canSenseLocation(currentObstacle) && G.rc.sensePassability(currentObstacle) && !G.rc.canSenseRobotAtLocation(currentObstacle)) {
+            reset();
+        }
+        if (visitedList.indexOf("" + getState()) != -1) {
+            reset();
+        }
+        visitedList.append("" + getState());
+
+        Direction targetDirection = getTargetDirection();
+        if (currentObstacle == null) {
+            if (canMove(targetDirection)) {
+                return targetDirection;
+            }
+            setInitialDirection(targetDirection);
+        }
+
+        return followWall(true);
+    }
+
+    public static void reset() {
+        minDistanceToTarget = Integer.MAX_VALUE;
+        maxDistanceFromTarget = 0;
+        obstacleOnRight = true;
+        currentObstacle = null;
+        visitedList = new StringBuilder();
+    }
+
+    public static Direction getTargetDirection() throws Exception {
+        if (G.me.equals(bugnavTarget)) {
+            if (bugnavMode == BugMode.AROUND) {
+                return Direction.EAST;
+            } else {
+                return Direction.CENTER;
+            }
+        }
+        switch (bugnavMode) {
+            case BugMode.AWAY:
+                return bugnavTarget.directionTo(G.me);
+            case BugMode.AROUND:
+                Direction direction = G.me.directionTo(bugnavTarget);
+                int dist = G.me.distanceSquaredTo(bugnavTarget);
+                if (dist < minCircleDistance) {
+                    direction = direction.opposite();
+                } else if (dist <= maxCircleDistance) {
+                    direction = direction.rotateLeft().rotateLeft();
+                    if (circleDirection > 0) {
+                        direction = direction.opposite();
+                    }
+
+                    if (!canMove(direction)) {
+                        direction = direction.opposite();
+                        circleDirection *= -1;
+                    }
+                }
+                return direction;
+            default:
+                return G.me.directionTo(bugnavTarget);
+        }
+    }
+
+    public static void setInitialDirection(Direction forward) throws Exception {
+        Direction left = forward.rotateLeft();
+        for (int i = 8; --i >= 0;) {
+            MapLocation location = G.rc.adjacentLocation(left);
+            if (G.rc.canSenseLocation(location) && G.rc.sensePassability(location) && !G.rc.canSenseRobotAtLocation(location)) {
+                break;
+            }
+            left = left.rotateLeft();
+        }
+
+        Direction right = forward.rotateRight();
+        for (int i = 8; --i >= 0;) {
+            MapLocation location = G.rc.adjacentLocation(right);
+            if (G.rc.canSenseLocation(location) && G.rc.sensePassability(location) && !G.rc.canSenseRobotAtLocation(location)) {
+                break;
+            }
+            right = right.rotateRight();
+        }
+
+        MapLocation leftLocation = G.rc.adjacentLocation(left);
+        MapLocation rightLocation = G.rc.adjacentLocation(right);
+
+        int leftDistance = getChebyshevDistance(leftLocation, bugnavTarget);
+        int rightDistance = getChebyshevDistance(rightLocation, bugnavTarget);
+
+        if (leftDistance == rightDistance) {
+            obstacleOnRight = (Random.rand() % 2) == 0;
+        } else if (leftDistance < rightDistance) {
+            obstacleOnRight = true;
+        } else if (rightDistance < leftDistance) {
+            obstacleOnRight = false;
+        } else {
+            obstacleOnRight = G.me.distanceSquaredTo(leftLocation) < G.me.distanceSquaredTo(rightLocation);
+        }
+
+        if (obstacleOnRight) {
+            currentObstacle = G.rc.adjacentLocation(left.rotateRight());
+        } else {
+            currentObstacle = G.rc.adjacentLocation(right.rotateLeft());
+        }
+    }
+
+    public static Direction followWall(boolean canRotate) throws Exception {
+        Direction direction = G.me.directionTo(currentObstacle);
+        for (int i = 8; --i >= 0;) {
+            direction = obstacleOnRight ? direction.rotateLeft() : direction.rotateRight();
+            if (canMove(direction)) {
+                return direction;
+            }
+
+            MapLocation location = G.rc.adjacentLocation(direction);
+            if (canRotate && !G.rc.onTheMap(location)) {
+                obstacleOnRight = !obstacleOnRight;
+                return followWall(false);
+            }
+
+            if (G.rc.canSenseLocation(location) && (!G.rc.sensePassability(location) || G.rc.canSenseRobotAtLocation(location))) {
+                currentObstacle = location;
+            }
+        }
+        return Direction.CENTER;
+    }
+
+    public static char getState() {
+        Direction direction = G.me.directionTo(currentObstacle != null ? currentObstacle : bugnavTarget);
+        int rotation = obstacleOnRight ? 1 : 0;
+
+        return (char) ((((G.me.x << 6) | G.me.y) << 4) | (direction.ordinal() << 1) | rotation);
+    }
+
+    // so micro
+    public static boolean microMove(Micro m, Direction d, MapLocation dest) throws Exception {
+        int[] scores = m.micro(d, dest);
+        int best = 0;
+        int numBest = 1;
+        for (int i = scores.length; --i >= 1;) {
+            if (scores[i] > scores[best]) {
+                best = i;
+                numBest = 1;
+            } else if (scores[i] == best && Random.rand() % ++numBest == 0) {
+                best = i;
+            }
+        }
+        if (ENABLE_MICRO_INDICATORS) {
+            G.rc.setIndicatorLine(G.me, G.me.add(G.me.directionTo(dest)), 0, 0, 0);
+            G.rc.setIndicatorLine(G.me, G.me.add(d), 80, 80, 80);
+            G.rc.setIndicatorLine(G.me, G.me.add(G.ALL_DIRECTIONS[best]), 140, 140, 140);
+        }
+        return move(G.ALL_DIRECTIONS[best]);
+    }
+
+    public static boolean move(Direction dir) throws Exception {
+        if (G.rc.canMove(dir)) {
+            // REMOVE THIS!!!
+            G.rc.turn(dir);
+            if (G.rc.canMove(dir))
+                G.rc.move(dir);
+            lastDir = dir;
+            updateMove();
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean canMove(Direction dir) throws Exception {
+        if (G.rc.canMove(dir)) {
+            return true;
+        }
+        // previous years this would ease congestion by adding some randomness to the micro
+        // bots would try to move through each other since micro weighting would fix the invalid movement
+        // interaction is pretty complex but it worked
+        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && Random.rand() % 10 == 0) {
+            return true;
+        }
+        return false;
+    }
+
+    public static void updateMove() throws Exception {
+        // every time we move
+        G.updateInfos();
+        lastVisitedLocations.append(G.me.toString());
+        switch (lastVisitedLocations.length() % 8) {
+            case 6:
+                lastVisitedLocations.append("  ");
+                break;
+            case 7:
+                lastVisitedLocations.append(" ");
+                break;
+        }
+    }
+}

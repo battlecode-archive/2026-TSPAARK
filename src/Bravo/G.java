@@ -2,7 +2,7 @@ package Bravo;
 
 import battlecode.common.*;
 
-public class $Global {
+public class G {
     // common rc stuff
     public static RobotController rc;
     public static Team team;
@@ -15,9 +15,9 @@ public class $Global {
     public static MapLocation mapCenter;
     public static StringBuilder indicatorString;
 
-    static MapInfo[] visibleMapInfos;
+    public static MapInfo[] visibleMapInfos;
     /** MapData contains MapInfo for the entire map, updated as often as possible */
-    static MapInfo[] mapData;
+    public static MapInfo[] mapData;
 
     // should be the same as ordered in the API
     public static final Direction[] DIRECTIONS = {Direction.WEST, Direction.NORTHWEST, Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST};
@@ -37,8 +37,8 @@ public class $Global {
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
     /** Run at start of round */
-    public static void initGlobals(RobotController rc1) throws Exception {
-        rc = rc1;
+    public static void init(RobotController rc) throws Exception {
+        G.rc = rc;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
@@ -50,12 +50,11 @@ public class $Global {
         mapData = new MapInfo[mapHeight * mapWidth];
         me = rc.getLocation();
         spawn = me;
-        $Motion.previousLocation = me;
         indicatorString = new StringBuilder();
     }
 
     /** Resets globals for the start of a new turn */
-    public static void updateNewTurnGlobals() throws Exception {
+    public static void updateTurn() throws Exception {
         me = rc.getLocation();
         allyRobots.clear();
         opponentRobots.clear();
@@ -81,8 +80,8 @@ public class $Global {
         updateMapData();
     }
 
-    /** Updates globals for the turn */
-    public static void updateGlobals() throws Exception {
+    /** Updates globals during a turn */
+    public static void updateInfos() throws Exception {
         // merging new information with old stuff to combat vision cone
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
@@ -129,38 +128,48 @@ public class $Global {
         return mapData[loc.y * mapWidth + loc.x];
     }
 
-    // /**
-    //  * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
-    //  * 
-    //  * @apiNote Can return a lot of null!
-    //  */
+    /** Get MapInfo for an absolute location (can be null!!) */
+    public static MapInfo getMapData(int x, int y) {
+        return mapData[y * mapWidth + x];
+    }
+
+    /** Get MapInfo for a relative location (can be null!!) */
+    public static MapInfo getMapDataRelative(int dx, int dy) {
+        return mapData[(me.y + dy) * mapWidth + (me.x + dx)];
+    }
+
+    /**
+     * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+     * 
+     * @apiNote Can return a lot of null!
+     */
     // public static MapInfo[] getNearbyMapData(int radiusSquared) {
 
     // }
 
-    // /**
-    //  * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
-    //  * 
-    //  * @apiNote Can return a lot of null!
-    //  */
+    /**
+     * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+     * 
+     * @apiNote Can return a lot of null!
+     */
     // public static MapInfo[] getNearbyMapData(int radiusSquared, MapLocation center) {
 
     // }
 
-    // /**
-    //  * Get map data within a rectangular area.
-    //  * 
-    //  * @apiNote Can return a lot of null!
-    //  */
+    /**
+     * Get map data within a rectangular area.
+     * 
+     * @apiNote Can return a lot of null!
+     */
     // public static MapInfo[] getNearbyMapData(MapLocation corner1, MapLocation corner2) {
 
     // }
 
-    // /**
-    //  * Get map data within a rectangular area.
-    //  * 
-    //  * @apiNote Can return a lot of null!
-    //  */
+    /**
+     * Get map data within a rectangular area.
+     * 
+     * @apiNote Can return a lot of null!
+     */
     // public static MapInfo[] getNearbyMapData(int x, int y, int w, int h) {
 
     // }

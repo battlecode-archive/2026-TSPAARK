@@ -2,19 +2,18 @@ package Bravo;
 
 import battlecode.common.*;
 
-public class RobotPlayer extends $Comms {
+public class RobotPlayer {
 
     public static void run(RobotController rc) throws Exception {
         try {
-            initGlobals(rc);
-            indicatorString = new StringBuilder();
+            G.init(rc);
             // init bytecode count
-            indicatorString.append("INIT=" + Clock.getBytecodeNum() + " ");
+            G.indicatorString.append("INIT=" + Clock.getBytecodeNum() + " ");
             while (true) {
                 int r = rc.getRoundNum();
                 try {
-                    updateNewTurnGlobals();
-                    indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
+                    G.updateTurn();
+                    G.indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
                     // BOT CODE GOES HERE
                     // BOT CODE GOES HERE
                     if (rc.getType() == UnitType.RAT_KING) {
@@ -24,24 +23,24 @@ public class RobotPlayer extends $Comms {
                     }
                     // BOT CODE GOES HERE
                     // BOT CODE GOES HERE
-                    rc.setIndicatorString(indicatorString.toString());
-                    indicatorString = new StringBuilder();
+                    rc.setIndicatorString(G.indicatorString.toString());
+                    G.indicatorString = new StringBuilder();
                 } catch (GameActionException e) {
                     System.err.println("Unexpected GameActionException");
-                    indicatorString.append(" GAErr!");
-                    rc.setIndicatorString(indicatorString.toString());
-                    indicatorString = new StringBuilder();
+                    G.indicatorString.append("[!] GAErr!");
+                    rc.setIndicatorString(G.indicatorString.toString());
+                    G.indicatorString = new StringBuilder();
                     e.printStackTrace();
                 } catch (Exception e) {
                     System.err.println("Unexpected Exception");
-                    indicatorString.append(" Err!");
-                    rc.setIndicatorString(indicatorString.toString());
-                    indicatorString = new StringBuilder();
+                    G.indicatorString.append("[!] Err!");
+                    rc.setIndicatorString(G.indicatorString.toString());
+                    G.indicatorString = new StringBuilder();
                     e.printStackTrace();
                 }
                 if (rc.getRoundNum() != r) {
                     System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
-                    indicatorString.append("BYTE=" + r + " ");
+                    G.indicatorString.append("[!] BYTE=" + r + " ");
                 }
                 Clock.yield();
             }
