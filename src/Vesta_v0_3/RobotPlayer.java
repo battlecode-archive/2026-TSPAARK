@@ -38,7 +38,7 @@ public class RobotPlayer extends $Global {
      *            information on its current status. Essentially your portal to interacting with the world.
      **/
     @SuppressWarnings("unused")
-    public static void run(RobotController rc) throws GameActionException {
+    public static void run(RobotController rc) throws Exception {
         System.out.println(" INFO | Spawned bot with id " + rc.getID());
         rc.setIndicatorString("Spawn turn");
         initGlobals(rc);

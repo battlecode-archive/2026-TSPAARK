@@ -25,7 +25,7 @@ public class RatSoldier extends $Motion {
     private static java.util.Random rng;
     private static RobotInfo targetEnemyRat = null;
 
-    public static void tryBiteCat() throws GameActionException {
+    public static void tryBiteCat() throws Exception {
         for (RobotInfo cat : cats) {
             if (cat.getHealth() > 0 && rc.canAttack(cat.getLocation(), 5)) {
                 rc.attack(cat.getLocation(), 5);
@@ -264,7 +264,7 @@ public class RatSoldier extends $Motion {
         attackEnemyRat(enemyRatLocation);
     }
 
-    private static void attackEnemyRat(MapLocation enemyRatLocation) throws GameActionException {
+    private static void attackEnemyRat(MapLocation enemyRatLocation) throws Exception {
         int cheeseToUse = (int)Math.min(10, rc.getRawCheese());
         if (rc.canAttack(enemyRatLocation, cheeseToUse)) {
             rc.attack(enemyRatLocation, cheeseToUse);

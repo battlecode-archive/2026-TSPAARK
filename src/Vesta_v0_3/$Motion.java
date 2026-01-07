@@ -84,7 +84,7 @@ public class $Motion extends $Global {
         }
     }
 
-    public static Direction forceGenerateExplore() throws GameActionException {
+    public static Direction forceGenerateExplore() throws Exception {
         int rng = Vesta_v0_3.Random.rand();
         if (lastRandomDir == Direction.CENTER) {
             randomDir = DIRECTIONS[Vesta_v0_3.Random.rand() % DIRECTIONS.length];

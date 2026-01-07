@@ -49,7 +49,7 @@ public class $Global {
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
     /** Run at start of round */
-    public static void initGlobals(RobotController rc1) throws GameActionException {
+    public static void initGlobals(RobotController rc1) throws Exception {
         rc = rc1;
         Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
         mapWidth = rc.getMapWidth();
@@ -67,7 +67,7 @@ public class $Global {
     }
 
     /** Resets globals for the start of a new turn */
-    public static void updateNewTurnGlobals() throws GameActionException {
+    public static void updateNewTurnGlobals() throws Exception {
         me = rc.getLocation();
         allyRobots.clear();
         opponentRobots.clear();
@@ -94,7 +94,7 @@ public class $Global {
     }
 
     /** Updates globals for the turn */
-    public static void updateGlobals() throws GameActionException {
+    public static void updateGlobals() throws Exception {
         // merging new information with old stuff to combat vision cone
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
@@ -177,7 +177,7 @@ public class $Global {
 
     // }
 
-    public static int getNumSoldiers() throws GameActionException {
+    public static int getNumSoldiers() throws Exception {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats
@@ -192,7 +192,7 @@ public class $Global {
         return numSoldiers;
     }
 
-    public static int getNumSoldiers(boolean modify) throws GameActionException {
+    public static int getNumSoldiers(boolean modify) throws Exception {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats
