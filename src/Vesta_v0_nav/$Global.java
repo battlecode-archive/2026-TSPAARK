@@ -2,6 +2,8 @@ package Vesta_v0_nav;
 
 import battlecode.common.*;
 
+import java.util.ArrayList;
+
 public class $Global {
     // common rc stuff
     public static RobotController rc;
@@ -40,7 +42,7 @@ public class $Global {
     // things that change every turn
     public static MapLocation me;
     public static MapLocation spawn;
-    public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>(64);
+    public static ArrayList<RobotInfo> allyRobots = new ArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
     public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
     public static StringBuilder allyRobotLocationString;

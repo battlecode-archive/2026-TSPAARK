@@ -7,7 +7,7 @@ import java.util.List;
 public class RatKing extends $Comms {
 
     private static Mode currentMode = Mode.EXPLORE; // Default mode
-    private static boolean initialRatsSpawned = false;
+    private static int initialRatsSpawned = 0;
 
     // Tracking variables for exploration and safety
     // The size of these arrays will correspond to the number of possible directions in $Global.DIRECTIONS (8 directions)
@@ -17,9 +17,11 @@ public class RatKing extends $Comms {
 
     public static void run(RobotController rc) throws Exception {
         // PRE MODE BLOCK
-        if (!initialRatsSpawned) {
+        int encodedLocation = intFromMapLocation(me, 4);
+        rc.writeSharedArray(0, encodedLocation);
+        if (initialRatsSpawned < 4) {
             spawnInitialRats(rc);
-            initialRatsSpawned = true;
+            initialRatsSpawned++;
 
             indicatorString.append("DirExp=[");
             for (int i = 0; i < $Global.DIRECTIONS.length; i++) {
@@ -56,26 +58,25 @@ public class RatKing extends $Comms {
 
     private static void spawnInitialRats(RobotController rc) throws Exception {
         Direction[] cardinals = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-        for (Direction dir : cardinals) {
-            if (canSpawn(dir)) {
-                if (!isDirectionBlocked(rc, dir, 4)) {
-                    spawn(dir);
+        Direction dir = cardinals[initialRatsSpawned];
+        if (canSpawn(dir)) {
+            if (!isDirectionBlocked(rc, dir, 5)) {
+                spawn(dir);
+                try {
+                    hasExploredDirection[$Global.dirOrd(dir)] = true;
+                } catch (Exception e) {
+                    // Should not happen as cardinals are in $Global.DIRECTIONS
+                    System.out.println("Error marking cardinal direction as explored: " + e.getMessage());
+                }
+            } else {
+                Direction longestDiagonal = findLongestUnexploredDiagonal(rc);
+                if (longestDiagonal != null && canSpawn(longestDiagonal)) {
+                    spawn(longestDiagonal);
                     try {
-                        hasExploredDirection[$Global.dirOrd(dir)] = true;
+                        hasExploredDirection[$Global.dirOrd(longestDiagonal)] = true;
                     } catch (Exception e) {
-                        // Should not happen as cardinals are in $Global.DIRECTIONS
-                        System.out.println("Error marking cardinal direction as explored: " + e.getMessage());
-                    }
-                } else {
-                    Direction longestDiagonal = findLongestUnexploredDiagonal(rc);
-                    if (longestDiagonal != null && canSpawn(longestDiagonal)) {
-                        spawn(longestDiagonal);
-                        try {
-                            hasExploredDirection[$Global.dirOrd(longestDiagonal)] = true;
-                        } catch (Exception e) {
-                            // Should not happen as diagonals are in $Global.DIRECTIONS
-                            System.out.println("Error marking diagonal direction as explored: " + e.getMessage());
-                        }
+                        // Should not happen as diagonals are in $Global.DIRECTIONS
+                        System.out.println("Error marking diagonal direction as explored: " + e.getMessage());
                     }
                 }
             }

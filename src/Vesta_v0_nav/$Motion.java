@@ -819,6 +819,7 @@ public class $Motion extends $Global {
                 best = i;
             }
         }
+        indicatorString.append("HEADING:").append(ALL_DIRECTIONS[best]).append(" ");
         return move(ALL_DIRECTIONS[best]);
     }
 
