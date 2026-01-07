@@ -34,7 +34,7 @@ public class ZArrayList<T> implements Iterable<T> {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
             T[] newArr = (T[]) new Object[arr.length * 2];
-            for (int i = length - 1; i >= 0; --i) {
+            for (int i = length; --i >= 0;) {
                 newArr[i] = arr[i];
             }
             arr = newArr;
@@ -44,10 +44,10 @@ public class ZArrayList<T> implements Iterable<T> {
     }
 
     public boolean remove(Object o) {
-        for (int i = length - 1; i >= 0; --i) {
+        for (int i = length; --i >= 0;) {
             if (arr[i] == o) {
-                for (int j = i; j < length - 1; ++j) {
-                    arr[j] = arr[j + 1];
+                for (int j = i; ++j < length;) {
+                    arr[j - 1] = arr[j];
                 }
                 length--;
                 return true;
@@ -60,7 +60,7 @@ public class ZArrayList<T> implements Iterable<T> {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
             T[] newArr = (T[]) new Object[arr.length * 2];
-            for (int i = length - 1; i >= index; --i) {
+            for (int i = length; --i >= index;) {
                 newArr[i + 1] = arr[i];
             }
             arr[index] = el;
@@ -68,7 +68,7 @@ public class ZArrayList<T> implements Iterable<T> {
             length++;
             return;
         }
-        for (int i = length - 1; i >= index; --i) {
+        for (int i = length; --i >= index;) {
             arr[i + 1] = arr[i];
         }
         arr[index] = el;
@@ -78,14 +78,14 @@ public class ZArrayList<T> implements Iterable<T> {
     public T remove(int index) {
         T ret = arr[index];
         length--;
-        for (int i = index; i < length; ++i) {
-            arr[i] = arr[i + 1];
+        for (int i = index; ++i < length;) {
+            arr[i - 1] = arr[i];
         }
         return ret;
     }
 
     public int lastIndexOf(Object o) {
-        for (int i = length - 1; i >= 0; --i) {
+        for (int i = length; --i >= 0;) {
             if (arr[i] == o)
                 return i;
         }
@@ -93,7 +93,7 @@ public class ZArrayList<T> implements Iterable<T> {
     }
 
     public boolean contains(Object o) {
-        for (int i = length - 1; i >= 0; --i) {
+        for (int i = length; --i >= 0;) {
             if (arr[i] == o)
                 return true;
         }
@@ -115,7 +115,7 @@ public class ZArrayList<T> implements Iterable<T> {
     public Iterator<T> iterator() {
         return new ZArrayListIterator(this);
     }
-    
+
     public class ZArrayListIterator implements Iterator<T> {
         public T[] arr;
         public int index = 0;
