@@ -6,6 +6,7 @@ public class RobotPlayer extends $Comms {
 
     public static void run(RobotController rc) throws Exception {
         try {
+            System.out.println(" INFO | Spawned bot with id " + rc.getID());
             initGlobals(rc);
             indicatorString = new StringBuilder();
             // init bytecode count
@@ -52,8 +53,5 @@ public class RobotPlayer extends $Comms {
             System.out.println("Unexpected Exception");
             e.printStackTrace();
         }
-        System.out.println(" INFO | Spawned bot with id " + rc.getID());
-        rc.setIndicatorString("Spawn turn");
-        initGlobals(rc);
     }
 }
