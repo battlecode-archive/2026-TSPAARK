@@ -229,7 +229,7 @@ public class $Motion extends $Global {
     }
 
     public static void explore() throws Exception {
-        for (MapInfo mapInfo : nearbyMapInfos) {
+        for (MapInfo mapInfo : visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
                 if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
                     rc.pickUpCheese(mapInfo.getMapLocation());
@@ -832,6 +832,7 @@ public class $Motion extends $Global {
 
     public static boolean move(Direction dir) throws Exception {
         if (rc.canMove(dir)) {
+            // REMOVE THIS!!!
             rc.turn(dir);
             if (rc.canMove(dir)) {
                 rc.move(dir);
@@ -848,9 +849,13 @@ public class $Motion extends $Global {
         if (rc.canMove(dir)) {
             return true;
         }
-        if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
-            return true;
-        }
+        // previous years this would ease congestion by adding some randomness to the micro
+        // bots would try to move through each other since micro weighting would fix the invalid movement
+        // interaction is pretty complex but it worked
+        // commented out now because low bot counts
+        // if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
+        //     return true;
+        // }
         return false;
     }
 
