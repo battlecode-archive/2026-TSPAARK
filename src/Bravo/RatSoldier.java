@@ -60,8 +60,8 @@ public class RatSoldier {
     // state machine mode change
 
     private static void checkExploreCardinal() throws Exception {
-        // return if really far (better to get incomplete data than none)
-        if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > 30) {
+        // return if really far (its probably safe)
+        if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > 80) {
             mode = Mode.RETURN_CARDINAL;
         }
     }
