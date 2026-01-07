@@ -9,11 +9,6 @@ public class Motion {
         NONE, TOWARDS, AWAY, AROUND
     }
 
-    // stuff used by everything
-
-    public static Direction lastDir = Direction.CENTER;
-    public static Direction lastRandomDir = Direction.CENTER;
-
     // simple utilities
 
     public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
@@ -85,6 +80,7 @@ public class Motion {
 
     // basic random movement
 
+    public static Direction lastRandomDir = Direction.CENTER;
     private static MapLocation lastRandomSpread;
 
     public static void moveRandomly() throws Exception {
@@ -108,7 +104,7 @@ public class Motion {
             if (direction == lastRandomDir.opposite() && G.rc.canMove(direction.opposite())) {
                 direction = direction.opposite();
             }
-            if (microMove(m, direction, G.me.add(direction))) {
+            if (microMove(m, direction, G.rc.adjacentLocation(direction))) {
                 lastRandomDir = direction;
             }
         }
@@ -144,11 +140,11 @@ public class Motion {
                     moveRandomly(); // occasionally move randomly to avoid getting stuck
                 } else if (ZRandom.rand() % 20 == 0) {
                     // don't get stuck in corners
-                    lastRandomSpread = G.me.add(G.DIRECTIONS[ZRandom.rand() & 7]);
+                    lastRandomSpread = G.rc.adjacentLocation(G.DIRECTIONS[ZRandom.rand() & 7]);
                     moveRandomly();
                 } else {
-                    // Direction direction = bug2Helper(me, lastRandomSpread, TOWARDS, 0, 0);
-                    Direction direction = G.me.directionTo(target);
+                    Direction direction = bug2Helper(G.me, lastRandomSpread, BugMode.TOWARDS, 0, 0);
+                    // Direction direction = G.me.directionTo(target); // i have no idea what this accomplishes
                     if (microMove(m, direction, target)) {
                         lastRandomSpread = lastRandomSpread.add(direction);
                         lastRandomDir = direction;
@@ -156,11 +152,7 @@ public class Motion {
                         moveRandomly();
                     }
                 }
-                lastDir = Direction.CENTER;
             } else {
-                if (lastDir == G.me.directionTo(target)) {
-                    lastDir = Direction.CENTER;
-                }
                 Direction direction = bug2Helper(G.me, target, BugMode.TOWARDS, 0, 0);
                 if (microMove(m, direction, target)) {
                     lastRandomSpread = target;
@@ -237,8 +229,6 @@ public class Motion {
         }
     }
 
-    // this will be embedded into microMove and a separate micro will be made so it can be reused
-
     // the actual bugnav itself
     private static MapLocation bugnavTarget;
     private static BugMode bugnavMode = BugMode.TOWARDS;
@@ -274,6 +264,7 @@ public class Motion {
         minCircleDistance = minCircleDistance1;
         maxCircleDistance = maxCircleDistance1;
 
+        // break out of wall following if we're making progress
         int distanceToTarget = getChebyshevDistance(G.me, target);
         switch (bugnavMode) {
             case BugMode.TOWARDS:
@@ -308,19 +299,17 @@ public class Motion {
                 // how
         }
 
-        if (currentObstacle != null) {
-            if (G.rc.canSenseLocation(currentObstacle) && G.rc.sensePassability(currentObstacle) && !G.rc.canSenseRobotAtLocation(currentObstacle)) {
-                bug2Reset();
-            }
-        }
-        if (currentObstacle != null && G.rc.canSenseLocation(currentObstacle) && G.rc.sensePassability(currentObstacle) && !G.rc.canSenseRobotAtLocation(currentObstacle)) {
+        // break out of wall following if there's no more obstacle
+        if (currentObstacle != null && G.rc.canMove(G.me.directionTo(currentObstacle))) {
             bug2Reset();
         }
-        if (visitedList.indexOf("" + getState()) != -1) {
+        // hey we've been here before!!!
+        if (visitedList.indexOf("" + getBugState()) != -1) {
             bug2Reset();
         }
-        visitedList.append("" + getState());
+        visitedList.append("" + getBugState());
 
+        // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
@@ -328,7 +317,6 @@ public class Motion {
             }
             bug2SetInitialWallFollow(targetDirection);
         }
-
         return bug2FollowWall(true);
     }
 
@@ -375,22 +363,10 @@ public class Motion {
 
     public static void bug2SetInitialWallFollow(Direction forward) throws Exception {
         Direction left = forward.rotateLeft();
-        for (int i = 8; --i >= 0;) {
-            MapLocation location = G.rc.adjacentLocation(left);
-            if (G.rc.canSenseLocation(location) && G.rc.sensePassability(location) && !G.rc.canSenseRobotAtLocation(location)) {
-                break;
-            }
-            left = left.rotateLeft();
-        }
+        for (int i = 8; --i >= 0 && !G.rc.canMove(left); left = left.rotateLeft());
 
         Direction right = forward.rotateRight();
-        for (int i = 8; --i >= 0;) {
-            MapLocation location = G.rc.adjacentLocation(right);
-            if (G.rc.canSenseLocation(location) && G.rc.sensePassability(location) && !G.rc.canSenseRobotAtLocation(location)) {
-                break;
-            }
-            right = right.rotateRight();
-        }
+        for (int i = 8; --i >= 0 && !G.rc.canMove(right); right = right.rotateRight());
 
         MapLocation leftLocation = G.rc.adjacentLocation(left);
         MapLocation rightLocation = G.rc.adjacentLocation(right);
@@ -416,6 +392,7 @@ public class Motion {
     }
 
     public static Direction bug2FollowWall(boolean canRotate) throws Exception {
+        // this actually moves currentObstacle to just ahead of the bot
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
             direction = obstacleOnRight ? direction.rotateLeft() : direction.rotateRight();
@@ -429,14 +406,14 @@ public class Motion {
                 return bug2FollowWall(false);
             }
 
-            if (G.rc.canSenseLocation(location) && (!G.rc.sensePassability(location) || G.rc.canSenseRobotAtLocation(location))) {
+            if (G.rc.onTheMap(location) && !G.rc.canMove(direction)) {
                 currentObstacle = location;
             }
         }
         return Direction.CENTER;
     }
 
-    public static char getState() {
+    public static char getBugState() {
         Direction direction = G.me.directionTo(currentObstacle != null ? currentObstacle : bugnavTarget);
         int rotation = obstacleOnRight ? 1 : 0;
 
@@ -472,7 +449,7 @@ public class Motion {
             if (!G.rc.canMove(G.ALL_DIRECTIONS[i])) {
                 scores[i] = -1000;
             } else {
-                int index = Motion.lastVisitedLocations.lastIndexOf(G.me.add(G.ALL_DIRECTIONS[i]).toString());
+                int index = Motion.lastVisitedLocations.lastIndexOf(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]).toString());
                 if (index != -1) {
                     // penalizes sitting still (turns visited ago < 5)
                     if ((Motion.lastVisitedLocations.length() - index) / 8 < 5) {
@@ -517,8 +494,15 @@ public class Motion {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && ZRandom.rand() % 10 == 0) {
+        if (G.rc.canSenseRobotAtLocation(G.rc.adjacentLocation(dir)) && ZRandom.rand() % 10 == 0) {
             return true;
+        }
+        // this one's weird
+        if (treatDirtAsPassable) {
+            MapInfo info = G.getMapDataRelative(dir);
+            if (info != null && info.isDirt()) {
+                return true;
+            }
         }
         return false;
     }
@@ -581,7 +565,6 @@ public class Motion {
     public static boolean move(Direction dir) throws Exception {
         if (G.rc.canMove(dir) && dir != Direction.CENTER) {
             G.rc.move(dir);
-            lastDir = dir;
             G.updateInfos();
             lastVisitedLocations.append(G.me.toString());
             switch (lastVisitedLocations.length() % 8) {
