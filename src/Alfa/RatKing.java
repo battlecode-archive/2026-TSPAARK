@@ -69,7 +69,7 @@ public class RatKing extends $Motion {
 
 
 
-        java.util.List<RobotInfo> enemyRatsList = new java.util.ArrayList<>();
+        ArrayList<RobotInfo> enemyRatsList = new ArrayList<>();
         for (RobotInfo robot : opponentRobots) {
             if (robot.getType() == UnitType.BABY_RAT && robot.getHealth() > 0) {
                 enemyRatsList.add(robot);
@@ -145,6 +145,36 @@ public class RatKing extends $Motion {
                 }
             }
 
+            // Late game spawning: use 16-tile search logic
+            ArrayList<MapLocation> spawnRing = new ArrayList<>();
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -2; y <= 2; y++) {
+                    if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
+                        spawnRing.add(new MapLocation(me.x + x, me.y + y));
+                    }
+                }
+            }
+
+            MapLocation bestLoc = null;
+            int bestDist = 9999;
+            Direction dirToCenter = me.directionTo(mapCenter);
+
+            for (MapLocation loc : spawnRing) {
+                if (rc.canBuildRat(loc)) {
+                    Direction dirToLoc = me.directionTo(loc);
+                    int dist = Math.abs(dirToLoc.ordinal() - dirToCenter.ordinal());
+                    dist = Math.min(dist, 8 - dist); // angular distance
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestLoc = loc;
+                    }
+                }
+            }
+
+            if (bestLoc != null) {
+                rc.buildRat(bestLoc);
+            }
+
             if (targetRat != null) {
                 MapLocation enemyRatLocation = targetRat.getLocation();
 
@@ -207,12 +237,12 @@ public class RatKing extends $Motion {
         // Normal operation: spawn rats
         int targetSoldierCount;
         if (rc.getRoundNum() < 200) {
-            targetSoldierCount = 12;
+            targetSoldierCount = 8;
         } else {
             targetSoldierCount = 8;
         }
 
-        if (getNumSoldiers() < targetSoldierCount) {
+        if (getNumSoldiers() < targetSoldierCount || opponentRobots.length >= 1) {
             if (rc.isActionReady()) {
                 if (rc.getRoundNum() <= 20) {
                     // Early game spawning: use rotating spawnDirection
@@ -223,7 +253,7 @@ public class RatKing extends $Motion {
                     }
                 } else {
                     // Late game spawning: use 16-tile search logic
-                    java.util.ArrayList<MapLocation> spawnRing = new java.util.ArrayList<>();
+                    ArrayList<MapLocation> spawnRing = new ArrayList<>();
                     for (int x = -2; x <= 2; x++) {
                         for (int y = -2; y <= 2; y++) {
                             if (Math.max(Math.abs(x), Math.abs(y)) == 2) {

@@ -11,8 +11,7 @@ public class RatSoldier extends $Motion {
         DECONSTRUCT,
         COLLECT,
         DEFEND,
-        REPORT_MINES,
-        PREPARE_THROW
+        REPORT_MINES
     }
 
     private static State currentState = State.EXPLORE;
@@ -219,112 +218,11 @@ public class RatSoldier extends $Motion {
                 rc.setIndicatorString("REPORTING MINES");
                 doReportMines();
                 break;
-            case PREPARE_THROW:
-                rc.setIndicatorString("PREPARING THROW");
-                doPrepareThrow();
-                break;
         }
         tryPickupCheese();
     }
 
-    private static int prepareThrowStep = 0;
-    private static MapLocation targetWall = null;
 
-    private static void doPrepareThrow() throws Exception {
-        rc.setIndicatorString("PREPARING THROW");
-        if (rc.getCarrying() == null) {
-            currentState = getScoutingState();
-            prepareThrowStep = 0;
-            targetWall = null;
-            return;
-        }
-
-        if (rc.isActionReady()) {
-            switch (prepareThrowStep) {
-                case 0: // Find a wall or start creating one
-                    // Find nearest wall in vision
-                    int bestDist = 9999;
-                    for (MapInfo info : nearbyMapInfos) {
-                        if (!info.isPassable()) {
-                            int d = me.distanceSquaredTo(info.getMapLocation());
-                            if (d < bestDist) {
-                                bestDist = d;
-                                targetWall = info.getMapLocation();
-                            }
-                        }
-                    }
-
-                    if (targetWall != null) {
-                        prepareThrowStep = 1; // Wall found, move towards it.
-                        // Fallthrough to execute step 1 in the same turn if possible
-                    } else {
-                        // No wall in sight. Create one.
-                        if (rc.canMove(rc.getDirection())) {
-                            rc.move(rc.getDirection()); // Step 1: Move forward
-                            prepareThrowStep = 10; // Start of wall creation sequence
-                        }
-                        return;
-                    }
-
-                case 1: // Move towards the wall
-                    if (targetWall == null) { // Should not happen
-                        prepareThrowStep = 0;
-                        return;
-                    }
-                    if (me.distanceSquaredTo(targetWall) <= 2) {
-                        // We are adjacent.
-                        prepareThrowStep = 2; // Ready to throw
-                        // Fallthrough
-                    } else {
-                        bugnavTowards(targetWall);
-                        return;
-                    }
-
-                case 2: // Turn and throw at the wall
-                    if (targetWall == null) {
-                        prepareThrowStep = 0;
-                        return;
-                    }
-                    Direction dirToWall = me.directionTo(targetWall);
-                    if (rc.getDirection() != dirToWall) {
-                        if (rc.canTurn()) rc.turn(dirToWall);
-                    } else {
-                        if (rc.canThrowRat()) {
-                            rc.throwRat();
-                            // After throwing, reset and go back to scouting/defending
-                            currentState = getScoutingState();
-                            prepareThrowStep = 0;
-                            targetWall = null;
-                        }
-                    }
-                    return;
-
-                // Wall creation sequence
-                case 10: // Place dirt
-                    MapLocation dirtLoc = me.add(rc.getDirection());
-                    if (rc.canPlaceDirt(dirtLoc)) {
-                        rc.placeDirt(dirtLoc);
-                        targetWall = dirtLoc; // Our new wall
-                        prepareThrowStep = 11;
-                    }
-                    return;
-
-                case 11: // Move backward
-                    if (rc.canMove(rc.getDirection().opposite())) {
-                        rc.move(rc.getDirection().opposite());
-                        prepareThrowStep = 12;
-                    }
-                    return;
-
-                case 12: // Turn around
-                    if (rc.canTurn()) {
-                        rc.turn(rc.getDirection().opposite());
-                        prepareThrowStep = 2; // Re-join the main sequence to throw
-                    }
-                    return;
-            }
-        }
-    }
 
     private static void checkForNewMines() throws Exception {
         for (MapInfo mapInfo : nearbyMapInfos) {
@@ -499,9 +397,27 @@ public class RatSoldier extends $Motion {
         if (rc.isActionReady()) {
             if (rc.canCarryRat(enemyRatLocation)) {
                 rc.carryRat(enemyRatLocation);
-                currentState = State.PREPARE_THROW;
-                return;
+                // After carrying, we will handle the throw in the next block.
+                return; // Action used, continue next turn.
             }
+        }
+
+        if (rc.getCarrying() != null) {
+            if (rc.isActionReady()) {
+                // We have a rat, throw it at the target enemy.
+                Direction dirToEnemy = me.directionTo(enemyRatLocation);
+                if (rc.getDirection() != dirToEnemy) {
+                    if (rc.canTurn()) {
+                        rc.turn(dirToEnemy);
+                    }
+                } else {
+                    if (rc.canThrowRat()) {
+                        rc.throwRat();
+                        currentState = getScoutingState(); // Or whatever the next state should be
+                    }
+                }
+            }
+            return; // Don't do other defend actions this turn
         }
         
         MapLocation kingLocation = getKingLocation();
