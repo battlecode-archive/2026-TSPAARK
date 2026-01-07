@@ -1,8 +1,6 @@
 package Vesta_v0_nav;
 
 import battlecode.common.*;
-import java.util.ArrayList;
-import java.util.List;
 
 public class RatKing extends $Comms {
     // Define the different operational modes for the RatKing
@@ -20,7 +18,7 @@ public class RatKing extends $Comms {
     // The size of these arrays will correspond to the number of possible directions in $Global.DIRECTIONS (8 directions)
     private static boolean[] hasExploredDirection = new boolean[$Global.DIRECTIONS.length];
     private static boolean[] isDirectionSafe = new boolean[$Global.DIRECTIONS.length];
-    private static List<MapLocation> knownCheeseMines = new ArrayList<>();
+    private static ZArrayList<MapLocation> knownCheeseMines = new ZArrayList<>();
 
     public static void run(RobotController rc) throws Exception {
         // PRE MODE BLOCK

@@ -44,8 +44,6 @@ public class RatSoldier extends $Comms {
                     Direction directionToExplore = kingLoc.directionTo(me);
                     
                     MapLocation target = translateByStepsCount(me, directionToExplore, 10);
-                    indicatorString.append(target).append(" ");
-                    rc.setIndicatorLine(me, target, 255, 255, 255);
                     bugnavTowards(target);
                 }
                 break;
