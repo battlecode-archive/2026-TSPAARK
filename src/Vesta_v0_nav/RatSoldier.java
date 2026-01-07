@@ -3,6 +3,15 @@ package Vesta_v0_nav;
 import battlecode.common.*;
 
 public class RatSoldier extends $Comms {
+    // Define the different operational modes for the RatSoldier
+    private enum Mode {
+        EXPLORE_CARDINAL,   // Focus on exploring initial cardinal directions
+        EXPLORE,            // General exploration, e.g., following diagonals, searching for features
+        COLLECT,            // Collect cheese from a cheese mine or other source
+        GATHER,             // Similar to collect, potentially for other resources or specific gathering tasks
+        DELIVER,            // Deliver collected cheese or resources to the Rat King
+        RETURN_CARDINAL     // Return to the king after exploring a cardinal direction
+    }
     private static Mode currentMode = Mode.EXPLORE_CARDINAL;
 
     public static void run(RobotController rc) throws Exception {
@@ -35,8 +44,6 @@ public class RatSoldier extends $Comms {
                     Direction directionToExplore = kingLoc.directionTo(me);
                     
                     MapLocation target = translateByStepsCount(me, directionToExplore, 10);
-                    indicatorString.append(target).append(" ");
-                    rc.setIndicatorLine(me, target, 255, 255, 255);
                     bugnavTowards(target);
                 }
                 break;
@@ -76,15 +83,5 @@ public class RatSoldier extends $Comms {
         // if no king is nearby, get the location from the shared array
         int kingLocInt = rc.readSharedArray(0);
         return mapLocationFromInt(kingLocInt, 4);
-    }
-
-    // Define the different operational modes for the RatSoldier
-    private enum Mode {
-        EXPLORE_CARDINAL,   // Focus on exploring initial cardinal directions
-        EXPLORE,            // General exploration, e.g., following diagonals, searching for features
-        COLLECT,            // Collect cheese from a cheese mine or other source
-        GATHER,             // Similar to collect, potentially for other resources or specific gathering tasks
-        DELIVER,            // Deliver collected cheese or resources to the Rat King
-        RETURN_CARDINAL     // Return to the king after exploring a cardinal direction
     }
 }

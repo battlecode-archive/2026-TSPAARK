@@ -336,10 +336,10 @@ public class $Motion extends $Global {
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[9];
-        scores[dirOrd(d)] += 20;
+        scores[d.ordinal()] += 20;
         if (d != Direction.CENTER) {
-            scores[dirOrd(d.rotateLeft())] += 15;
-            scores[dirOrd(d.rotateRight())] += 15;
+            scores[d.ordinal()] += 15;
+            scores[d.ordinal()] += 15;
         }
         return scores;
     };
@@ -819,7 +819,6 @@ public class $Motion extends $Global {
                 best = i;
             }
         }
-        indicatorString.append("HEADING:").append(ALL_DIRECTIONS[best]).append(" ");
         return move(ALL_DIRECTIONS[best]);
     }
 
