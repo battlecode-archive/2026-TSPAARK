@@ -20,7 +20,11 @@ public class G {
     public static StringBuilder indicatorString;
 
     public static MapInfo[] visibleMapInfos;
-    /** MapData contains MapInfo for the entire map, updated as often as possible */
+    /**
+     * MapData contains MapInfo for the entire map, updated as often as possible. It can be accessed
+     * using serialized ints from G.serializeLocation12, and moving through the array can be done by
+     * adding dx + dy * mapWidth.
+     */
     public static MapInfo[] mapData;
 
     // should be the same as ordered in the API
@@ -145,40 +149,71 @@ public class G {
     }
 
     /**
-     * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+     * Get map data within a rectangular area. This uses a lot of bytecode and accessing specific
+     * MapInfo should be done manually using G.mapData!
      * 
      * @apiNote Can return a lot of null!
      */
-    // public static MapInfo[] getNearbyMapData(int radiusSquared) {
-
-    // }
+    public static MapInfo[] getMapDataRect(MapLocation corner1, MapLocation corner2) {
+        return getMapDataBoundedRect(Math.min(corner1.x, corner2.x), Math.min(corner1.y, corner2.y), Math.max(corner1.x, corner2.x), Math.max(corner1.y, corner2.y));
+    }
 
     /**
-     * Mimics the old rc.senseNearbyMapInfos without the vision cone restriction.
+     * Get map data within a rectangular area. This uses a lot of bytecode and accessing specific
+     * MapInfo should be done manually using G.mapData!
      * 
      * @apiNote Can return a lot of null!
      */
-    // public static MapInfo[] getNearbyMapData(int radiusSquared, MapLocation center) {
-
-    // }
+    public static MapInfo[] getMapDataRect(int x, int y, int w, int h) {
+        return getMapDataBoundedRect(x, y, x + w - 1, y + h - 1);
+    }
 
     /**
-     * Get map data within a rectangular area.
+     * Get map data within a rectangular area. This uses a lot of bytecode and accessing specific
+     * MapInfo should be done manually using G.mapData!
      * 
      * @apiNote Can return a lot of null!
      */
-    // public static MapInfo[] getNearbyMapData(MapLocation corner1, MapLocation corner2) {
+    public static MapInfo[] getMapDataBoundedRect(int x1, int y1, int x2, int y2) {
+        MapInfo[] result = new MapInfo[(x2 - x1 + 1) * (y2 - y1 + 1)];
+        int index = 0;
+        // for (int y = y2; --y >= y1;) {
+        int iEnd = y1 * mapWidth;
+        for (int i = y2 * mapWidth; i >= iEnd; i -= mapWidth) {
+            for (int x = x2; --x >= x1;) {
+                // result[index++] = mapData[y * mapWidth + x];
+                result[index++] = mapData[i + x];
+            }
+        }
+        return result;
+    }
 
-    // }
+    // 12-bit location serialization - these mostly exist as reference for accessing mapData
 
-    /**
-     * Get map data within a rectangular area.
-     * 
-     * @apiNote Can return a lot of null!
-     */
-    // public static MapInfo[] getNearbyMapData(int x, int y, int w, int h) {
+    /** Serialize a location into 12 bits - This can be used to index G.mapData */
+    public static int serializeLocation12(MapLocation loc) {
+        return loc.y * G.mapWidth + loc.x;
+    }
 
-    // }
+    /** Deserialize a location from 12 bits */
+    public static MapLocation deserializeLocation12(int n) {
+        return new MapLocation(n % G.mapWidth, n / G.mapWidth);
+    }
+
+    /** Translate a serialized 12-bit location with a direction */
+    public static int addSerializedLocation12(int n, Direction d) {
+        return n + d.dy * G.mapWidth + d.dx;
+    }
+
+    /** Translate a serialized 12-bit location with an offset */
+    public static int translateSerializedLocation12(int n, int dx, int dy) {
+        return n + dy * G.mapWidth + dx;
+    }
+
+    /** Translate a serialized 12-bit location by adding a location */
+    public static int translateSerializedLocation12(int n, MapLocation loc) {
+        return n + loc.y * G.mapWidth + loc.x;
+    }
 
     public static int getNumSoldiers() throws Exception {
         int currentRatCost = rc.getCurrentRatCost();

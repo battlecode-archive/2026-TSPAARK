@@ -800,7 +800,6 @@ public class $Motion extends $Global {
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[9];
-        MapLocation nxt;
         scores[dirOrd(d)] += 20;
         if (d != Direction.CENTER) {
             scores[dirOrd(d.rotateLeft())] += 15;
