@@ -30,7 +30,7 @@ public class ZArrayList<T> implements Iterable<T> {
         arr[index] = el;
     }
 
-    public boolean add(T el) {
+    public void add(T el) {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
             T[] newArr = (T[]) new Object[arr.length * 2];
@@ -40,20 +40,6 @@ public class ZArrayList<T> implements Iterable<T> {
             arr = newArr;
         }
         arr[length++] = el;
-        return true;
-    }
-
-    public boolean remove(Object o) {
-        for (int i = length; --i >= 0;) {
-            if (arr[i] == o) {
-                for (int j = i; ++j < length;) {
-                    arr[j - 1] = arr[j];
-                }
-                length--;
-                return true;
-            }
-        }
-        return false;
     }
 
     public void add(int index, T el) {
@@ -73,6 +59,19 @@ public class ZArrayList<T> implements Iterable<T> {
         }
         arr[index] = el;
         length++;
+    }
+
+    public boolean remove(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (arr[i] == o) {
+                for (int j = i; ++j < length;) {
+                    arr[j - 1] = arr[j];
+                }
+                length--;
+                return true;
+            }
+        }
+        return false;
     }
 
     public T remove(int index) {
