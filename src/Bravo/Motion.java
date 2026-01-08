@@ -441,30 +441,43 @@ public class Motion {
 
     // default micro and lookback/zigzag micro
 
+    public static final int MICRO_BACKTRACK_WEIGHT = -2; // OPTNET_PARAM
+    public static final int MICRO_BUG_DIR_WEIGHT = 20; // OPTNET_PARAM
+    public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
+    public static final int MICRO_DEST_DIR_WEIGHT = 3; // OPTNET_PARAM
+    public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
+
     /**
-     * Default movement micro
+     * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
+     * direction to bugnav higher
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[11];
-        MapLocation nxt;
+        scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
+        if (d != Direction.CENTER) {
+            scores[d.rotateLeft().ordinal()] += MICRO_BUG_SIM_DIR_WEIGHT;
+            scores[d.rotateRight().ordinal()] += MICRO_BUG_SIM_DIR_WEIGHT;
+        }
+        Direction destDir = G.me.directionTo(dest);
+        scores[destDir.ordinal()] += MICRO_DEST_DIR_WEIGHT;
+        if (destDir != Direction.CENTER) {
+            scores[destDir.rotateLeft().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
+            scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
+        }
         for (int i = 9; --i >= 0;) {
             if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
                 scores[i] = -1000;
             } else {
-                nxt = G.me.add(G.ALL_DIRECTIONS[i]);
-                int index = Motion.lastVisitedLocations.lastIndexOf(nxt.toString());
+                int index = Motion.lastVisitedLocations.lastIndexOf(G.me.add(G.ALL_DIRECTIONS[i]).toString());
                 if (index != -1) {
                     // penalizes sitting still (turns visited ago < 5)
                     if ((Motion.lastVisitedLocations.length() - index) / 8 < 5)
-                        scores[i]--;
+                        scores[i] += MICRO_BACKTRACK_WEIGHT;
                 }
             }
         }
-        scores[d.ordinal()] += 20;
-        if (d != Direction.CENTER) {
-            scores[d.rotateLeft().ordinal()] += 15;
-            scores[d.rotateRight().ordinal()] += 15;
-        }
+        // default micro just faces in the direction of movement
+        scores[10] = 2;
         return scores;
     };
 
@@ -531,7 +544,25 @@ public class Motion {
             }
             G.indicatorString.append(":").append(scores[9]).append(",").append(scores[10]).append(":").append(best).append("] ");
         }
-        return move(G.ALL_DIRECTIONS[best]);
+        // TODO: this runs updateInfos twice and uses a lot of bytecode: is it worth it?
+        switch (scores[10]) {
+            case 0 -> {
+                turn(G.ALL_DIRECTIONS[scores[9]]);
+                return move(G.ALL_DIRECTIONS[best]);
+            }
+            case 1 -> {
+                boolean ret = move(G.ALL_DIRECTIONS[best]);
+                turn(G.ALL_DIRECTIONS[scores[9]]);
+                return ret;
+            }
+            case 2 -> {
+                Direction moveDir = G.ALL_DIRECTIONS[best];
+                turn(moveDir);
+                return move(moveDir);
+            }
+        }
+        System.err.println("Invalid turn instruction!");
+        return false;
     }
 
     public static boolean move(Direction dir) throws Exception {
