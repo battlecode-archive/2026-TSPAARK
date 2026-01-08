@@ -1,6 +1,6 @@
 package Bravo;
 
-public class Random {
+public class ZRandom {
     public static int state;
 
     public static int rand() {
@@ -9,5 +9,9 @@ public class Random {
         state ^= state >> 17;
         state ^= state << 15;
         return state & 2147483647;
+    }
+
+    public static int randInt(int bound) {
+        return rand() % bound;
     }
 }

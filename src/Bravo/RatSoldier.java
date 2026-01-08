@@ -32,7 +32,11 @@ public class RatSoldier {
         /**
          * Aggressive combat
          */
-        ATTACK(255, 0, 0, "ATK");
+        ATTACK(255, 0, 0, "ATK"),
+        /**
+         * Defend the king with trap spam
+         */
+        DEFEND(255, 255, 0, "DEF");
 
         public final int r, g, b;
         public final String shortname;
@@ -57,6 +61,7 @@ public class RatSoldier {
             case ECONOMY -> checkEconomy();
             case BAIT_CAT -> checkBaitCat();
             case ATTACK -> checkAttack();
+            case DEFEND -> checkDefend();
         }
         G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
@@ -66,6 +71,7 @@ public class RatSoldier {
             case ECONOMY -> runEconomy();
             case BAIT_CAT -> runBaitCat();
             case ATTACK -> runAttack();
+            case DEFEND -> runDefend();
         }
         runPost();
     }
@@ -108,6 +114,8 @@ public class RatSoldier {
 
     private static void checkAttack() throws Exception {}
 
+    private static void checkDefend() throws Exception {}
+
     // state machine execution
 
     private static void runExploreCardinal() throws Exception {
@@ -120,8 +128,9 @@ public class RatSoldier {
         Motion.bugnavTowards(target, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
             MapLocation loc = G.me.add(directionToExplore);
-            if (G.rc.onTheMap(loc))
+            if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, mode.r, mode.g, mode.b);
+            }
         }
         G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
     }
@@ -130,8 +139,9 @@ public class RatSoldier {
         MapLocation kingLoc = getKingLocation();
         Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            if (G.rc.onTheMap(kingLoc))
+            if (G.rc.onTheMap(kingLoc)) {
                 G.rc.setIndicatorLine(G.me, kingLoc, mode.r, mode.g, mode.b);
+            }
         }
     }
 
@@ -152,12 +162,15 @@ public class RatSoldier {
 
     private static void runAttack() throws Exception {}
 
+    private static void runDefend() throws Exception {}
+
     // post
 
     private static void runPost() throws Exception {
         // Set mode indicators AFTER moving
-        if (ENABLE_INDICATORS)
+        if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
     }
 
     // etc
