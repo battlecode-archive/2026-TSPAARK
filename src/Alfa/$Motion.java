@@ -26,6 +26,7 @@ public class $Motion extends $Global {
     public static MapLocation previousLocation;
     public static int consecutiveTurnsStuck = 0;
     public static int spreadingCounter = 0;
+    private static boolean hasSetInitialExploreDir = false;
 
     public static boolean handleStuck() throws Exception {
         if (spreadingCounter > 0) {
@@ -44,8 +45,8 @@ public class $Motion extends $Global {
             consecutiveTurnsStuck = 0;
         }
 
-        if (consecutiveTurnsStuck >= 4 * (1 + rc.getRawCheese() / 100)) {
-            spreadingCounter = 5;
+        if (consecutiveTurnsStuck >= 10 * (1 + rc.getRawCheese() / 100)) {
+            spreadingCounter = 2;
             spreadRandomly();
             spreadingCounter--;
             consecutiveTurnsStuck = 0;
@@ -79,6 +80,10 @@ public class $Motion extends $Global {
             forceGenerateExplore();
         }
 
+        if (getChebyshevDistance(me, exploreLocation) <= 3) {
+            forceGenerateExplore();
+        }
+
         bugnavTowards(exploreLocation);
 //        rc.setIndicatorLine(me, me.add(randomDir), 0, 255, 0);
 //        rc.setIndicatorDot(me.add(randomDir), 0, 255, 0);
@@ -88,19 +93,29 @@ public class $Motion extends $Global {
     }
 
     public static Direction forceGenerateExplore() throws Exception {
-        int rng = Random.rand();
-        if (lastRandomDir == Direction.CENTER) {
-            randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
-        } else if (rng % 5 == 0) {
-            randomDir = lastRandomDir.rotateLeft();
-        } else if (rng % 5 == 1) {
-            randomDir = lastRandomDir.rotateRight();
-        } else if (rng % 5 == 2) {
-            randomDir = lastRandomDir.rotateLeft().rotateLeft();
-        } else if (rng % 5 == 3) {
-            randomDir = lastRandomDir.rotateRight().rotateRight();
+        if (!hasSetInitialExploreDir) {
+            MapLocation kingLocation = RatSoldier.getKingLocation();
+            if (kingLocation != null && !me.equals(kingLocation)) {
+                randomDir = kingLocation.directionTo(me);
+            } else {
+                randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
+            }
+            hasSetInitialExploreDir = true;
         } else {
-            randomDir = me.directionTo(new MapLocation(mapWidth / 2, mapHeight / 2));
+            int rng = Random.rand();
+            if (lastRandomDir == Direction.CENTER) {
+                randomDir = DIRECTIONS[Random.rand() % DIRECTIONS.length];
+            } else if (rng % 5 == 0) {
+                randomDir = lastRandomDir.rotateLeft();
+            } else if (rng % 5 == 1) {
+                randomDir = lastRandomDir.rotateRight();
+            } else if (rng % 5 == 2) {
+                randomDir = lastRandomDir.rotateLeft().rotateLeft();
+            } else if (rng % 5 == 3) {
+                randomDir = lastRandomDir.rotateRight().rotateRight();
+            } else {
+                randomDir = me.directionTo(new MapLocation(mapWidth / 2, mapHeight / 2));
+            }
         }
 
         turnSinceLastExploreLocation = 0;
@@ -800,10 +815,20 @@ public class $Motion extends $Global {
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[9];
+        MapLocation nxt = me.add(d);
         scores[dirOrd(d)] += 20;
         if (d != Direction.CENTER) {
             scores[dirOrd(d.rotateLeft())] += 15;
             scores[dirOrd(d.rotateRight())] += 15;
+        }
+        for (Direction dir : DIRECTIONS) {
+            if (canMoveSoft(d)) {
+                scores[dirOrd(d)] += 5;
+            }
+            if (!rc.onTheMap(nxt)) {
+                scores[dirOrd(d)] -= 100;
+            }
+            scores[dirOrd(d)] += 10 * (getChebyshevDistance(me, dest) - getChebyshevDistance(me.add(d), dest));
         }
         return scores;
     };
@@ -827,8 +852,13 @@ public class $Motion extends $Global {
 
     // false if it didn't move
     public static boolean move(Direction dir) throws Exception {
-        if (rc.canMove(dir)) {
+        if (rc.canTurn(dir)) {
             rc.turn(dir);
+        }
+        if (rc.canSenseLocation(me.add(dir)) && rc.senseMapInfo(me.add(dir)).isDirt() && rc.canRemoveDirt(me.add(dir))) {
+            rc.removeDirt(me.add(dir));
+        }
+        if (rc.canMove(dir)) {
             if (rc.canMove(dir)) {
                 rc.move(dir);
             }
@@ -843,6 +873,22 @@ public class $Motion extends $Global {
 
     public static boolean canMove(Direction dir) throws Exception {
         if (rc.canMove(dir)) {
+            return true;
+        }
+        if (rc.canSenseLocation(me.add(dir)) && rc.senseMapInfo(me.add(dir)).isDirt()) {
+            return true;
+        }
+//        if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
+//            return true;
+//        }
+        return false;
+    }
+
+    public static boolean canMoveSoft(Direction dir) throws Exception {
+        if (rc.canMove(dir)) {
+            return true;
+        }
+        if (rc.canSenseLocation(me.add(dir)) && rc.senseMapInfo(me.add(dir)).isDirt()) {
             return true;
         }
         if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
