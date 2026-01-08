@@ -54,7 +54,7 @@ public class G {
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
         G.rc = rc;
-        Random.state = rc.getID() * 0x2bda6bc + 0x9734e9;
+        ZRandom.state = rc.getID() * 0x2bda6bc + 0x9734e9;
         mapWidth = rc.getMapWidth();
         mapHeight = rc.getMapHeight();
         mapCenter = new MapLocation(mapWidth / 2, mapHeight / 2);

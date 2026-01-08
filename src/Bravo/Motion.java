@@ -104,7 +104,7 @@ public class Motion {
             }
             // move in a random direction but minimize making useless moves back to where
             // you came from
-            Direction direction = G.DIRECTIONS[Random.rand() & 7];
+            Direction direction = G.DIRECTIONS[ZRandom.rand() & 7];
             if (direction == lastRandomDir.opposite() && G.rc.canMove(direction.opposite())) {
                 direction = direction.opposite();
             }
@@ -142,9 +142,9 @@ public class Motion {
                 // just keep moving in the same direction as before if there's no robots nearby
                 if (G.round % 3 == 0 || lastRandomSpread == null) {
                     moveRandomly(); // occasionally move randomly to avoid getting stuck
-                } else if (Random.rand() % 20 == 0) {
+                } else if (ZRandom.rand() % 20 == 0) {
                     // don't get stuck in corners
-                    lastRandomSpread = G.me.add(G.DIRECTIONS[Random.rand() & 7]);
+                    lastRandomSpread = G.me.add(G.DIRECTIONS[ZRandom.rand() & 7]);
                     moveRandomly();
                 } else {
                     // Direction direction = bug2Helper(me, lastRandomSpread, TOWARDS, 0, 0);
@@ -394,7 +394,7 @@ public class Motion {
         int rightDistance = getChebyshevDistance(rightLocation, bugnavTarget);
 
         if (leftDistance == rightDistance) {
-            obstacleOnRight = (Random.rand() % 2) == 0;
+            obstacleOnRight = (ZRandom.rand() % 2) == 0;
         } else if (leftDistance < rightDistance) {
             obstacleOnRight = true;
         } else if (rightDistance < leftDistance) {
@@ -507,7 +507,7 @@ public class Motion {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && Random.rand() % 10 == 0) {
+        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && ZRandom.rand() % 10 == 0) {
             return true;
         }
         return false;
@@ -521,7 +521,7 @@ public class Motion {
             if (scores[i] > scores[best]) {
                 best = i;
                 numBest = 1;
-            } else if (scores[i] == best && Random.rand() % ++numBest == 0) {
+            } else if (scores[i] == best && ZRandom.rand() % ++numBest == 0) {
                 // if there's multiple best directions, choose from them evenly (fraction math moment)
                 best = i;
             }

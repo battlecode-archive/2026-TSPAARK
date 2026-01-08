@@ -32,7 +32,11 @@ public class RatSoldier {
         /**
          * Aggressive combat
          */
-        ATTACK(255, 0, 0, "ATK");
+        ATTACK(255, 0, 0, "ATK"),
+        /**
+         * Defend the king with trap spam
+         */
+        DEFEND(255, 0, 0, "DEF");
 
         public final int r, g, b;
         public final String shortname;
@@ -57,6 +61,7 @@ public class RatSoldier {
             case ECONOMY -> checkEconomy();
             case BAIT_CAT -> checkBaitCat();
             case ATTACK -> checkAttack();
+            case DEFEND -> checkDefend();
         }
         G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
@@ -66,6 +71,7 @@ public class RatSoldier {
             case ECONOMY -> runEconomy();
             case BAIT_CAT -> runBaitCat();
             case ATTACK -> runAttack();
+            case DEFEND -> runDefend();
         }
         runPost();
     }
@@ -107,6 +113,8 @@ public class RatSoldier {
     private static void checkBaitCat() throws Exception {}
 
     private static void checkAttack() throws Exception {}
+
+    private static void checkDefend() throws Exception {}
 
     // state machine execution
 
@@ -151,6 +159,8 @@ public class RatSoldier {
     private static void runBaitCat() throws Exception {}
 
     private static void runAttack() throws Exception {}
+
+    private static void runDefend() throws Exception {}
 
     // post
 
