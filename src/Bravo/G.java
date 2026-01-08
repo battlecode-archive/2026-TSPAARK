@@ -44,13 +44,6 @@ public class G {
     public static StringBuilder catLocationString;
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
 
-    static {
-        StringBuilder a = new StringBuilder();
-        for (int i = 0; i < 9; i++)
-            a.append(ALL_DIRECTIONS[i].ordinal());
-        System.out.println(a);
-    }
-
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
         G.rc = rc;
@@ -153,6 +146,11 @@ public class G {
     /** Get MapInfo for a relative location (can be null!!) */
     public static MapInfo getMapDataRelative(int dx, int dy) {
         return mapData[(me.y + dy) * mapWidth + (me.x + dx)];
+    }
+
+    /** Get MapInfo for a relative location (can be null!!) */
+    public static MapInfo getMapDataRelative(Direction dir) {
+        return mapData[(me.y + dir.dy) * mapWidth + (me.x + dir.dx)];
     }
 
     /**
