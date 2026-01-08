@@ -30,10 +30,6 @@ public class RatKing {
     }
 
     private static Mode mode = Mode.EXPLORE;
-    private static int initialRatsSpawned = 0;
-
-    private static boolean[] hasExploredDirection = new boolean[G.DIRECTIONS.length];
-    private static boolean[] isDirectionSafe = new boolean[G.DIRECTIONS.length];
 
     public static void run() throws Exception {
         runPre();
@@ -59,32 +55,7 @@ public class RatKing {
     private static void runPre() throws Exception {
         int encodedLocation = Comms.packLocation8(G.me);
         G.rc.writeSharedArray(0, encodedLocation);
-        if (initialRatsSpawned < 4) {
-            Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
-            if (canSpawn(dir)) {
-                if (!isDirectionBlocked(dir, 5)) {
-                    spawn(dir);
-                    hasExploredDirection[dir.ordinal()] = true;
-                } else {
-                    Direction longestDiagonal = findLongestUnexploredDiagonal();
-                    if (longestDiagonal != null && canSpawn(longestDiagonal)) {
-                        spawn(longestDiagonal);
-                        hasExploredDirection[longestDiagonal.ordinal()] = true;
-                    }
-                }
-            }
-            initialRatsSpawned++;
-
-            G.indicatorString.append("DirExp=[");
-            for (int i = 0; i < G.DIRECTIONS.length; i++) {
-                G.indicatorString.append(hasExploredDirection[i] ? "1" : "0");
-            }
-            G.indicatorString.append("] DirSafe=[");
-            for (int i = 0; i < G.DIRECTIONS.length; i++) {
-                G.indicatorString.append(isDirectionSafe[i] ? "1" : "0");
-            }
-            G.indicatorString.append("] ");
-        }
+        tryInitialExplore();
     }
 
     // state machine mode change
@@ -116,6 +87,39 @@ public class RatKing {
     }
 
     // spawning explore rats
+
+    private static int initialRatsSpawned = 0;
+    private static boolean[] hasExploredDirection = new boolean[G.DIRECTIONS.length];
+    private static boolean[] isDirectionSafe = new boolean[G.DIRECTIONS.length];
+
+    private static void tryInitialExplore() throws Exception {
+        if (initialRatsSpawned < 4) {
+            Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
+            if (canSpawn(dir)) {
+                if (!isDirectionBlocked(dir, 5)) {
+                    spawn(dir);
+                    hasExploredDirection[dir.ordinal()] = true;
+                } else {
+                    Direction longestDiagonal = findLongestUnexploredDiagonal();
+                    if (longestDiagonal != null && canSpawn(longestDiagonal)) {
+                        spawn(longestDiagonal);
+                        hasExploredDirection[longestDiagonal.ordinal()] = true;
+                    }
+                }
+            }
+            initialRatsSpawned++;
+
+            G.indicatorString.append("DirExp=[");
+            for (int i = 0; i < G.DIRECTIONS.length; i++) {
+                G.indicatorString.append(hasExploredDirection[i] ? "1" : "0");
+            }
+            G.indicatorString.append("] DirSafe=[");
+            for (int i = 0; i < G.DIRECTIONS.length; i++) {
+                G.indicatorString.append(isDirectionSafe[i] ? "1" : "0");
+            }
+            G.indicatorString.append("] ");
+        }
+    }
 
     private static boolean isDirectionBlocked(Direction dir, int distance) throws Exception {
         for (int i = 1; i <= distance; i++) {
