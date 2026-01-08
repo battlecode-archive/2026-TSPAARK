@@ -387,61 +387,71 @@ public class RatSoldier extends $Motion {
     }
 
     private static void doDefend() throws Exception {
-        if (targetEnemyRat == null || !rc.canSenseRobot(targetEnemyRat.getID())) {
-            currentState = getScoutingState();
-            return;
-        }
+        for (RobotInfo targetEnemyRat : opponentRobots) {
+            if (targetEnemyRat == null || !rc.canSenseRobot(targetEnemyRat.getID())) {
+                currentState = getScoutingState();
+                return;
+            }
 
-        MapLocation enemyRatLocation = targetEnemyRat.getLocation();
+            MapLocation enemyRatLocation = targetEnemyRat.getLocation();
 
-        if (rc.isActionReady()) {
             if (rc.canCarryRat(enemyRatLocation)) {
                 rc.carryRat(enemyRatLocation);
+                if (rc.canThrowRat()) {
+                    rc.throwRat();
+                } else {
+                    if (rc.canMove(rc.getDirection().opposite())) {
+                        rc.move(rc.getDirection().opposite());
+                        if (rc.canThrowRat()) {
+                            rc.throwRat();
+                        }
+                    }
+                }
                 // After carrying, we will handle the throw in the next block.
                 return; // Action used, continue next turn.
             }
-        }
 
-        if (rc.getCarrying() != null) {
-            if (rc.isActionReady()) {
-                // We have a rat, throw it at the target enemy.
-                Direction dirToEnemy = me.directionTo(enemyRatLocation);
-                if (rc.getDirection() != dirToEnemy) {
-                    if (rc.canTurn()) {
-                        rc.turn(dirToEnemy);
-                    }
-                } else {
-                    if (rc.canThrowRat()) {
-                        rc.throwRat();
-                        currentState = getScoutingState(); // Or whatever the next state should be
+            if (rc.getCarrying() != null) {
+                if (rc.isActionReady()) {
+                    // We have a rat, throw it at the target enemy.
+                    Direction dirToEnemy = me.directionTo(enemyRatLocation);
+                    if (rc.getDirection() != dirToEnemy) {
+                        if (rc.canTurn()) {
+                            rc.turn(dirToEnemy);
+                        }
+                    } else {
+                        if (rc.canThrowRat()) {
+                            rc.throwRat();
+                            currentState = getScoutingState(); // Or whatever the next state should be
+                        }
                     }
                 }
+                return; // Don't do other defend actions this turn
             }
-            return; // Don't do other defend actions this turn
-        }
-        
-        MapLocation kingLocation = getKingLocation();
 
-        // Check if we are between king and enemy
-        Direction dirToKing = me.directionTo(kingLocation);
-        Direction dirToEnemy = me.directionTo(enemyRatLocation);
+            MapLocation kingLocation = getKingLocation();
 
-        boolean amBetween = true;
-        if (dirToKing != Direction.CENTER && dirToEnemy != Direction.CENTER) {
-            Direction opposite = dirToKing.opposite();
-            if (dirToEnemy == opposite || dirToEnemy == opposite.rotateLeft() || dirToEnemy == opposite.rotateRight()) {
-                amBetween = true;
+            // Check if we are between king and enemy
+            Direction dirToKing = me.directionTo(kingLocation);
+            Direction dirToEnemy = me.directionTo(enemyRatLocation);
+
+            boolean amBetween = true;
+            if (dirToKing != Direction.CENTER && dirToEnemy != Direction.CENTER) {
+                Direction opposite = dirToKing.opposite();
+                if (dirToEnemy == opposite || dirToEnemy == opposite.rotateLeft() || dirToEnemy == opposite.rotateRight()) {
+                    amBetween = true;
+                }
             }
-        }
 
-        // Default action: move and attack
-        if (rc.getRawCheese() < 30) {
-            bugnavTowards(enemyRatLocation);
-        } else {
-            doDeliver();
+            // Default action: move and attack
+            if (rc.getRawCheese() < 30) {
+                bugnavTowards(enemyRatLocation);
+            } else {
+                doDeliver();
+            }
+            rc.squeak(-1);
+            attackEnemyRat(enemyRatLocation);
         }
-        rc.squeak(-1);
-        attackEnemyRat(enemyRatLocation);
     }
 
     private static void attackEnemyRat(MapLocation enemyRatLocation) throws Exception {
@@ -449,6 +459,25 @@ public class RatSoldier extends $Motion {
         if (rc.canAttack(enemyRatLocation, cheeseToUse)) {
             rc.attack(enemyRatLocation, cheeseToUse);
             rc.squeak(-1);
+        }
+
+        if (rc.canCarryRat(enemyRatLocation)) {
+            rc.carryRat(enemyRatLocation);
+            if (rc.canTurn()) {
+                rc.turn(getKingLocation().directionTo(me));
+            }
+            if (rc.canThrowRat()) {
+                rc.throwRat();
+            } else {
+                if (rc.canMove(rc.getDirection().opposite())) {
+                    rc.move(rc.getDirection().opposite());
+                    if (rc.canThrowRat()) {
+                        rc.throwRat();
+                    }
+                }
+            }
+            // After carrying, we will handle the throw in the next block.
+            return; // Action used, continue next turn.
         }
     }
 
