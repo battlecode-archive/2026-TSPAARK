@@ -82,8 +82,9 @@ public class RatKing {
 
     private static void runPost() throws Exception {
         // Set mode indicators AFTER moving
-        if (G.ENABLE_INDICATORS)
+        if (G.ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
     }
 
     // spawning explore rats

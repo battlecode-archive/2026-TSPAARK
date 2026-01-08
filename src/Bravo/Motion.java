@@ -183,7 +183,7 @@ public class Motion {
         throw new Exception("bnuh not implemented dont use");
         // if (G.rc.isMovementReady()) {
         // bugnavTowards(exploreLoc, m);
-        // if (ENABLE_EXPLORE_INDICATORS)
+        // if (ENABLE_EXPLORE_INDICATORS) {
         // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
         // }
     }
@@ -308,6 +308,11 @@ public class Motion {
                 // how
         }
 
+        if (currentObstacle != null) {
+            if (G.rc.canSenseLocation(currentObstacle) && G.rc.sensePassability(currentObstacle) && !G.rc.canSenseRobotAtLocation(currentObstacle)) {
+                bug2Reset();
+            }
+        }
         if (currentObstacle != null && G.rc.canSenseLocation(currentObstacle) && G.rc.sensePassability(currentObstacle) && !G.rc.canSenseRobotAtLocation(currentObstacle)) {
             bug2Reset();
         }
@@ -470,8 +475,9 @@ public class Motion {
                 int index = Motion.lastVisitedLocations.lastIndexOf(G.me.add(G.ALL_DIRECTIONS[i]).toString());
                 if (index != -1) {
                     // penalizes sitting still (turns visited ago < 5)
-                    if ((Motion.lastVisitedLocations.length() - index) / 8 < 5)
+                    if ((Motion.lastVisitedLocations.length() - index) / 8 < 5) {
                         scores[i] += MICRO_BACKTRACK_WEIGHT;
+                    }
                 }
             }
         }
@@ -480,7 +486,7 @@ public class Motion {
         return scores;
     };
 
-
+    public static boolean lookbackStep = false; // alternates move-turn and turn-move
     public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
         // general zigzag micro
@@ -491,6 +497,10 @@ public class Motion {
         // - when continuing in the same direction is similar to direction to destination, add more weight
         // - when continuing in the same direction is similar to bugnav direction, add more weight
         // - reset to turn-move when direction changes?
+        // picking a good lookback direction
+        // - preferably straight behind or towards bugnav target (we probably want to see that)
+        // - towards bugnav target also decreases chances of being forced to strafe or wasting turns
+        // - reduce weights for directions we've looked in before
         return scores;
     };
 
@@ -530,14 +540,17 @@ public class Motion {
         if (ENABLE_MICRO_INDICATORS) {
             G.rc.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
-            if (G.rc.onTheMap(loc))
+            if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);
+            }
             loc = G.me.add(d);
-            if (G.rc.onTheMap(loc))
+            if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 100, 100, 100);
+            }
             loc = G.me.add(G.ALL_DIRECTIONS[best]);
-            if (G.rc.onTheMap(loc))
+            if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 180, 180, 180);
+            }
             G.indicatorString.append("MICRO=[");
             for (int i = 9; --i >= 0;) {
                 G.indicatorString.append(scores[i]).append(",");
@@ -566,9 +579,8 @@ public class Motion {
     }
 
     public static boolean move(Direction dir) throws Exception {
-        if (G.rc.canMove(dir)) {
-            if (G.rc.canMove(dir))
-                G.rc.move(dir);
+        if (G.rc.canMove(dir) && dir != Direction.CENTER) {
+            G.rc.move(dir);
             lastDir = dir;
             G.updateInfos();
             lastVisitedLocations.append(G.me.toString());

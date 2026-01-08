@@ -128,8 +128,9 @@ public class RatSoldier {
         Motion.bugnavTowards(target, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
             MapLocation loc = G.me.add(directionToExplore);
-            if (G.rc.onTheMap(loc))
+            if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, mode.r, mode.g, mode.b);
+            }
         }
         G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
     }
@@ -138,8 +139,9 @@ public class RatSoldier {
         MapLocation kingLoc = getKingLocation();
         Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            if (G.rc.onTheMap(kingLoc))
+            if (G.rc.onTheMap(kingLoc)) {
                 G.rc.setIndicatorLine(G.me, kingLoc, mode.r, mode.g, mode.b);
+            }
         }
     }
 
@@ -166,8 +168,9 @@ public class RatSoldier {
 
     private static void runPost() throws Exception {
         // Set mode indicators AFTER moving
-        if (ENABLE_INDICATORS)
+        if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
     }
 
     // etc
