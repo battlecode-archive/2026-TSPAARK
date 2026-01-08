@@ -65,6 +65,28 @@ public class RatSoldier extends $Motion {
 
         tryPickupCheese();
         updateGlobals();
+
+        int distressFlag = rc.readSharedArray(2);
+        if (distressFlag == 1) {
+            MapLocation kingLocation = getKingLocation();
+            if (getChebyshevDistance(me, kingLocation) < 20) {
+                if (opponentRobots.length == 0) {
+                    
+                    boolean shouldRespond = true;
+                    if (rc.getRoundNum() > 80) {
+                        if (rc.getID() % 2 == 0) { // only odd IDs respond
+                            shouldRespond = false;
+                        }
+                    }
+
+                    if (shouldRespond) {
+                        bugnavTowards(kingLocation);
+                        return;
+                    }
+                }
+            }
+        }
+        
         checkForNewMines();
 
         if (!newlyFoundMines.isEmpty() && rc.getRawCheese() > 0 && currentState != State.GATHER) {
@@ -387,10 +409,30 @@ public class RatSoldier extends $Motion {
     }
 
     private static void doDefend() throws Exception {
+        if (opponentRobots.length == 0) {
+            currentState = getScoutingState();
+        }
         for (RobotInfo targetEnemyRat : opponentRobots) {
-            if (targetEnemyRat == null || !rc.canSenseRobot(targetEnemyRat.getID())) {
-                currentState = getScoutingState();
-                return;
+//            if (targetEnemyRat == null || !rc.canSenseRobot(targetEnemyRat.getID())) {
+//                currentState = getScoutingState();
+//            }
+
+            MapLocation kingLocation = getKingLocation();
+            if (targetEnemyRat.getType() == UnitType.BABY_RAT) {
+                if (getChebyshevDistance(targetEnemyRat.getLocation(), kingLocation) < 10) {
+                    MapLocation enemyRatLocation = targetEnemyRat.getLocation();
+                    Direction enemyRatDirection = targetEnemyRat.getDirection();
+
+                    MapLocation trapLoc1 = enemyRatLocation.add(enemyRatDirection);
+                    if (rc.canPlaceRatTrap(trapLoc1)) {
+                        rc.placeRatTrap(trapLoc1);
+                    }
+
+                    MapLocation trapLoc2 = enemyRatLocation.add(enemyRatLocation.directionTo(kingLocation));
+                    if (rc.canPlaceRatTrap(trapLoc2)) {
+                        rc.placeRatTrap(trapLoc2);
+                    }
+                }
             }
 
             MapLocation enemyRatLocation = targetEnemyRat.getLocation();
@@ -428,8 +470,6 @@ public class RatSoldier extends $Motion {
                 }
                 return; // Don't do other defend actions this turn
             }
-
-            MapLocation kingLocation = getKingLocation();
 
             // Check if we are between king and enemy
             Direction dirToKing = me.directionTo(kingLocation);

@@ -15,6 +15,7 @@ public class RatSoldier extends $Motion {
 
     public static void run(RobotController rc) throws Exception {
         updateGlobals();
+        tryPickupCheese();
         
         if (mySpawnLocation == null) {
             mySpawnLocation = me;
@@ -234,6 +235,11 @@ public class RatSoldier extends $Motion {
         } else {
             // --- Normal Symmetry Logic (if not swarming) ---
             rc.setIndicatorString("Symmetry Rush to " + currentTargetLocation);
+            if (opponentRobots.length > 0) {
+                if (rc.canPlaceRatTrap(me.add(rc.getDirection()))) {
+                    rc.placeRatTrap(me.add(rc.getDirection()));
+                }
+            }
             scout();
             updateSymm();
             boolean currentTargetSymmetryValid = isTargetSymmetryValid();
@@ -459,5 +465,15 @@ public class RatSoldier extends $Motion {
         int encodedLocation = rc.readSharedArray(KING_LOCATION_SHARED_ARRAY_IDX);
         if (encodedLocation != 0) return mapLocationFromInt(encodedLocation, 4);
         return mySpawnLocation;
+    }
+
+    private static void tryPickupCheese() throws Exception {
+        for (MapInfo mapInfo : nearbyMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
     }
 }

@@ -33,6 +33,7 @@ public class $Global {
     public static final int SYMMETRY_STATE_SHARED_ARRAY_IDX = 0;
     public static final int KING_LOCATION_SHARED_ARRAY_IDX = 1;
     public static final int KING_DISTRESS_SHARED_ARRAY_IDX = 2;
+    public static final int CHEESE_MINE_SHARED_ARRAY_IDX = 3;
 
     // Squeak Communication Codes
     public static final int KING_ASSIGNED_SYMMETRY_COMM_CODE = 3; // King to Soldier: assigned symmetry
@@ -183,6 +184,16 @@ public class $Global {
             type = WALL;
         } else if (m.hasCheeseMine()) {
             type = CHEESE_MINE;
+            boolean knownMine = false;
+            for (MapLocation mine : cheeseMines) {
+                if (mine.equals(pos)) {
+                    knownMine = true;
+                    break;
+                }
+            }
+            if (!knownMine) {
+                cheeseMines.add(pos);
+            }
         } else {
             type = EMPTY;
         }

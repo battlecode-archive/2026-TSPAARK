@@ -79,6 +79,7 @@ public class $Global {
 
     public static void updateGlobals() throws Exception {
         me = rc.getLocation();
+        round = rc.getRoundNum();
         allyRobots = rc.senseNearbyRobots(-1, team);
         opponentRobots = rc.senseNearbyRobots(-1, opponentTeam);
         cats = rc.senseNearbyRobots(-1, Team.NEUTRAL);

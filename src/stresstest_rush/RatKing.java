@@ -11,6 +11,7 @@ public class RatKing extends $Motion {
     private static int turnsWithoutCat = 0;
     private static Direction lastCatDirection = null;
     private static int lastCatSightingTurn = 0;
+    private static int nextMineToWriteIndex = 0;
 
     public static void run(RobotController rc) throws Exception {
         updateGlobals(); // Update global robot data
@@ -66,7 +67,7 @@ public class RatKing extends $Motion {
         rc.writeSharedArray(SYMMETRY_STATE_SHARED_ARRAY_IDX, symmetryBits);
 
         // Write King's location to shared array
-        rc.writeSharedArray(KING_LOCATION_SHARED_ARRAY_IDX, intFromMapLocation(me, 4)); // Use accuracy 3 for king location
+        rc.writeSharedArray(KING_LOCATION_SHARED_ARRAY_IDX, intFromMapLocation(me, 4)); // Use accuracy 4 for king location
 
         // Debug indicators for King's current symmetry understanding
         rc.setIndicatorLine(me, getRSym(me), isRSYM ? 0 : 255, 0, isRSYM ? 255 : 0);
@@ -121,6 +122,16 @@ public class RatKing extends $Motion {
                     }
                 }
             }
+        }
+
+        if (!cheeseMines.isEmpty()) {
+            if (nextMineToWriteIndex >= cheeseMines.size()) {
+                nextMineToWriteIndex = 0; // Wrap around
+            }
+            MapLocation mineLocation = cheeseMines.get(nextMineToWriteIndex);
+            int encodedMineLocation = intFromMapLocation(mineLocation, 2); // Using accuracy 2
+            rc.writeSharedArray(CHEESE_MINE_SHARED_ARRAY_IDX, encodedMineLocation + 1); // Add 1 to avoid 0
+            nextMineToWriteIndex++;
         }
     }
 }

@@ -11,10 +11,22 @@ public class RatKing extends $Motion {
     private static Direction lastCatDirection = null;
     private static int lastCatSightingTurn = 0;
     private static int initialTrapsBuilt = 0;
+    private static int initDistressTurn = 0;
     private static int nextMineToWriteIndex = 0;
     private static Direction spawnDirection = Direction.NORTH;
 
     public static void run(RobotController rc) throws Exception {
+        updateGlobals();
+
+        if (opponentRobots.length > 0) {
+            initDistressTurn = round;
+            rc.writeSharedArray(2, 1);
+        }
+
+        if (opponentRobots.length == 0 && round - initDistressTurn >= 3) {
+            rc.writeSharedArray(2, 0);
+        }
+
         if (initialTrapsBuilt < 8 && rc.getRoundNum() < 50 && rc.getRoundNum() % 2 == 1 && rc.getRoundNum() > 5) {
             if (rc.isActionReady()) {
                 for (Direction dir : DIRECTIONS) {
@@ -236,10 +248,10 @@ public class RatKing extends $Motion {
 
         // Normal operation: spawn rats
         int targetSoldierCount;
-        if (rc.getRoundNum() < 200) {
+        if (rc.getGlobalCheese() >= 400) {
             targetSoldierCount = 20;
         } else {
-            targetSoldierCount = 20;
+            targetSoldierCount = 16;
         }
 
         if (getNumSoldiers(true) < targetSoldierCount || opponentRobots.length >= 2) {

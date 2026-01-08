@@ -134,7 +134,7 @@ public class RatSoldier_Economy extends $Motion {
         }
 
         try {
-            int data = rc.readSharedArray(1);
+            int data = rc.readSharedArray(CHEESE_MINE_SHARED_ARRAY_IDX);
             if (data > 0) {
                 int encodedMineLocation = data - 1; // Subtract 1
                 MapLocation mineLocation = mapLocationFromInt(encodedMineLocation, 2);
@@ -675,8 +675,8 @@ public class RatSoldier_Economy extends $Motion {
                 bugnavTowards(kingLocation); // Go straight to king
             }
         } else {
-            int encodedLocation = rc.readSharedArray(0);
-            MapLocation kingLocation = mapLocationFromInt(encodedLocation, 3);
+            int encodedLocation = rc.readSharedArray(KING_LOCATION_SHARED_ARRAY_IDX);
+            MapLocation kingLocation = mapLocationFromInt(encodedLocation, 4);
             if (me.distanceSquaredTo(kingLocation) <= 2) {
                 if (rc.canTurn()) {
                     rc.turn(rc.getDirection().rotateLeft());
