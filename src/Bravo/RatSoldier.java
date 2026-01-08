@@ -93,12 +93,20 @@ public class RatSoldier {
 
     private static void checkExplore() throws Exception {}
 
-    private static void checkEconomy() throws Exception {}
+    private static void checkEconomy() throws Exception {
+        // if target mine is not null:
+        // - if too much cheese, set target king and remove target mine
+        // - return
+        // if target king is not null:
+        // - if within range of king, transfer cheese and remove target king
+        // if target mine is null:
+        // - find a target mine and return if successful
+        // set mode to explore since no stuff to do
+    }
 
     private static void checkBaitCat() throws Exception {}
 
     private static void checkAttack() throws Exception {}
-
 
     // state machine execution
 
@@ -109,7 +117,7 @@ public class RatSoldier {
         Direction directionToExplore = kingLoc.directionTo(G.me);
 
         MapLocation target = Motion.translateByStepsCount(G.me, directionToExplore, 10);
-        Motion.bugnavTowards(target);
+        Motion.bugnavTowards(target, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
             MapLocation loc = G.me.add(directionToExplore);
             if (G.rc.onTheMap(loc))
@@ -120,7 +128,7 @@ public class RatSoldier {
 
     private static void runReturnCardinal() throws Exception {
         MapLocation kingLoc = getKingLocation();
-        Motion.bugnavTowards(kingLoc);
+        Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
             if (G.rc.onTheMap(kingLoc))
                 G.rc.setIndicatorLine(G.me, kingLoc, mode.r, mode.g, mode.b);
@@ -129,7 +137,16 @@ public class RatSoldier {
 
     private static void runExplore() throws Exception {}
 
-    private static void runEconomy() throws Exception {}
+    private static void runEconomy() throws Exception {
+        // if target mine is not null:
+        // - go to mine
+        // - if within range of mine, collect cheese
+        // - return
+        // if target king is not null:
+        // - go to king
+        // - return
+        // if somehow you got here, uh oh
+    }
 
     private static void runBaitCat() throws Exception {}
 

@@ -3,7 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_MICRO_INDICATORS = true;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -441,65 +441,43 @@ public class Motion {
 
     // default micro and lookback/zigzag micro
 
-    // general zigzag micro
-    // always will move in the direction facing when it comes to moving!! avoid strafe
-    // - alternate move-turn and turn-move
-    // need to deal with when bugnav says to go in a different direction than last move
-    // - weight continuing in the same direction a little when doing the move-turn step
-    // - when continuing in the same direction is similar to direction to destination, add more weight
-    // - when continuing in the same direction is similar to bugnav direction, add more weight
-    // - reset to turn-move when direction changes?
-
     /**
      * Default movement micro
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
-        int[] scores = new int[9];
+        int[] scores = new int[11];
         MapLocation nxt;
         for (int i = 9; --i >= 0;) {
             if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
-                scores[i] = -1000000000;
+                scores[i] = -1000;
             } else {
                 nxt = G.me.add(G.ALL_DIRECTIONS[i]);
                 int index = Motion.lastVisitedLocations.lastIndexOf(nxt.toString());
                 if (index != -1) {
-                    // penalizes sitting still
-                    int numTurnsVisitedAgo = (Motion.lastVisitedLocations.length() - index) / 8;
-                    if (numTurnsVisitedAgo < 5)
+                    // penalizes sitting still (turns visited ago < 5)
+                    if ((Motion.lastVisitedLocations.length() - index) / 8 < 5)
                         scores[i]--;
                 }
             }
         }
         scores[d.ordinal()] += 20;
         if (d != Direction.CENTER) {
-            scores[d.ordinal()] += 15;
-            scores[d.ordinal()] += 15;
+            scores[d.rotateLeft().ordinal()] += 15;
+            scores[d.rotateRight().ordinal()] += 15;
         }
         return scores;
     };
 
     public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
-        int[] scores = new int[9];
-        MapLocation nxt;
-        for (int i = 9; --i >= 0;) {
-            if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
-                scores[i] = -1000000000;
-            } else {
-                nxt = G.me.add(G.ALL_DIRECTIONS[i]);
-                int index = Motion.lastVisitedLocations.lastIndexOf(nxt.toString());
-                if (index != -1) {
-                    // penalizes sitting still
-                    int numTurnsVisitedAgo = (Motion.lastVisitedLocations.length() - index) / 8;
-                    if (numTurnsVisitedAgo < 5)
-                        scores[i] -= (6 - numTurnsVisitedAgo) * (6 - numTurnsVisitedAgo);
-                }
-            }
-        }
-        scores[d.ordinal()] += 20;
-        if (d != Direction.CENTER) {
-            scores[d.ordinal()] += 15;
-            scores[d.ordinal()] += 15;
-        }
+        int[] scores = defaultMicro.micro(d, dest);
+        // general zigzag micro
+        // always will move in the direction facing when it comes to moving!! avoid strafe
+        // - alternate move-turn and turn-move
+        // need to deal with when bugnav says to go in a different direction than last move
+        // - weight continuing in the same direction a little when doing the move-turn step
+        // - when continuing in the same direction is similar to direction to destination, add more weight
+        // - when continuing in the same direction is similar to bugnav direction, add more weight
+        // - reset to turn-move when direction changes?
         return scores;
     };
 
@@ -508,6 +486,7 @@ public class Motion {
     public static boolean canMove(Direction dir) throws Exception {
         return canMove(dir, treatDirtAsPassable);
     }
+
     public static boolean canMove(Direction dir, boolean treatDirtAsPassable) throws Exception {
         if (G.rc.canMove(dir)) {
             return true;
@@ -525,7 +504,7 @@ public class Motion {
         int[] scores = m.micro(d, dest);
         int best = 0;
         int numBest = 1;
-        for (int i = scores.length; --i >= 1;) {
+        for (int i = 9; --i >= 0;) {
             if (scores[i] > scores[best]) {
                 best = i;
                 numBest = 1;
@@ -534,17 +513,23 @@ public class Motion {
                 best = i;
             }
         }
+        // micro indicators before moving for accurate locations
         if (ENABLE_MICRO_INDICATORS) {
-            G.rc.setIndicatorDot(G.me, 0, 0, 0);
+            G.rc.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
             if (G.rc.onTheMap(loc))
-                G.rc.setIndicatorLine(G.me, loc, 0, 0, 0);
+                G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);
             loc = G.me.add(d);
             if (G.rc.onTheMap(loc))
-                G.rc.setIndicatorLine(G.me, loc, 80, 80, 80);
+                G.rc.setIndicatorLine(G.me, loc, 100, 100, 100);
             loc = G.me.add(G.ALL_DIRECTIONS[best]);
             if (G.rc.onTheMap(loc))
-                G.rc.setIndicatorLine(G.me, loc, 140, 140, 140);
+                G.rc.setIndicatorLine(G.me, loc, 180, 180, 180);
+            G.indicatorString.append("MICRO=[");
+            for (int i = 9; --i >= 0;) {
+                G.indicatorString.append(scores[i]).append(",");
+            }
+            G.indicatorString.append(":").append(scores[9]).append(",").append(scores[10]).append(":").append(best).append("] ");
         }
         return move(G.ALL_DIRECTIONS[best]);
     }

@@ -27,9 +27,9 @@ public class G {
      */
     public static MapInfo[] mapData;
 
-    // should be the same as ordered in the API
-    public static final Direction[] DIRECTIONS = {Direction.WEST, Direction.NORTHWEST, Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST};
-    public static final Direction[] ALL_DIRECTIONS = Direction.allDirections();
+    // should be the same as ordered in the API (if its not we die)
+    public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST};
+    public static final Direction[] ALL_DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST, Direction.CENTER};
     public static final Direction[] CARDINAL_DIRECTIONS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     public static final Direction[] DIAGONAL_DIRECTIONS = {Direction.NORTHWEST, Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST};
 
@@ -43,6 +43,13 @@ public class G {
     public static StringBuilder opponentRobotLocationString;
     public static StringBuilder catLocationString;
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
+
+    static {
+        StringBuilder a = new StringBuilder();
+        for (int i = 0; i < 9; i++)
+            a.append(ALL_DIRECTIONS[i].ordinal());
+        System.out.println(a);
+    }
 
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
