@@ -36,7 +36,7 @@ public class RatSoldier {
         /**
          * Defend the king with trap spam
          */
-        DEFEND(255, 0, 0, "DEF");
+        DEFEND(255, 255, 0, "DEF");
 
         public final int r, g, b;
         public final String shortname;
