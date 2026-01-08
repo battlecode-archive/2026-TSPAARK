@@ -237,12 +237,12 @@ public class RatKing extends $Motion {
         // Normal operation: spawn rats
         int targetSoldierCount;
         if (rc.getRoundNum() < 200) {
-            targetSoldierCount = 8;
+            targetSoldierCount = 20;
         } else {
-            targetSoldierCount = 8;
+            targetSoldierCount = 20;
         }
 
-        if (getNumSoldiers() < targetSoldierCount || opponentRobots.length >= 1) {
+        if (getNumSoldiers(true) < targetSoldierCount || opponentRobots.length >= 2) {
             if (rc.isActionReady()) {
                 if (rc.getRoundNum() <= 20) {
                     // Early game spawning: use rotating spawnDirection

@@ -52,7 +52,7 @@ public class RobotPlayer extends $Global {
                 // Main logic
                 if (rc.getType() == UnitType.RAT_KING) {
                     RatKing.run(rc);
-                } else if (roundSpawned > 20 && rc.readSharedArray(KING_DISTRESS_SHARED_ARRAY_IDX) == 0 || round > 80) {
+                } else if (roundSpawned > 20 && rc.readSharedArray(KING_DISTRESS_SHARED_ARRAY_IDX) == 0 || round > 80 && roundSpawned > 20) {
                     RatSoldier_Economy.run(rc);
                 } else {
                     RatSoldier.run(rc);

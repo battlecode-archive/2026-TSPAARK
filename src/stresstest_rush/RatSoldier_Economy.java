@@ -536,7 +536,7 @@ public class RatSoldier_Economy extends $Motion {
         }
     }
 
-    private static boolean checkForDefenseCondition() {
+    private static boolean checkForDefenseCondition() throws GameActionException {
         MapLocation kingLocation = getKingLocation();
         if (kingLocation == null) return false;
 
@@ -609,22 +609,12 @@ public class RatSoldier_Economy extends $Motion {
     }
 
 
-    public static MapLocation getKingLocation() {
+    public static MapLocation getKingLocation() throws GameActionException {
         for (RobotInfo robot : allyRobots) {
-            if (robot.getType() == UnitType.RAT_KING) {
-                return robot.getLocation();
-            }
+            if (robot.getType() == UnitType.RAT_KING) return robot.getLocation();
         }
-        // Fallback to shared array
-        try {
-            int encodedLocation = rc.readSharedArray(0);
-            if (encodedLocation != 0) {
-                return mapLocationFromInt(encodedLocation, 3);
-            }
-        } catch (GameActionException e) {
-            // Fallthrough to spawn
-        }
-        // returning spawn is a safe bet if we can't find king
+        int encodedLocation = rc.readSharedArray(KING_LOCATION_SHARED_ARRAY_IDX);
+        if (encodedLocation != 0) return mapLocationFromInt(encodedLocation, 4);
         return spawn;
     }
 

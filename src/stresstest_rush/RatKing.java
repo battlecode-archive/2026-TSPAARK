@@ -66,7 +66,7 @@ public class RatKing extends $Motion {
         rc.writeSharedArray(SYMMETRY_STATE_SHARED_ARRAY_IDX, symmetryBits);
 
         // Write King's location to shared array
-        rc.writeSharedArray(KING_LOCATION_SHARED_ARRAY_IDX, intFromMapLocation(me, 3)); // Use accuracy 3 for king location
+        rc.writeSharedArray(KING_LOCATION_SHARED_ARRAY_IDX, intFromMapLocation(me, 4)); // Use accuracy 3 for king location
 
         // Debug indicators for King's current symmetry understanding
         rc.setIndicatorLine(me, getRSym(me), isRSYM ? 0 : 255, 0, isRSYM ? 255 : 0);

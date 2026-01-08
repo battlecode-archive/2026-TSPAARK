@@ -44,8 +44,12 @@ public class RatSoldier extends $Motion {
 
         // 1. High-priority combat against any nearby rats
         if (rc.isActionReady()) {
-            if (guardTryThrow() || guardTryCarry() || guardTryAttack()) {
-                return; // Action taken, end turn.
+            boolean action = guardTryThrow();
+            guardTryCarry();
+            guardTryAttack();
+            guardTryCarry();
+            if (action) {
+                return;
             }
         }
 
@@ -105,6 +109,10 @@ public class RatSoldier extends $Motion {
         for (RobotInfo opp : opponentRobots) {
             if (opp.getType() == UnitType.BABY_RAT && rc.getDirection() == me.directionTo(opp.getLocation())) {
                 rc.throwRat();
+                if (rc.canCarryRat(me.add(rc.getDirection()))) {
+                    rc.carryRat(me.add(rc.getDirection()));
+                    rc.throwRat();
+                }
                 return true;
             }
         }
@@ -208,18 +216,16 @@ public class RatSoldier extends $Motion {
         boolean symmetriesJustChanged = handleComms(squeaks);
 
         // --- Combat Actions ---
-        if (rc.isActionReady()) {
-            if (!tryThrowing()) {
-                if (enemyKingLocation != null && !enemyKingLocation.equals(me) && getChebyshevDistance(me, enemyKingLocation) <= 2) {
-                    Direction dirToKing = me.directionTo(enemyKingLocation);
-                    if (dirToKing != Direction.CENTER && rc.canTurn()) {
-                        rc.turn(dirToKing);
-                    }
-                }
-                if (!tryAttackingKing()) {
-                    tryCarryingSoldier();
+        if (!tryThrowing()) {
+            if (enemyKingLocation != null && !enemyKingLocation.equals(me) && getChebyshevDistance(me, enemyKingLocation) <= 2) {
+                Direction dirToKing = me.directionTo(enemyKingLocation);
+                if (dirToKing != Direction.CENTER && rc.canTurn()) {
+                    rc.turn(dirToKing);
                 }
             }
+            tryCarryingSoldier();
+            tryAttackingKing();
+            tryCarryingSoldier();
         }
 
         // --- High Priority: Swarm Logic ---
@@ -254,11 +260,26 @@ public class RatSoldier extends $Motion {
 
     private static boolean tryThrowing() throws GameActionException {
         if (rc.getCarrying() == null) return false;
-        for (RobotInfo opp : opponentRobots) {
-            if ((opp.getType() == UnitType.RAT_KING || opp.getType() == UnitType.BABY_RAT) && rc.getDirection() == me.directionTo(opp.getLocation())) {
+        if (rc.canTurn(getKingLocation().directionTo(me))) {
+            rc.turn(getKingLocation().directionTo(me));
+        }
+        if (rc.getDirection() != me.directionTo(getKingLocation()) && rc.getDirection() != me.directionTo(getKingLocation()).rotateRight() && rc.getDirection() != me.directionTo(getKingLocation()).rotateLeft()) {
+            if (rc.canThrowRat()) {
                 rc.throwRat();
-                return true;
+            } else if (rc.canMove(rc.getDirection().opposite())) {
+                rc.move(rc.getDirection().opposite());
+                if (rc.canThrowRat()) {
+                    rc.throwRat();
+                }
             }
+
+            if (rc.canCarryRat(me.add(rc.getDirection()))) {
+                rc.carryRat(me.add(rc.getDirection()));
+                if (rc.canThrowRat()) {
+                    rc.throwRat();
+                }
+            }
+            return true;
         }
         return false;
     }
@@ -277,6 +298,12 @@ public class RatSoldier extends $Motion {
                         return true;
                     }
                 }
+            }
+        }
+        for (RobotInfo opp : opponentRobots) {
+            if (rc.canAttack(opp.getLocation(), Math.max(2, rc.getRawCheese()))) {
+                rc.attack(opp.getLocation(), Math.max(2, rc.getRawCheese()));
+                return true;
             }
         }
         return false;
@@ -430,7 +457,7 @@ public class RatSoldier extends $Motion {
             if (robot.getType() == UnitType.RAT_KING) return robot.getLocation();
         }
         int encodedLocation = rc.readSharedArray(KING_LOCATION_SHARED_ARRAY_IDX);
-        if (encodedLocation != 0) return mapLocationFromInt(encodedLocation, 3);
+        if (encodedLocation != 0) return mapLocationFromInt(encodedLocation, 4);
         return mySpawnLocation;
     }
 }
