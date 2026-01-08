@@ -5,26 +5,43 @@ import battlecode.common.*;
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
 
+    /**
+     * State machine of rat soldier. Documentation here!!!
+     */
     private enum Mode {
-        /** Initial explore mode */
-        EXPLORE_CARDINAL(100, 255, 100),
-        /** Return to the king after exploring a cardinal direction */
-        RETURN_CARDINAL(0, 180, 0),
-        /** General exploration, e.g., following diagonals, searching for features */
-        EXPLORE(0, 255, 0),
-        /** Collect cheese from a cheese mine or other source */
-        CHEESE(0, 255, 255),
-        /** Similar to collect, potentially for other resources or specific gathering tasks */
-        GATHER(0, 180, 255),
-        /** Deliver collected cheese or resources to the Rat King */
-        DELIVER(0, 100, 255);
+        /**
+         * Initial explore mode
+         */
+        EXPLORE_CARDINAL(100, 255, 100, "EXP_C"),
+        /**
+         * Return to the king after exploring a cardinal direction
+         */
+        RETURN_CARDINAL(0, 180, 0, "RET_C"),
+        /**
+         * General exploration, e.g., following diagonals, searching for features
+         */
+        EXPLORE(0, 255, 0, "EXP"),
+        /**
+         * Go back and forth between cheese mines and kings
+         */
+        ECONOMY(0, 255, 255, "ECON"),
+        /**
+         * Suicide mission to bait the cat away from allies and towards opponents
+         */
+        BAIT_CAT(255, 0, 255, "BAIT"),
+        /**
+         * Aggressive combat
+         */
+        ATTACK(255, 0, 0, "ATK");
 
         public final int r, g, b;
+        public final String shortname;
 
-        Mode(int r, int g, int b) {
+        Mode(int r, int g, int b, String shortname) {
             this.r = r;
             this.g = g;
             this.b = b;
+            this.shortname = shortname;
         }
     }
 
@@ -32,23 +49,23 @@ public class RatSoldier {
 
     public static void run() throws Exception {
         runPre();
-        G.indicatorString.append("CHECK_").append(mode).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE_CARDINAL -> checkExploreCardinal();
             case RETURN_CARDINAL -> checkReturnCardinal();
             case EXPLORE -> checkExplore();
-            case CHEESE -> checkCheese();
-            case GATHER -> checkGather();
-            case DELIVER -> checkDeliver();
+            case ECONOMY -> checkEconomy();
+            case BAIT_CAT -> checkBaitCat();
+            case ATTACK -> checkAttack();
         }
-        G.indicatorString.append(mode).append(" ");
+        G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE_CARDINAL -> runExploreCardinal();
             case RETURN_CARDINAL -> runReturnCardinal();
             case EXPLORE -> runExplore();
-            case CHEESE -> runCheese();
-            case GATHER -> runGather();
-            case DELIVER -> runDeliver();
+            case ECONOMY -> runEconomy();
+            case BAIT_CAT -> runBaitCat();
+            case ATTACK -> runAttack();
         }
         runPost();
     }
@@ -76,11 +93,12 @@ public class RatSoldier {
 
     private static void checkExplore() throws Exception {}
 
-    private static void checkCheese() throws Exception {}
+    private static void checkEconomy() throws Exception {}
 
-    private static void checkGather() throws Exception {}
+    private static void checkBaitCat() throws Exception {}
 
-    private static void checkDeliver() throws Exception {}
+    private static void checkAttack() throws Exception {}
+
 
     // state machine execution
 
@@ -111,11 +129,11 @@ public class RatSoldier {
 
     private static void runExplore() throws Exception {}
 
-    private static void runCheese() throws Exception {}
+    private static void runEconomy() throws Exception {}
 
-    private static void runGather() throws Exception {}
+    private static void runBaitCat() throws Exception {}
 
-    private static void runDeliver() throws Exception {}
+    private static void runAttack() throws Exception {}
 
     // post
 

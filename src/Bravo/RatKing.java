@@ -5,22 +5,27 @@ import battlecode.common.*;
 public class RatKing {
     public static final boolean ENABLE_INDICATORS = true;
 
+    /**
+     * State machine of rat king. Documentation here!!!
+     */
     private enum Mode {
         /** Focus on exploring the map with rats */
-        EXPLORE(0, 255, 0),
+        EXPLORE(0, 255, 0, "EXPL"),
         /** Respond to detected enemy cats, possibly with suicide missions */
-        DEFEND_CAT(255, 0, 0),
+        DEFEND_CAT(255, 0, 0, "DCAT"),
         /** Protect existing rats from threats */
-        DEFEND_RAT(255, 0, 255),
+        DEFEND_RAT(255, 0, 255, "DRAT"),
         /** Move the RatKing to a more advantageous position */
-        REPOSITION(0, 0, 255);
+        REPOSITION(0, 0, 255, "REPO");
 
         public final int r, g, b;
+        public final String shortname;
 
-        Mode(int r, int g, int b) {
+        Mode(int r, int g, int b, String shortname) {
             this.r = r;
             this.g = g;
             this.b = b;
+            this.shortname = shortname;
         }
     }
 
@@ -32,14 +37,14 @@ public class RatKing {
 
     public static void run() throws Exception {
         runPre();
-        G.indicatorString.append("CHECK_").append(mode).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE -> checkExplore();
             case DEFEND_CAT -> checkDefendCat();
             case DEFEND_RAT -> checkDefendRat();
             case REPOSITION -> checkReposition();
         }
-        G.indicatorString.append(mode).append(" ");
+        G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE -> runExplore();
             case DEFEND_CAT -> runDefendCat();

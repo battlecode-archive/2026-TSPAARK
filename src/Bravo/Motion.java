@@ -195,6 +195,8 @@ public class Motion {
     public static int rotation = 0;
     public static int circleDirection = 1; // positive adds positive angle or something
 
+    public static boolean treatDirtAsPassable = false;
+
     public static void bugnavTowards(MapLocation dest) throws Exception {
         // int a = Clock.getBytecodeNum();
         bugnavTowards(dest, defaultMicro);
@@ -236,23 +238,9 @@ public class Motion {
         }
     }
 
-    /**
-     * Default movement micro - avoid clusters of bots, especially on non-allied paint
-     */
-    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
-        int[] scores = new int[9];
-        scores[d.ordinal()] += 20;
-        if (d != Direction.CENTER) {
-            scores[d.ordinal()] += 15;
-            scores[d.ordinal()] += 15;
-        }
-        return scores;
-    };
+    // this will be embedded into microMove and a separate micro will be made so it can be reused
 
-    // cow nav
-    public static StringBuilder lastVisitedLocations = new StringBuilder();
-
-    // bugnav helpers
+    // the actual bugnav itself
     public static MapLocation bugnavTarget;
     public static BugMode bugnavMode = BugMode.TOWARDS;
 
@@ -263,6 +251,9 @@ public class Motion {
     public static boolean obstacleOnRight;
     public static MapLocation currentObstacle;
     public static StringBuilder visitedList = new StringBuilder();
+
+    // cow nav (don't sit still)
+    public static StringBuilder lastVisitedLocations = new StringBuilder();
 
     public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws Exception {
         boolean stuck = true;
@@ -448,7 +439,88 @@ public class Motion {
         return (char) ((((G.me.x << 6) | G.me.y) << 4) | (direction.ordinal() << 1) | rotation);
     }
 
-    // so micro
+    // default micro and lookback/zigzag micro
+
+    // general zigzag micro
+    // always will move in the direction facing when it comes to moving!! avoid strafe
+    // - alternate move-turn and turn-move
+    // need to deal with when bugnav says to go in a different direction than last move
+    // - weight continuing in the same direction a little when doing the move-turn step
+    // - when continuing in the same direction is similar to direction to destination, add more weight
+    // - when continuing in the same direction is similar to bugnav direction, add more weight
+    // - reset to turn-move when direction changes?
+
+    /**
+     * Default movement micro
+     */
+    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+        int[] scores = new int[9];
+        MapLocation nxt;
+        for (int i = 9; --i >= 0;) {
+            if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
+                scores[i] = -1000000000;
+            } else {
+                nxt = G.me.add(G.ALL_DIRECTIONS[i]);
+                int index = Motion.lastVisitedLocations.lastIndexOf(nxt.toString());
+                if (index != -1) {
+                    // penalizes sitting still
+                    int numTurnsVisitedAgo = (Motion.lastVisitedLocations.length() - index) / 8;
+                    if (numTurnsVisitedAgo < 5)
+                        scores[i]--;
+                }
+            }
+        }
+        scores[d.ordinal()] += 20;
+        if (d != Direction.CENTER) {
+            scores[d.ordinal()] += 15;
+            scores[d.ordinal()] += 15;
+        }
+        return scores;
+    };
+
+    public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
+        int[] scores = new int[9];
+        MapLocation nxt;
+        for (int i = 9; --i >= 0;) {
+            if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
+                scores[i] = -1000000000;
+            } else {
+                nxt = G.me.add(G.ALL_DIRECTIONS[i]);
+                int index = Motion.lastVisitedLocations.lastIndexOf(nxt.toString());
+                if (index != -1) {
+                    // penalizes sitting still
+                    int numTurnsVisitedAgo = (Motion.lastVisitedLocations.length() - index) / 8;
+                    if (numTurnsVisitedAgo < 5)
+                        scores[i] -= (6 - numTurnsVisitedAgo) * (6 - numTurnsVisitedAgo);
+                }
+            }
+        }
+        scores[d.ordinal()] += 20;
+        if (d != Direction.CENTER) {
+            scores[d.ordinal()] += 15;
+            scores[d.ordinal()] += 15;
+        }
+        return scores;
+    };
+
+    // movement - ALWAYS use these to ensure globals are updated
+
+    public static boolean canMove(Direction dir) throws Exception {
+        return canMove(dir, treatDirtAsPassable);
+    }
+    public static boolean canMove(Direction dir, boolean treatDirtAsPassable) throws Exception {
+        if (G.rc.canMove(dir)) {
+            return true;
+        }
+        // previous years this would ease congestion by adding some randomness to the micro
+        // bots would try to move through each other since micro weighting would fix the invalid movement
+        // interaction is pretty complex but it worked
+        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && Random.rand() % 10 == 0) {
+            return true;
+        }
+        return false;
+    }
+
     public static boolean microMove(Micro m, Direction d, MapLocation dest) throws Exception {
         int[] scores = m.micro(d, dest);
         int best = 0;
@@ -458,6 +530,7 @@ public class Motion {
                 best = i;
                 numBest = 1;
             } else if (scores[i] == best && Random.rand() % ++numBest == 0) {
+                // if there's multiple best directions, choose from them evenly (fraction math moment)
                 best = i;
             }
         }
@@ -478,41 +551,26 @@ public class Motion {
 
     public static boolean move(Direction dir) throws Exception {
         if (G.rc.canMove(dir)) {
-            // REMOVE THIS!!!
-            G.rc.turn(dir);
             if (G.rc.canMove(dir))
                 G.rc.move(dir);
             lastDir = dir;
-            updateMove();
+            G.updateInfos();
+            lastVisitedLocations.append(G.me.toString());
+            switch (lastVisitedLocations.length() % 8) {
+                case 6 -> lastVisitedLocations.append("  ");
+                case 7 -> lastVisitedLocations.append(" ");
+            }
             return true;
         }
         return false;
     }
 
-    public static boolean canMove(Direction dir) throws Exception {
-        if (G.rc.canMove(dir)) {
-            return true;
-        }
-        // previous years this would ease congestion by adding some randomness to the micro
-        // bots would try to move through each other since micro weighting would fix the invalid movement
-        // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(G.me.add(dir)) && Random.rand() % 10 == 0) {
+    public static boolean turn(Direction dir) throws Exception {
+        if (G.rc.canTurn()) {
+            G.rc.turn(dir);
+            G.updateInfos();
             return true;
         }
         return false;
-    }
-
-    public static void updateMove() throws Exception {
-        // every time we move
-        G.updateInfos();
-        lastVisitedLocations.append(G.me.toString());
-        switch (lastVisitedLocations.length() % 8) {
-            case 6:
-                lastVisitedLocations.append("  ");
-                break;
-            case 7:
-                lastVisitedLocations.append(" ");
-                break;
-        }
     }
 }
