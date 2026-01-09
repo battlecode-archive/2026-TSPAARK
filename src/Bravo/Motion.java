@@ -696,6 +696,14 @@ public class Motion {
     }
 
     public static boolean move(Direction dir) throws Exception {
+        if (!G.rc.canMove(dir) && treatDirtAsPassable) {
+            MapLocation dirtRemoveLoc = G.rc.adjacentLocation(dir);
+            if (G.rc.canRemoveDirt(dirtRemoveLoc)) {
+                G.rc.removeDirt(dirtRemoveLoc);
+            } else {
+                return false;
+            }
+        }
         if (G.rc.canMove(dir) && dir != Direction.CENTER) {
             G.rc.move(dir);
             lastMoveDir = dir;
