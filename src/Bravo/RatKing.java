@@ -401,7 +401,6 @@ public class RatKing {
         Direction bestDir = Direction.CENTER;
         int maxDist = -1;
 
-        MapLocation me = G.rc.getLocation();
         int mapWidth = G.rc.getMapWidth();
         int mapHeight = G.rc.getMapHeight();
 
@@ -409,10 +408,10 @@ public class RatKing {
             // Ensure the direction is one that can be ordered and is not CENTER
             if (dir.ordinal() < G.DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
                 int dist = switch (dir) {
-                    case NORTHEAST -> Math.min(mapWidth - 1 - me.x, mapHeight - 1 - me.y);
-                    case SOUTHEAST -> Math.min(mapWidth - 1 - me.x, me.y);
-                    case SOUTHWEST -> Math.min(me.x, me.y);
-                    case NORTHWEST -> Math.min(me.x, mapHeight - 1 - me.y);
+                    case NORTHEAST -> Math.min(mapWidth - 1 - G.me.x, mapHeight - 1 - G.me.y);
+                    case SOUTHEAST -> Math.min(mapWidth - 1 - G.me.x, G.me.y);
+                    case SOUTHWEST -> Math.min(G.me.x, G.me.y);
+                    case NORTHWEST -> Math.min(G.me.x, mapHeight - 1 - G.me.y);
                     default -> 0;
                 };
 
