@@ -16,7 +16,7 @@ public class RatSoldier {
         /**
          * Return to the king after exploring a cardinal direction
          */
-        RETURN_CARDINAL(0, 180, 0, "RET_C"),
+        RETURN_CARDINAL(0, 180, 0, "RET"),
         /**
          * General exploration, e.g., following diagonals, searching for features
          */
@@ -24,11 +24,15 @@ public class RatSoldier {
         /**
          * Go to a cheese mine
          */
-        GATHER(0, 255, 255, "GATH"),
+        GATHER(0, 255, 255, "G_ECON"),
         /**
          * Collect cheese around a mine
          */
-        COLLECT(0, 150, 150, "COLL"),
+        COLLECT(0, 180, 180, "C_ECON"),
+        /**
+         * Return to the king after exploring or gathering cheese
+         */
+        RETURN_KING(0, 100, 255, "RET"),
         /**
          * Suicide mission to bait the cat away from allies and towards opponents
          */
@@ -54,9 +58,20 @@ public class RatSoldier {
     }
 
     private static Mode mode = Mode.EXPLORE_CARDINAL;
-    private static int turnStartedExploring = -1;
-    private static int previousHealth = 20; // Baby Rat starting health
 
+
+    // cardinal explore
+    private static Direction directionToExplore;
+
+    // normal explore
+    private static Direction exploreDir = null;
+    private static MapLocation exploreTarget = null;
+    private static int turnStartedExploring = -1;
+
+    // attack condition thing
+    private static int previousHealth = 20;
+
+    // gather/collect/econ stuff
     private static MapLocation gatherTargetMine = null;
     private static MapLocation lastVisitedMine = null;
     private static boolean econFinishedBy10Turns = false;
@@ -71,6 +86,7 @@ public class RatSoldier {
             case EXPLORE -> checkExplore();
             case GATHER -> checkGather();
             case COLLECT -> checkCollect();
+            case RETURN_KING -> checkReturnKing();
             case BAIT_CAT -> checkBaitCat();
             case ATTACK -> checkAttack();
             case DEFEND -> checkDefend();
@@ -82,6 +98,7 @@ public class RatSoldier {
             case EXPLORE -> runExplore();
             case GATHER -> runGather();
             case COLLECT -> runCollect();
+            case RETURN_KING -> runReturnKing();
             case BAIT_CAT -> runBaitCat();
             case ATTACK -> runAttack();
             case DEFEND -> runDefend();
@@ -268,6 +285,8 @@ public class RatSoldier {
         }
     }
 
+    private static void checkReturnKing() throws Exception {    }
+
     private static void checkBaitCat() throws Exception {}
 
     private static void checkAttack() throws Exception {}
@@ -276,7 +295,6 @@ public class RatSoldier {
 
     // state machine execution
 
-    private static Direction directionToExplore;
     private static void runExploreCardinal() throws Exception {
         // treat dirt as passable here to open shortcuts through dirt in cardinal directions
         Motion.treatDirtAsPassable = true;
@@ -309,17 +327,6 @@ public class RatSoldier {
                 G.rc.setIndicatorLine(G.me, kingLoc, mode.r, mode.g, mode.b);
             }
         }
-    }
-
-    private static Direction exploreDir = null;
-    private static MapLocation exploreTarget = null;
-
-    private static int eastCloser() {
-        return (G.mapWidth - 1 - G.me.x) <= G.me.x ? 1 : -1;
-    }
-
-    private static int northCloser() {
-        return (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1;
     }
 
     private static void runExplore() throws Exception {
@@ -410,11 +417,35 @@ public class RatSoldier {
         }
     }
 
+    private static void runReturnKing() throws Exception {
+    }
+
     private static void runBaitCat() throws Exception {}
 
     private static void runAttack() throws Exception {}
 
     private static void runDefend() throws Exception {}
+    // post
+
+    private static void runPost() throws Exception {
+        tryPickupCheese();
+        previousHealth = G.rc.getHealth();
+        // Set mode indicators AFTER moving
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
+    }
+
+    // explore
+    private static int eastCloser() {
+        return (G.mapWidth - 1 - G.me.x) <= G.me.x ? 1 : -1;
+    }
+
+    private static int northCloser() {
+        return (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1;
+    }
+
+    // gather/collect/econ
 
     private static void resetGatherCollectState() {
         lastVisitedMine = gatherTargetMine;
@@ -433,16 +464,14 @@ public class RatSoldier {
         }
         return bestLoc;
     }
-
-
-    // post
-
-    private static void runPost() throws Exception {
-        tryPickupCheese();
-        previousHealth = G.rc.getHealth();
-        // Set mode indicators AFTER moving
-        if (ENABLE_INDICATORS) {
-            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+    
+    private static void tryPickupCheese() throws Exception {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
         }
     }
 
@@ -461,15 +490,5 @@ public class RatSoldier {
         // if no king is nearby, get the location from the shared array
         int kingLocInt = G.rc.readSharedArray(0);
         return Comms.unpackLocation8(kingLocInt);
-    }
-
-    private static void tryPickupCheese() throws Exception {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
-            }
-        }
     }
 }
