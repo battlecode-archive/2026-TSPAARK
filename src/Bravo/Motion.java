@@ -479,8 +479,8 @@ public class Motion {
     public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
     public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 8; // OPTNET_PARAM
     public static final int MICRO_LB_T_BACKWARD_WEIGHT = 10; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 8; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 4; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
     public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
     public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 3; // OPTNET_PARAM
 
