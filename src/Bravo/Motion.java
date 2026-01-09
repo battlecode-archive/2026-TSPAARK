@@ -436,21 +436,26 @@ public class Motion {
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
-     * direction to bugnav higher
+     * direction to bugnav and moving towards the destination higher. Also will spin if the bot is not
+     * moving for better vision.
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[19];
+        // favor bugnav (with spread since bugnav can treat impassable as passable)
         scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
         if (d != Direction.CENTER) {
             scores[d.rotateLeft().ordinal()] += MICRO_BUG_SIM_DIR_WEIGHT;
             scores[d.rotateRight().ordinal()] += MICRO_BUG_SIM_DIR_WEIGHT;
         }
+        // slight nudge toward destination
         Direction destDir = G.me.directionTo(dest);
         scores[destDir.ordinal()] += MICRO_DEST_DIR_WEIGHT;
         if (destDir != Direction.CENTER) {
             scores[destDir.rotateLeft().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
             scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
         }
+        // special spinning behavior if not moving
+        int best = 8;
         for (int i = 9; --i >= 0;) {
             if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
                 scores[i] = -1000;
@@ -464,6 +469,17 @@ public class Motion {
             }
             // default micro just faces in the direction of movement
             scores[i + 9] = i;
+            // if center is "a" best we knock it down, moving is better than sitting
+            if (scores[i] > scores[best]) {
+                best = i;
+            } else if (best == 8 && scores[i] == scores[best]) {
+                scores[best]--;
+                best = i;
+            }
+        }
+        // spinny center go weee
+        if (best == 8) {
+            scores[17] = G.facing.rotateRight().rotateRight().ordinal();
         }
         scores[18] = 0;
         return scores;
@@ -479,12 +495,15 @@ public class Motion {
     public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
     public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 8; // OPTNET_PARAM
     public static final int MICRO_LB_T_BACKWARD_WEIGHT = 10; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 8; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 4; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
     public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
     public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 3; // OPTNET_PARAM
 
-    public static boolean lookbackStep = false; // alternates move-turn and turn-move
+    /** Alternates move-turn and turn-move - when true, do not modify micro weights or directions */
+    public static boolean lookbackStep = false;
+    /** Setting this makes lookback prioritize looking toward this location */
+    public static MapLocation lookbackTargetLoc = null;
     /**
      * Lookback micro to increase viewing range. Returns turning instructions, and chaining should be
      * done carefully. May behave weird for small nav, it's meant for big movements.<br>
@@ -533,8 +552,10 @@ public class Motion {
             // turning scores done entirely in here
             int[] turnScores = new int[8];
             // prefer facing toward or away from bug direction (toward is a bit useless tho)
-            turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
-            turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
+            if (d != Direction.CENTER) {
+                turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
+                turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
+            }
             // penalize overlap with current facing
             turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
             turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
@@ -559,8 +580,17 @@ public class Motion {
                     bestTurn = i;
                 }
             }
-            // assign turn directions for each move direction
             int bestTurnScore = turnScores[bestTurn];
+
+            if (ENABLE_MICRO_INDICATORS) {
+                G.indicatorString.append("LB_MICRO=[");
+                for (int i = 8; --i >= 0;) {
+                    G.indicatorString.append(turnScores[i]).append(",");
+                }
+                G.indicatorString.append(bestTurn).append("] ");
+            }
+
+            // assign turn directions for each move direction
             for (int i = 8; --i >= 0;) {
                 // each movement direction puts its BACKWARD weight in a different direction
                 int backward = (i + 4) % 8;
@@ -576,6 +606,7 @@ public class Motion {
             }
             // center is just face anywhere
             scores[8] = bestTurn;
+
             // turn instruction!!!
             scores[18] = 1;
         }
