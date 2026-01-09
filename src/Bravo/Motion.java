@@ -3,7 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_MICRO_INDICATORS = true;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -368,10 +368,10 @@ public class Motion {
 
     public static void bug2SetInitialWallFollow(Direction forward) throws Exception {
         Direction left = forward.rotateLeft();
-        for (int i = 8; --i >= 0 && !G.rc.canMove(left); left = left.rotateLeft());
+        for (int i = 8; --i >= 0 && !canMoveSolidBots(left); left = left.rotateLeft());
 
         Direction right = forward.rotateRight();
-        for (int i = 8; --i >= 0 && !G.rc.canMove(right); right = right.rotateRight());
+        for (int i = 8; --i >= 0 && !canMoveSolidBots(right); right = right.rotateRight());
 
         MapLocation leftLocation = G.rc.adjacentLocation(left);
         MapLocation rightLocation = G.rc.adjacentLocation(right);
@@ -431,8 +431,8 @@ public class Motion {
     public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
     public static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
     public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_PENALTY = 2; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_SEARCH_SIZE = 5; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
@@ -457,7 +457,7 @@ public class Motion {
         // special spinning behavior if not moving
         int best = 8;
         for (int i = 9; --i >= 0;) {
-            if (!canMoveSolidBots(G.ALL_DIRECTIONS[i], treatDirtAsPassable) && i != 8) {
+            if (!canMoveSolidBots(G.ALL_DIRECTIONS[i]) && i != 8) {
                 scores[i] = -1000;
             } else {
                 // cownav (don't revisit locations)
@@ -583,11 +583,11 @@ public class Motion {
             int bestTurnScore = turnScores[bestTurn];
 
             if (ENABLE_MICRO_INDICATORS) {
-                G.indicatorString.append("LB_MICRO=[");
+                G.indicatorString.append("LB_MICRO={[");
                 for (int i = 8; --i >= 0;) {
                     G.indicatorString.append(turnScores[i]).append(",");
                 }
-                G.indicatorString.append(bestTurn).append("] ");
+                G.indicatorString.append(bestTurn).append("]} ");
             }
 
             // assign turn directions for each move direction
@@ -642,7 +642,7 @@ public class Motion {
         return false;
     }
 
-    public static boolean canMoveSolidBots(Direction dir, boolean treatDirtAsPassable) throws Exception {
+    public static boolean canMoveSolidBots(Direction dir) throws Exception {
         if (G.rc.canMove(dir)) {
             return true;
         }
@@ -683,15 +683,15 @@ public class Motion {
             if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 180, 180, 180);
             }
-            G.indicatorString.append("MICRO=[");
+            G.indicatorString.append("MICRO={[").append(d.ordinal()).append(":").append(dest.x).append(",").append(dest.y).append("]-[");
             for (int i = 9; --i >= 0;) {
                 G.indicatorString.append(scores[i]).append(",");
             }
-            G.indicatorString.append("|");
+            G.indicatorString.append("][");
             for (int i = 18; --i >= 9;) {
                 G.indicatorString.append(scores[i]).append(",");
             }
-            G.indicatorString.append(":").append(scores[18]).append("|").append(best).append("] ");
+            G.indicatorString.append(":").append(scores[18]).append("][").append(best).append("]} ");
         }
         // TODO: this runs updateInfos twice and uses a lot of bytecode: is it worth it?
         switch (scores[18]) {
