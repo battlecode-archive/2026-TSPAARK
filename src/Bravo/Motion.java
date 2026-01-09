@@ -511,11 +511,11 @@ public class Motion {
         int[] scores = m.micro(d, dest);
         int best = 0;
         int numBest = 1;
-        for (int i = 9; --i >= 0;) {
+        for (int i = 9; --i >= 1;) {
             if (scores[i] > scores[best]) {
                 best = i;
                 numBest = 1;
-            } else if (scores[i] == best && ZRandom.rand() % ++numBest == 0) {
+            } else if (scores[i] == scores[best] && ZRandom.rand() % ++numBest == 0) {
                 // if there's multiple best directions, choose from them evenly (fraction math moment)
                 best = i;
             }
