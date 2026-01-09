@@ -120,13 +120,13 @@ public class RatKing extends $Motion {
                 rc.placeCatTrap(spawnLoc);
             } else if (rc.canPlaceDirt(spawnLoc) && rc.senseMapInfo(spawnLoc).isPassable()) {
                 rc.placeDirt(spawnLoc);
-            } else if (rc.canPlaceDirt(spawnLoc.add(Direction.NORTH)) && rc.senseMapInfo(spawnLoc.add(Direction.NORTH)).isPassable()) {
+            } else if (getChebyshevDistance(spawnLoc.add(Direction.NORTH), me) == 2 && rc.canPlaceDirt(spawnLoc.add(Direction.NORTH)) && rc.senseMapInfo(spawnLoc.add(Direction.NORTH)).isPassable()) {
                 rc.placeDirt(spawnLoc.add(Direction.NORTH));
-            } else if (rc.canPlaceDirt(spawnLoc.add(Direction.SOUTH)) && rc.senseMapInfo(spawnLoc.add(Direction.SOUTH)).isPassable()) {
+            } else if (getChebyshevDistance(spawnLoc.add(Direction.NORTH), me) == 2 && rc.canPlaceDirt(spawnLoc.add(Direction.SOUTH)) && rc.senseMapInfo(spawnLoc.add(Direction.SOUTH)).isPassable()) {
                 rc.placeDirt(spawnLoc.add(Direction.SOUTH));
-            } else if (rc.canPlaceDirt(spawnLoc.add(Direction.EAST)) && rc.senseMapInfo(spawnLoc.add(Direction.EAST)).isPassable()) {
+            } else if (getChebyshevDistance(spawnLoc.add(Direction.NORTH), me) == 2 && rc.canPlaceDirt(spawnLoc.add(Direction.EAST)) && rc.senseMapInfo(spawnLoc.add(Direction.EAST)).isPassable()) {
                 rc.placeDirt(spawnLoc.add(Direction.EAST));
-            } else if (rc.canPlaceDirt(spawnLoc.add(Direction.WEST)) && rc.senseMapInfo(spawnLoc.add(Direction.WEST)).isPassable()) {
+            } else if (getChebyshevDistance(spawnLoc.add(Direction.NORTH), me) == 2 && rc.canPlaceDirt(spawnLoc.add(Direction.WEST)) && rc.senseMapInfo(spawnLoc.add(Direction.WEST)).isPassable()) {
                 rc.placeDirt(spawnLoc.add(Direction.WEST));
             } else {
                 spawnLoc = me.add(spawnDir).add(spawnDir);
@@ -243,15 +243,20 @@ public class RatKing extends $Motion {
                         }
                     }
                 }
+                if (rc.isMovementReady()) {
+                    if (round > 200 && getChebyshevDistance(me, mapCenter) >= (mapHeight + mapWidth) / 8) {
+                        bugnavTowards(mapCenter);
+                    }
+                }
             }
         }
 
         // Normal operation: spawn rats
         int targetSoldierCount;
-        if (rc.getGlobalCheese() >= 400) {
+        if (rc.getRawCheese() >= 400) {
             targetSoldierCount = 20;
         } else {
-            targetSoldierCount = 16;
+            targetSoldierCount = 8;
         }
 
         if (getNumSoldiers(true) < targetSoldierCount || opponentRobots.length >= 2) {

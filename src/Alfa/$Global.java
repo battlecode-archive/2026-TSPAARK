@@ -26,6 +26,12 @@ public class $Global {
     public static MapLocation mapCenter;
     public static List<MapLocation> cheeseMines;
 
+    // Shared Array Indices
+    public static final int KING_LOCATION_SHARED_ARRAY_IDX = 0;
+    public static final int CHEESE_MINE_SHARED_ARRAY_IDX = 1;
+    public static final int KING_DISTRESS_SHARED_ARRAY_IDX = 2;
+    public static final int KING_CHEESE_SHARED_ARRAY_IDX = 3;
+
     public static final Direction[] DIRECTIONS = {
             Direction.NORTH,
             Direction.NORTHEAST,
