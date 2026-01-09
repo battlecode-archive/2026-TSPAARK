@@ -3,7 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_MICRO_INDICATORS = true;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -431,8 +431,8 @@ public class Motion {
     public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
     public static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
     public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_PENALTY = 2; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_SEARCH_SIZE = 5; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
