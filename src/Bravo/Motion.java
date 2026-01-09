@@ -70,6 +70,10 @@ public class Motion {
         return closest;
     }
 
+    public static boolean isAdjacentDirection(Direction target, Direction dir) {
+        return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
+    }
+
     public static MapLocation getFarthest(MapLocation[] a) throws Exception {
         /* Get farthest MapLocation to this robot (Euclidean) */
         return getFarthest(a, G.me);

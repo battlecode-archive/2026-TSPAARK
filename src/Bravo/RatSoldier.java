@@ -2,6 +2,8 @@ package Bravo;
 
 import battlecode.common.*;
 
+import java.util.Map;
+
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
 
@@ -78,6 +80,7 @@ public class RatSoldier {
 
     // attack condition thing
     private static int previousHealth = 20;
+    private static RobotInfo attackTarget = null;
 
     // gather/collect/econ stuff
     private static MapLocation gatherTargetMine = null;
@@ -119,6 +122,7 @@ public class RatSoldier {
     // pre
 
     private static void runPre() throws Exception {
+        checkAttackConditions();
         tryPickupCheese();
         if (G.round == G.roundSpawned) {
             previousHealth = G.rc.getHealth();
@@ -137,6 +141,30 @@ public class RatSoldier {
     }
 
     // state machine mode change
+
+    private static void checkAttackConditions() throws Exception {
+        if (G.opponentRobots.length > 0) {
+            mode = Mode.ATTACK;
+            // Find the closest enemy
+            int minPlayerDistSq = Integer.MAX_VALUE;
+            RobotInfo closestEnemy = null;
+            for (int i = -1; ++i < G.opponentRobots.length;) {
+                RobotInfo enemy = G.opponentRobots.get(i);
+                int distSq = G.me.distanceSquaredTo(enemy.getLocation());
+                if (distSq < minPlayerDistSq) {
+                    minPlayerDistSq = distSq;
+                    closestEnemy = enemy;
+                } else if (distSq == minPlayerDistSq) {
+                    // Tie-breaker: distance to king
+                    MapLocation kingLoc = getKingLocation();
+                    if (enemy.getLocation().distanceSquaredTo(kingLoc) < closestEnemy.getLocation().distanceSquaredTo(kingLoc)) {
+                        closestEnemy = enemy;
+                    }
+                }
+            }
+            attackTarget = closestEnemy;
+        }
+    }
 
     private static void checkExploreCardinal() throws Exception {
         if (G.roundSpawned > 11) {
@@ -321,12 +349,17 @@ public class RatSoldier {
 
     private static void checkBaitCat() throws Exception {}
 
-    private static void checkAttack() throws Exception {}
+    private static void checkAttack() throws Exception {
+        if (attackTarget == null || !G.rc.canSenseRobot(attackTarget.getID())) {
+            mode = Mode.EXPLORE;
+            attackTarget = null;
+            return;
+        }
+    }
 
     private static void checkDefend() throws Exception {}
 
     // state machine execution
-
     private static void runExploreCardinal() throws Exception {
         // treat dirt as passable here to open shortcuts through dirt in cardinal directions
         Motion.treatDirtAsPassable = true;
@@ -460,15 +493,64 @@ public class RatSoldier {
     private static void runBaitCat() throws Exception {}
 
     private static void runAttack() throws Exception {
-        if (G.opponentRobots.length == 0) {
-            // TODO: opponent robot left of viewfield, spend a turn trying to turn to where we predict they might be
-            // THIS WILL STAY UNIMPLEMENTED FOR THE TIME BEING
+        MapLocation targetLoc = attackTarget.getLocation();
+        Direction counterDirection = attackTarget.getDirection();
+        MapLocation[] negativeTargets = new MapLocation[] {
+                targetLoc.add(counterDirection),
+                targetLoc.add(counterDirection.rotateLeft()),
+                targetLoc.add(counterDirection.rotateRight())
+        };
+
+        MapLocation[] positiveTargets = new MapLocation[] {
+                targetLoc.add(counterDirection.opposite()),
+                targetLoc.add(counterDirection.opposite().rotateLeft()),
+                targetLoc.add(counterDirection.opposite().rotateRight()),
+                targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
+                targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())
+        };
+
+        G.rc.setIndicatorLine(G.me, targetLoc, mode.r, mode.g, mode.b);
+        for (MapLocation neg : negativeTargets) { G.rc.setIndicatorDot(neg, 255, 0, 0); }
+        for (MapLocation pos : positiveTargets) { G.rc.setIndicatorDot(pos, 0, 255, 0); }
+
+        // CASE 1: WE CAN MOVE THIS TURN
+        boolean turnAvailable = false;
+        boolean strafeLocationFound = false;
+        if (G.rc.isMovementReady()) {
+            for (MapLocation pos : positiveTargets) { if (Motion.getChebyshevDistance(G.me, pos) == 1) { G.rc.setIndicatorLine(G.me, pos, 0, 255, 0); }}
+            for (MapLocation pos : positiveTargets) {
+                Direction strafeDirection = G.me.directionTo(pos);
+                if (Motion.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
+                    strafeLocationFound = true;
+                    if (G.rc.getDirection() == strafeDirection) { turnAvailable = true; }
+                    Motion.move(G.me.directionTo(pos)); // force move, even if it means strafing
+                    if (!G.rc.canSenseRobot(attackTarget.getID())) {
+                        if (G.rc.canTurn(G.me.directionTo(targetLoc))) {
+                            G.rc.turn(G.me.directionTo(targetLoc));
+                            if (G.rc.canCarryRat(targetLoc)) {
+                                G.rc.carryRat(targetLoc);
+                                G.rc.throwRat();
+                            }
+                        }
+                    } else {
+
+                        if (G.rc.canCarryRat(targetLoc)) {
+                            G.rc.carryRat(targetLoc);
+                            G.rc.throwRat();
+                        }
+                    }
+                }
+            }
+
+            if (strafeLocationFound) {
+                Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
+            }
         }
 
-        for (RobotInfo opp : G.opponentRobots) {
-            MapLocation oppLocation = opp.getLocation();
-            //
-
+        if (G.rc.canAttack(targetLoc)) {
+            G.rc.attack(targetLoc);
+        } else {
+            Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
         }
     }
 
