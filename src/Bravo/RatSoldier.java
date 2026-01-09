@@ -86,6 +86,64 @@ public class RatSoldier {
         // return if really far (its probably safe)
         if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > 80) {
             mode = Mode.RETURN_CARDINAL;
+            return;
+        }
+
+        // if 3 units out in our mapinfo array in G.java in the direction we're moving we have mapinfo.iswall
+        if (directionToExplore == null) {
+            directionToExplore = G.rc.getDirection();
+        }
+        MapLocation loc3 = Motion.translateByStepsCount(G.me, directionToExplore, 3);
+        if (G.rc.onTheMap(loc3)) {
+            MapInfo info = G.getMapData(loc3);
+            if (info != null && info.isWall()) {
+                mode = Mode.RETURN_CARDINAL;
+//                return;
+            }
+        }
+
+        // if we see a cheesemine
+        for (int i = G.visibleMapInfos.length; --i >= 0;) {
+            if (G.visibleMapInfos[i].hasCheeseMine()) {
+                mode = Mode.RETURN_CARDINAL;
+//                return;
+            }
+        }
+
+        // if we see a cat
+        if (G.cats.length > 0) {
+            if (G.rc.isActionReady()) {
+                // Find closest cat
+                RobotInfo closestCat = G.cats.get(0);
+                int minCatDist = G.me.distanceSquaredTo(closestCat.getLocation());
+                for (int i = G.cats.length; --i > 0;) {
+                    RobotInfo cat = G.cats.get(i);
+                    int dist = G.me.distanceSquaredTo(cat.getLocation());
+                    if (dist < minCatDist) {
+                        minCatDist = dist;
+                        closestCat = cat;
+                    }
+                }
+
+                MapLocation bestTrapLoc = null;
+                int bestDistToCat = Integer.MAX_VALUE;
+
+                for (Direction d : G.DIRECTIONS) {
+                    MapLocation trapLoc = G.me.add(d);
+                    if (G.rc.canPlaceCatTrap(trapLoc)) {
+                        int distToCat = trapLoc.distanceSquaredTo(closestCat.getLocation());
+                        if (distToCat < bestDistToCat) {
+                            bestDistToCat = distToCat;
+                            bestTrapLoc = trapLoc;
+                        }
+                    }
+                }
+
+                if (bestTrapLoc != null) {
+                    G.rc.placeCatTrap(bestTrapLoc);
+                }
+            }
+            mode = Mode.RETURN_CARDINAL;
         }
     }
 
@@ -120,16 +178,17 @@ public class RatSoldier {
 
     private static Direction directionToExplore;
     private static void runExploreCardinal() throws Exception {
-        MapLocation kingLoc = getKingLocation();
+        // treat dirt as passable here to open shortcuts through dirt in cardinal directions
+        Motion.treatDirtAsPassable = true;
 
         // Move in the direction opposite to the king.
+//        MapLocation kingLoc = getKingLocation();
 //        Direction directionToExplore = kingLoc.directionTo(G.me);
         if (directionToExplore == null) {
             directionToExplore = G.rc.getDirection();
         }
 
         MapLocation target = Motion.translateByStepsCount(G.me, directionToExplore, 10);
-        Motion.treatDirtAsPassable = true;
         Motion.bugnavTowards(target, Motion.lookbackMicro);
         Motion.treatDirtAsPassable = false;
         if (ENABLE_INDICATORS) {
@@ -153,16 +212,7 @@ public class RatSoldier {
 
     private static void runExplore() throws Exception {}
 
-    private static void runEconomy() throws Exception {
-        // if target mine is not null:
-        // - go to mine
-        // - if within range of mine, collect cheese
-        // - return
-        // if target king is not null:
-        // - go to king
-        // - return
-        // if somehow you got here, uh oh
-    }
+    private static void runEconomy() throws Exception {}
 
     private static void runBaitCat() throws Exception {}
 

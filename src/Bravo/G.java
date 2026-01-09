@@ -44,6 +44,8 @@ public class G {
     public static StringBuilder opponentRobotLocationString;
     public static StringBuilder catLocationString;
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
+    public static ZArrayList<MapLocation> newCheeseMines = new ZArrayList<>(6);
+    public static ZLocationSet visitedMines = new ZLocationSet();
 
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
@@ -127,6 +129,13 @@ public class G {
         MapLocation loc;
         for (int i = visibleMapInfos.length; --i >= 0;) {
             loc = visibleMapInfos[i].getMapLocation();
+            if (visibleMapInfos[i].hasCheeseMine()) {
+                if (!visitedMines.contains(loc)) {
+                    visitedMines.add(loc);
+                    cheeseMines.add(loc);
+                    newCheeseMines.add(loc);
+                }
+            }
             mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
         }
     }
