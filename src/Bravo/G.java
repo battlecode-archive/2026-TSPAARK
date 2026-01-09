@@ -35,6 +35,7 @@ public class G {
 
     // things that change every turn
     public static MapLocation me;
+    public static Direction facing;
     public static int round;
     public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
@@ -57,6 +58,7 @@ public class G {
         roundSpawned = rc.getRoundNum();
         mapData = new MapInfo[mapHeight * mapWidth];
         me = rc.getLocation();
+        facing = rc.getDirection();
         spawn = me;
         indicatorString = new StringBuilder();
     }
@@ -64,6 +66,7 @@ public class G {
     /** Resets globals for the start of a new turn */
     public static void updateTurn() throws Exception {
         me = rc.getLocation();
+        facing = rc.getDirection();
         round = rc.getRoundNum();
         allyRobots.clear();
         opponentRobots.clear();
@@ -92,6 +95,7 @@ public class G {
     /** Updates globals during a turn */
     public static void updateInfos() throws Exception {
         me = rc.getLocation();
+        facing = rc.getDirection();
         // merging new information with old stuff to combat vision cone
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
