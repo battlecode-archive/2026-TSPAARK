@@ -118,14 +118,20 @@ public class RatSoldier {
 
     // state machine execution
 
+    private static Direction directionToExplore;
     private static void runExploreCardinal() throws Exception {
         MapLocation kingLoc = getKingLocation();
 
         // Move in the direction opposite to the king.
-        Direction directionToExplore = kingLoc.directionTo(G.me);
+//        Direction directionToExplore = kingLoc.directionTo(G.me);
+        if (directionToExplore == null) {
+            directionToExplore = G.rc.getDirection();
+        }
 
         MapLocation target = Motion.translateByStepsCount(G.me, directionToExplore, 10);
+        Motion.treatDirtAsPassable = true;
         Motion.bugnavTowards(target, Motion.lookbackMicro);
+        Motion.treatDirtAsPassable = false;
         if (ENABLE_INDICATORS) {
             MapLocation loc = G.me.add(directionToExplore);
             if (G.rc.onTheMap(loc)) {

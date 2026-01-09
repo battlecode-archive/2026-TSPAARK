@@ -82,7 +82,7 @@ public class RatKing {
     private static void runPre() throws Exception {
         int encodedLocation = Comms.packLocation8(G.me);
         G.rc.writeSharedArray(0, encodedLocation);
-        tryInitialExplore();
+//        tryInitialExplore();
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -201,8 +201,8 @@ public class RatKing {
 
         // Normal operation: spawn rats
         int targetSoldierCount;
-        if (G.rc.getRoundNum() < 200) {
-            targetSoldierCount = 12;
+        if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
+            targetSoldierCount = 16;
         } else {
             targetSoldierCount = 8;
         }
@@ -211,10 +211,9 @@ public class RatKing {
             if (G.rc.isActionReady()) {
                 if (G.rc.getRoundNum() <= 20) {
                     // Early game spawning: use rotating spawnDirection
-                    MapLocation spawnLoc = G.me.add(spawnDirection).add(spawnDirection); // 2 units away from King
-                    if (G.rc.canBuildRat(spawnLoc)) {
-                        G.rc.buildRat(spawnLoc);
-                        spawnDirection = spawnDirection.rotateRight().rotateRight().rotateRight(); // Rotate 3 times to the right
+                    if (canSpawn(spawnDirection)) {
+                        spawn(spawnDirection);
+                        spawnDirection = spawnDirection.rotateRight().rotateRight().rotateRight();
                     }
                 } else {
                     // Late game spawning: use 16-tile search logic
@@ -429,6 +428,9 @@ public class RatKing {
     }
 
     private static void spawn(Direction dir) throws Exception {
+        if (G.rc.canTurn()) {
+            G.rc.turn(dir);
+        }
         G.rc.buildRat(G.me.add(dir).add(dir));
     }
 }
