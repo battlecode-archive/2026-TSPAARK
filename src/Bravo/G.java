@@ -260,7 +260,7 @@ public class G {
         int factor = (currentRatCost - 10) / 10;
         int numSoldiers = 4 * factor + 1;
         if (modify) {
-            numSoldiers -= round / 100;
+            numSoldiers -= Math.min(round / 100, 8);
         }
         return numSoldiers;
     }

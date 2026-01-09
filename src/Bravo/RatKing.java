@@ -103,7 +103,7 @@ public class RatKing {
         for (Message squeak : squeaks) {
             int message = squeak.getBytes();
             int squeakType = message & 0b111;
-            if (squeakType == 1) { // Cheese mine squeak
+            if (squeakType == Comms.MINE) { // Cheese mine squeak
                 long locationData = message >>> 3;
                 while (locationData > 0) {
                     int mineData = (int) (locationData % G.mapArea);
@@ -204,7 +204,7 @@ public class RatKing {
         if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
             targetSoldierCount = 16;
         } else {
-            targetSoldierCount = 8;
+            targetSoldierCount = 16;
         }
 
         if (G.getNumSoldiers() < targetSoldierCount) {
@@ -335,6 +335,7 @@ public class RatKing {
 
     private static void runPost() throws Exception {
         // Set mode indicators AFTER moving
+        runExplore();
         if (G.ENABLE_INDICATORS)
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
 

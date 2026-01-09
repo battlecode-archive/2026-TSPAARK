@@ -23,6 +23,17 @@ public class Motion {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
+    public static boolean isMovingOutOfMap(Direction dir) {
+        MapLocation loc = G.me;
+        for (int i = 4; --i >= 0;) {
+            loc = loc.add(dir);
+            if (!G.rc.onTheMap(loc)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static MapLocation getClosest(MapLocation[] a) throws Exception {
         return getClosest(a, G.me);
     }
