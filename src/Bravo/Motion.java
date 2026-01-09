@@ -3,7 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_MICRO_INDICATORS = false;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -78,9 +78,17 @@ public class Motion {
         return closest;
     }
 
+    // history tracking, this is used by movement micro
+
+    public static Direction lastMoveDir = Direction.CENTER;
+    // each location is length 8, divide the distance from the end by 8 to get number of movements ago
+    private static final StringBuilder lastVisitedLocs = new StringBuilder();
+    // each length is always 1 since it's the direction ordinal
+    private static final StringBuilder lastLookingDirs = new StringBuilder();
+
     // basic random movement
 
-    public static Direction lastRandomDir = Direction.CENTER;
+    private static Direction lastRandomDir = Direction.CENTER;
     private static MapLocation lastRandomSpread;
 
     public static void moveRandomly() throws Exception {
@@ -240,9 +248,6 @@ public class Motion {
     private static boolean obstacleOnRight;
     private static MapLocation currentObstacle;
     private static StringBuilder visitedList = new StringBuilder();
-
-    // cow nav (don't sit still)
-    private static StringBuilder lastVisitedLocations = new StringBuilder();
 
     public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws Exception {
         boolean stuck = true;
@@ -420,20 +425,21 @@ public class Motion {
         return (char) ((((G.me.x << 6) | G.me.y) << 4) | (direction.ordinal() << 1) | rotation);
     }
 
-    // default micro and lookback/zigzag micro
+    // default micro, literally just move towards bugnav and target
 
-    public static final int MICRO_BACKTRACK_WEIGHT = -2; // OPTNET_PARAM
-    public static final int MICRO_BUG_DIR_WEIGHT = 20; // OPTNET_PARAM
+    public static final int MICRO_BUG_DIR_WEIGHT = 25; // OPTNET_PARAM
     public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
-    public static final int MICRO_DEST_DIR_WEIGHT = 3; // OPTNET_PARAM
+    public static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
     public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_PENALTY = 2; // OPTNET_PARAM
+    public static final int MICRO_REVISIT_SEARCH_SIZE = 5; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
      * direction to bugnav higher
      */
     public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
-        int[] scores = new int[11];
+        int[] scores = new int[19];
         scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
         if (d != Direction.CENTER) {
             scores[d.rotateLeft().ordinal()] += MICRO_BUG_SIM_DIR_WEIGHT;
@@ -445,39 +451,136 @@ public class Motion {
             scores[destDir.rotateLeft().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
             scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
         }
-        for (int i = 8; --i >= 0;) {
-            if (!G.rc.canMove(G.ALL_DIRECTIONS[i])) {
+        for (int i = 9; --i >= 0;) {
+            if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
                 scores[i] = -1000;
             } else {
-                int index = Motion.lastVisitedLocations.lastIndexOf(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]).toString());
-                if (index != -1) {
-                    // penalizes sitting still (turns visited ago < 5)
-                    if ((Motion.lastVisitedLocations.length() - index) / 8 < 5) {
-                        scores[i] += MICRO_BACKTRACK_WEIGHT;
-                    }
+                // cownav (don't revisit locations)
+                int index = lastVisitedLocs.lastIndexOf(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]).toString());
+                // divide by 8 to get turns
+                if (index != -1 && (lastVisitedLocs.length() - index) / 8 < MICRO_REVISIT_SEARCH_SIZE) {
+                    scores[i] -= MICRO_REVISIT_PENALTY;
                 }
             }
+            // default micro just faces in the direction of movement
+            scores[i + 9] = i;
         }
-        // default micro just faces in the direction of movement
-        scores[10] = 2;
+        scores[18] = 0;
         return scores;
     };
 
+    // lookback (zigzag) micro
+
+    // move
+    public static final int MICRO_LB_M_FACING_WEIGHT = 20; // OPTNET_PARAM
+    public static final int MICRO_LB_M_FACING_DEST_DIR_BONUS = 5; // OPTNET_PARAM
+    public static final int MICRO_LB_M_FACING_BUG_DIR_BONUS = 5; // OPTNET_PARAM
+    // turn
+    public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
+    public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 8; // OPTNET_PARAM
+    public static final int MICRO_LB_T_BACKWARD_WEIGHT = 10; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 8; // OPTNET_PARAM
+    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 4; // OPTNET_PARAM
+    public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
+    public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 3; // OPTNET_PARAM
+
     public static boolean lookbackStep = false; // alternates move-turn and turn-move
+    /**
+     * Lookback micro to increase viewing range. Returns turning instructions, and chaining should be
+     * done carefully. May behave weird for small nav, it's meant for big movements.<br>
+     * <b>To chain: Ensure </b><code>Motion.lookbackStep</code><b> is false - it's OK to edit turning
+     * directions and movement weights on a non-lookback step.</b>
+     */
     public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
         // general zigzag micro
         // always will move in the direction facing when it comes to moving!! avoid strafe
         // - alternate move-turn and turn-move
+        // - possibly penalize strafing in a move-turn round
         // need to deal with when bugnav says to go in a different direction than last move
-        // - weight continuing in the same direction a little when doing the move-turn step
-        // - when continuing in the same direction is similar to direction to destination, add more weight
-        // - when continuing in the same direction is similar to bugnav direction, add more weight
+        // - weight moving foward highly in move-turn steps to avoid cooldown
+        // - bonuses for moving foward in move-turn steps if agreewing with bugnav/destination
         // - reset to turn-move when direction changes?
         // picking a good lookback direction
-        // - preferably straight behind or towards bugnav target (we probably want to see that)
+        // - preferably straight behind where we are now
+        // - or bugnav target (probably want to see that) or away from target
         // - towards bugnav target also decreases chances of being forced to strafe or wasting turns
         // - reduce weights for directions we've looked in before
+        // - reduce weights for directions that overlap current direction
+        if (lookbackStep) {
+            // move-turn round
+            Direction dirDest = G.me.directionTo(dest);
+            int facingDirOrdinal = G.facing.ordinal();
+            // if micro won't move foward then we must reset to turn-move
+            int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
+            for (int i = 9; --i >= 0;) {
+                if (scores[i] >= moveForwardWeight && i != facingDirOrdinal) {
+                    // TODO: see if allowing occasional strafing is better
+                    lookbackStep = false;
+                    return scores;
+                }
+            }
+
+            // try to move in our current facing direction
+            scores[facingDirOrdinal] += MICRO_LB_M_FACING_WEIGHT;
+            if (lastMoveDir == d) {
+                scores[facingDirOrdinal] += MICRO_LB_M_FACING_BUG_DIR_BONUS;
+            }
+            if (lastMoveDir == dirDest) {
+                scores[facingDirOrdinal] += MICRO_LB_M_FACING_DEST_DIR_BONUS;
+            }
+
+            // turning scores done entirely in here
+            int[] turnScores = new int[8];
+            // prefer facing toward or away from bug direction (toward is a bit useless tho)
+            turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
+            turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
+            // penalize overlap with current facing
+            turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
+            turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
+            turnScores[G.facing.rotateRight().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
+            // penalize overlap with previously seen directions
+            for (int i = 8; --i >= 0;) {
+                int index = lastLookingDirs.lastIndexOf("" + i);
+                if (index != -1 && lastLookingDirs.length() - index < MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE) {
+                    scores[i] -= MICRO_LB_T_HIST_OVERLAP_PENALTY;
+                }
+            }
+
+            // get current best turn (optimization to avoid extra loop below)
+            int bestTurn = 0;
+            int numBest = 1;
+            for (int i = 8; --i >= 0;) {
+                if (turnScores[i] > turnScores[bestTurn]) {
+                    bestTurn = i;
+                    numBest = 1;
+                } else if (turnScores[i] == turnScores[bestTurn] && ZRandom.rand() % ++numBest == 0) {
+                    // multiple best directions
+                    bestTurn = i;
+                }
+            }
+            // assign turn directions for each move direction
+            int bestTurnScore = turnScores[bestTurn];
+            for (int i = 8; --i >= 0;) {
+                // each movement direction puts its BACKWARD weight in a different direction
+                int backward = (i + 4) % 8;
+                int backwardScore = scores[backward] + MICRO_LB_T_BACKWARD_WEIGHT;
+                if (backwardScore > bestTurnScore) {
+                    scores[i + 9] = backward;
+                } else if (backwardScore == bestTurnScore && ZRandom.rand() % (numBest + 1) == 0) {
+                    // multiple best directions
+                    scores[i + 9] = backward;
+                } else {
+                    scores[i + 9] = bestTurn;
+                }
+            }
+            // center is just face anywhere
+            scores[8] = bestTurn;
+            // turn instruction!!!
+            scores[18] = 1;
+        }
+        // turn-move round just uses default micro (so can be chained without borks)
+        lookbackStep = !lookbackStep;
         return scores;
     };
 
@@ -539,23 +642,22 @@ public class Motion {
             for (int i = 9; --i >= 0;) {
                 G.indicatorString.append(scores[i]).append(",");
             }
-            G.indicatorString.append(":").append(scores[9]).append(",").append(scores[10]).append(":").append(best).append("] ");
+            G.indicatorString.append("|");
+            for (int i = 18; --i >= 9;) {
+                G.indicatorString.append(scores[i]).append(",");
+            }
+            G.indicatorString.append(":").append(scores[18]).append("|").append(best).append("] ");
         }
         // TODO: this runs updateInfos twice and uses a lot of bytecode: is it worth it?
-        switch (scores[10]) {
+        switch (scores[18]) {
             case 0 -> {
-                turn(G.ALL_DIRECTIONS[scores[9]]);
+                turn(G.ALL_DIRECTIONS[scores[best + 9]]);
                 return move(G.ALL_DIRECTIONS[best]);
             }
             case 1 -> {
                 boolean ret = move(G.ALL_DIRECTIONS[best]);
-                turn(G.ALL_DIRECTIONS[scores[9]]);
+                turn(G.ALL_DIRECTIONS[scores[best + 9]]);
                 return ret;
-            }
-            case 2 -> {
-                Direction moveDir = G.ALL_DIRECTIONS[best];
-                turn(moveDir);
-                return move(moveDir);
             }
         }
         System.err.println("Invalid turn instruction!");
@@ -565,11 +667,12 @@ public class Motion {
     public static boolean move(Direction dir) throws Exception {
         if (G.rc.canMove(dir) && dir != Direction.CENTER) {
             G.rc.move(dir);
+            lastMoveDir = dir;
             G.updateInfos();
-            lastVisitedLocations.append(G.me.toString());
-            switch (lastVisitedLocations.length() % 8) {
-                case 6 -> lastVisitedLocations.append("  ");
-                case 7 -> lastVisitedLocations.append(" ");
+            lastVisitedLocs.append(G.me.toString());
+            switch (lastVisitedLocs.length() % 8) {
+                case 6 -> lastVisitedLocs.append("  ");
+                case 7 -> lastVisitedLocs.append(" ");
             }
             return true;
         }
@@ -580,6 +683,7 @@ public class Motion {
         if (G.rc.canTurn(dir)) {
             G.rc.turn(dir);
             G.updateInfos();
+            lastLookingDirs.append(dir.ordinal());
             return true;
         }
         return false;
