@@ -43,6 +43,7 @@ public class G {
     public static StringBuilder allyRobotLocationString;
     public static StringBuilder opponentRobotLocationString;
     public static StringBuilder catLocationString;
+
     public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
     public static ZArrayList<MapLocation> newCheeseMines = new ZArrayList<>(6);
     public static ZLocationSet visitedMines = new ZLocationSet();
