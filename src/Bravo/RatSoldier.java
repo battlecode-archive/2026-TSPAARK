@@ -2,8 +2,6 @@ package Bravo;
 
 import battlecode.common.*;
 
-import java.util.Map;
-
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
 
@@ -128,14 +126,12 @@ public class RatSoldier {
             previousHealth = G.rc.getHealth();
         }
 
+        // cheese mines get rotated through array each turn
         int mineData = G.rc.readSharedArray(1);
         if (mineData > 0) { // King adds 1 to avoid 0
             MapLocation mineLocation = Comms.unpackLocation8(mineData - 1);
-
-            // Check if we already know about this mine
-            if (!G.visitedMines.contains(mineLocation)) {
-                G.visitedMines.add(mineLocation);
-                G.cheeseMines.add(mineLocation);
+            if (G.cheeseMines.add(mineLocation)) {
+                G.newCheeseMineQueue.offer(mineLocation);
             }
         }
     }
@@ -253,12 +249,10 @@ public class RatSoldier {
                         mode = Mode.GATHER;
                     }
                 }
-            } else if (!G.newCheeseMines.isEmpty()) {
-                MapLocation mineLoc = G.newCheeseMines.get(0); // Get first mine
-                int payload = Comms.packLocation12(mineLoc);
-                int message = (payload << 3) | Comms.MINE;
-                G.rc.squeak(message);
-                G.newCheeseMines.remove(0); // Remove the mine we just squeaked
+            } else if (!G.newCheeseMineQueue.isEmpty()) {
+                // slowly empty the newCheeseMines queue with squeaks to the king
+                MapLocation mineLoc = G.newCheeseMineQueue.poll();
+                G.rc.squeak(Comms.constructMessage(Comms.MINE, Comms.packLocation12(mineLoc)));
             } else  {
                 mode = Mode.GATHER;
             }
@@ -276,7 +270,7 @@ public class RatSoldier {
             return;
         }
 
-        if (!G.newCheeseMines.isEmpty()) {
+        if (!G.newCheeseMineQueue.isEmpty()) {
             mode = Mode.RETURN_CARDINAL;
         }
 
