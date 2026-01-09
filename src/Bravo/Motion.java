@@ -205,13 +205,9 @@ public class Motion {
     }
 
     public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
-        bugnavTowards(dest, m, false);
-    }
-
-    public static void bugnavTowards(MapLocation dest, Micro m, boolean ignoringDirt) throws Exception {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
-            microMove(m, d, dest, ignoringDirt);
+            microMove(m, d, dest);
         }
     }
 
@@ -660,10 +656,6 @@ public class Motion {
     }
 
     public static boolean microMove(Micro m, Direction d, MapLocation dest) throws Exception {
-        return microMove(m, d, dest, false);
-    }
-
-    public static boolean microMove(Micro m, Direction d, MapLocation dest, boolean ignoringDirt) throws Exception {
         int[] scores = m.micro(d, dest);
         int best = 0;
         int numBest = 1;
