@@ -4,6 +4,16 @@ import battlecode.common.*;
 
 public class RatSoldier extends $Motion {
 
+    private static class CatSighting {
+        MapLocation location;
+        int round;
+        public CatSighting(MapLocation location, int round) {
+            this.location = location;
+            this.round = round;
+        }
+    }
+    private static java.util.ArrayList<CatSighting> recentCatSightings = new java.util.ArrayList<>();
+
     private enum State {
         EXPLORE,
         GATHER,
@@ -39,6 +49,23 @@ public class RatSoldier extends $Motion {
         }
     }
 
+    private static boolean isCatStuck(int currentRound) {
+        recentCatSightings.removeIf(s -> currentRound - s.round > 15);
+        if (recentCatSightings.isEmpty()) {
+            return false;
+        }
+        MapLocation minLoc = recentCatSightings.get(0).location;
+        MapLocation maxLoc = recentCatSightings.get(0).location;
+
+        for (int i = 1; i < recentCatSightings.size(); i++) {
+            MapLocation loc = recentCatSightings.get(i).location;
+            minLoc = new MapLocation(Math.min(minLoc.x, loc.x), Math.min(minLoc.y, loc.y));
+            maxLoc = new MapLocation(Math.max(maxLoc.x, loc.x), Math.max(maxLoc.y, loc.y));
+        }
+
+        return getChebyshevDistance(minLoc, maxLoc) <= 0;
+    }
+
     public static void run(RobotController rc) throws Exception {
         if (rng == null) {
             rng = new java.util.Random(rc.getID());
@@ -51,7 +78,7 @@ public class RatSoldier extends $Motion {
                     Direction dirAwayFromKing = kingLocation.directionTo(me);
                     if (dirAwayFromKing != Direction.CENTER) {
                         MapLocation trapLoc = me.add(dirAwayFromKing);
-                        if (rc.canPlaceCatTrap(trapLoc)) {
+                        if (rc.getGlobalCheese() > 200 && rc.canPlaceCatTrap(trapLoc)) {
                             rc.placeCatTrap(trapLoc);
                         }
                     }
@@ -71,9 +98,9 @@ public class RatSoldier extends $Motion {
             MapLocation kingLocation = getKingLocation();
             if (getChebyshevDistance(me, kingLocation) < 20) {
                 if (opponentRobots.length == 0) {
-                    
+
                     boolean shouldRespond = true;
-                    if (rc.getRoundNum() > 80) {
+                    if (rc.getRoundNum() > 80 || rc.getGlobalCheese() < 200) {
                         if (rc.getID() % 2 == 0) { // only odd IDs respond
                             shouldRespond = false;
                         }
@@ -86,7 +113,7 @@ public class RatSoldier extends $Motion {
                 }
             }
         }
-        
+
         checkForNewMines();
 
         if (!newlyFoundMines.isEmpty() && rc.getRawCheese() > 0 && currentState != State.GATHER) {
@@ -101,18 +128,21 @@ public class RatSoldier extends $Motion {
             }
         }
         if (firstHealthyCat != null) {
-            if (!inCombat) {
-                preCombatState = currentState;
-                inCombat = true;
-            }
-            lastCatSightingTurn = rc.getRoundNum();
             MapLocation catLocation = firstHealthyCat.getLocation();
-            lastCatSightingLocation = catLocation;
-            int locationData = intFromMapLocation(catLocation, 1);
-            int squeakType = 0; // 0 for cat
-            int encodedMessage = (locationData << 3) | squeakType;
-            rc.squeak(encodedMessage);
-            doCombat(firstHealthyCat);
+            recentCatSightings.add(new CatSighting(catLocation, rc.getRoundNum()));
+            if (!isCatStuck(rc.getRoundNum())) {
+                if (!inCombat) {
+                    preCombatState = currentState;
+                    inCombat = true;
+                }
+                lastCatSightingTurn = rc.getRoundNum();
+                lastCatSightingLocation = catLocation;
+                int locationData = intFromMapLocation(catLocation, 1);
+                int squeakType = 0; // 0 for cat
+                int encodedMessage = (locationData << 3) | squeakType;
+                rc.squeak(encodedMessage);
+                doCombat(firstHealthyCat);
+            }
         }
 
         Message[] squeaks = rc.readSqueaks(-1);
@@ -120,17 +150,20 @@ public class RatSoldier extends $Motion {
             int message = squeak.getBytes();
             int squeakType = message & 0b111;
             if (squeakType == 0) { // Cat squeak
-                if (!inCombat) {
-                    preCombatState = currentState;
-                    inCombat = true;
-                }
                 int locationData = message >>> 3;
                 MapLocation catLocation = mapLocationFromInt(locationData, 1);
-                if (me.distanceSquaredTo(catLocation) < 81 && rc.getRawCheese() < 100) { // 6 squared
-                    bugnavAway(catLocation);
-                    return; // Prioritize fleeing
-                } else {
-                    handleCatSighting(catLocation);
+                recentCatSightings.add(new CatSighting(catLocation, rc.getRoundNum()));
+                if (!isCatStuck(rc.getRoundNum())) {
+                    if (!inCombat) {
+                        preCombatState = currentState;
+                        inCombat = true;
+                    }
+                    if (me.distanceSquaredTo(catLocation) < 81 && rc.getRawCheese() < 100) { // 6 squared
+                        bugnavAway(catLocation);
+                        return; // Prioritize fleeing
+                    } else {
+                        handleCatSighting(catLocation);
+                    }
                 }
             } else if (squeakType == 1) { // Cheese mine squeak
                 long locationData = message >>> 3;
@@ -174,16 +207,18 @@ public class RatSoldier extends $Motion {
             // ignore
         }
 
-        for (RobotInfo cat : cats) {
-            if (cat.getHealth() > 0) {
-                doCombat(cat);
-                lastCatSightingTurn = round;
-                lastCatSightingLocation = cat.getLocation();
-                return;
+        if (!isCatStuck(rc.getRoundNum())) {
+            for (RobotInfo cat : cats) {
+                if (cat.getHealth() > 0) {
+                    doCombat(cat);
+                    lastCatSightingTurn = round;
+                    lastCatSightingLocation = cat.getLocation();
+                    return;
+                }
             }
         }
 
-        if (rc.getRoundNum() - lastCatSightingTurn >= 2) {
+        if (round - lastCatSightingTurn >= 2) {
             if (inCombat) {
                 if (preCombatState != null) {
                     currentState = preCombatState;
@@ -198,10 +233,12 @@ public class RatSoldier extends $Motion {
 //                currentState = State.DECONSTRUCT;
 //            }
         } else {
-            if (rc.getRawCheese() < 100) {
-                bugnavTowards(translateByStepsCount(lastCatSightingLocation, lastCatSightingLocation.directionTo(me), 1000));
-            } else {
-                handleCatSighting(lastCatSightingLocation);
+            if (!isCatStuck(rc.getRoundNum())) {
+                if (rc.getRawCheese() < 100) {
+                    bugnavTowards(translateByStepsCount(lastCatSightingLocation, lastCatSightingLocation.directionTo(me), 1000));
+                } else {
+                    handleCatSighting(lastCatSightingLocation);
+                }
             }
         }
 
@@ -286,14 +323,14 @@ public class RatSoldier extends $Motion {
                 rc.squeak((int) message);
                 // Remove sent mines
                 for (int i = 0; i < minesToSend; i++) {
-                    newlyFoundMines.remove(0);
+                    newlyFoundMines.removeFirst();
                 }
             }
         }
 
-        if (newlyFoundMines.isEmpty()) {
+//        if (newlyFoundMines.isEmpty()) {
             currentState = getScoutingState();
-        }
+//        }
     }
 
     private static void tryPickupCheese() throws Exception {
@@ -309,10 +346,10 @@ public class RatSoldier extends $Motion {
     private static State getScoutingState() {
         boolean isOdd = rc.getID() % 2 != 0;
         int currentRound = rc.getRoundNum();
-        if (rc.getRawCheese() > 30) {
+        if (rc.getRawCheese() > 30 && rc.getGlobalCheese() <= 200) {
             return State.DELIVER;
         }
-        if ((isOdd && currentRound > 250) || (!isOdd && currentRound > 150)) {
+        if ((cheeseMines.size() > 4 || cheeseMines.size() > 2 && rc.getID() % 3 == 1) && (isOdd && (currentRound > 250 || rc.getGlobalCheese() < 150)) || (!isOdd && currentRound > 150 || rc.getGlobalCheese() < 250)) {
             return State.COLLECT;
         }
         return State.EXPLORE;
@@ -420,17 +457,19 @@ public class RatSoldier extends $Motion {
             MapLocation kingLocation = getKingLocation();
             if (targetEnemyRat.getType() == UnitType.BABY_RAT) {
                 if (getChebyshevDistance(targetEnemyRat.getLocation(), kingLocation) < 10) {
-                    MapLocation enemyRatLocation = targetEnemyRat.getLocation();
-                    Direction enemyRatDirection = targetEnemyRat.getDirection();
+                    if (rc.getGlobalCheese() > 200) {
+                        MapLocation enemyRatLocation = targetEnemyRat.getLocation();
+                        Direction enemyRatDirection = targetEnemyRat.getDirection();
 
-                    MapLocation trapLoc1 = enemyRatLocation.add(enemyRatDirection);
-                    if (rc.canPlaceRatTrap(trapLoc1)) {
-                        rc.placeRatTrap(trapLoc1);
-                    }
+                        MapLocation trapLoc1 = enemyRatLocation.add(enemyRatDirection);
+                        if (rc.canPlaceRatTrap(trapLoc1)) {
+                            rc.placeRatTrap(trapLoc1);
+                        }
 
-                    MapLocation trapLoc2 = enemyRatLocation.add(enemyRatLocation.directionTo(kingLocation));
-                    if (rc.canPlaceRatTrap(trapLoc2)) {
-                        rc.placeRatTrap(trapLoc2);
+                        MapLocation trapLoc2 = enemyRatLocation.add(enemyRatLocation.directionTo(kingLocation));
+                        if (rc.canPlaceRatTrap(trapLoc2)) {
+                            rc.placeRatTrap(trapLoc2);
+                        }
                     }
                 }
             }
@@ -442,8 +481,8 @@ public class RatSoldier extends $Motion {
                 if (rc.canThrowRat()) {
                     rc.throwRat();
                 } else {
-                    if (rc.canMove(rc.getDirection().opposite())) {
-                        rc.move(rc.getDirection().opposite());
+                    if (rc.canTurn(me.directionTo(getKingLocation()).opposite())) {
+                        rc.turn(me.directionTo(getKingLocation()).opposite());
                         if (rc.canThrowRat()) {
                             rc.throwRat();
                         }
@@ -451,6 +490,25 @@ public class RatSoldier extends $Motion {
                 }
                 // After carrying, we will handle the throw in the next block.
                 return; // Action used, continue next turn.
+            }
+
+            if (rc.canAttack(enemyRatLocation)) {
+                rc.attack(enemyRatLocation, Math.min(rc.getRawCheese(), 2));
+                if (rc.canCarryRat(enemyRatLocation)) {
+                    rc.carryRat(enemyRatLocation);
+                    if (rc.canThrowRat()) {
+                        rc.throwRat();
+                    } else {
+                        if (rc.canTurn(me.directionTo(getKingLocation()).opposite())) {
+                            rc.turn(me.directionTo(getKingLocation()).opposite());
+                            if (rc.canThrowRat()) {
+                                rc.throwRat();
+                            }
+                        }
+                    }
+                    // After carrying, we will handle the throw in the next block.
+                    return; // Action used, continue next turn.
+                }
             }
 
             if (rc.getCarrying() != null) {
@@ -570,7 +628,7 @@ public class RatSoldier extends $Motion {
             };
 
             for (MapLocation trapLoc : trapSpocs) {
-                if (rc.canPlaceCatTrap(trapLoc)) {
+                if (rc.canPlaceCatTrap(trapLoc) || rc.canPlaceDirt(trapLoc)) {
                     int dist = me.distanceSquaredTo(trapLoc);
                     if (dist < bestDist) {
                         bestDist = dist;
@@ -579,8 +637,12 @@ public class RatSoldier extends $Motion {
                 }
             }
 
-            if (bestTrapLoc != null) {
-                rc.placeCatTrap(bestTrapLoc);
+            if (bestTrapLoc != null && rc.getGlobalCheese() > 200) {
+                if (rc.canPlaceDirt(bestTrapLoc)) {
+                    rc.placeDirt(bestTrapLoc);
+                } else if (rc.canPlaceCatTrap(bestTrapLoc)) {
+                    rc.placeCatTrap(bestTrapLoc);
+                }
             }
         }
 

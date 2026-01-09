@@ -54,7 +54,9 @@ public class $Motion extends $Global {
             return true;
         }
 
-        previousLocation = me;
+        if (me.distanceSquaredTo(previousLocation) > 1) {
+            previousLocation = me;
+        }
         return false; // Turn not consumed
     }
 
@@ -85,8 +87,8 @@ public class $Motion extends $Global {
         }
 
         bugnavTowards(exploreLocation);
-//        rc.setIndicatorLine(me, me.add(randomDir), 0, 255, 0);
-//        rc.setIndicatorDot(me.add(randomDir), 0, 255, 0);
+        rc.setIndicatorLine(me, me.add(randomDir), 0, 255, 0);
+        rc.setIndicatorDot(me.add(randomDir), 0, 255, 0);
         if (turnSinceLastExploreLocation > (mapHeight + mapWidth) / 2) {
             forceGenerateExplore();
         }
@@ -828,7 +830,7 @@ public class $Motion extends $Global {
             if (!rc.onTheMap(nxt)) {
                 scores[dirOrd(d)] -= 100;
             }
-            scores[dirOrd(d)] += 10 * (getChebyshevDistance(me, dest) - getChebyshevDistance(me.add(d), dest));
+            scores[dirOrd(d)] += 5 * (getChebyshevDistance(me, dest) - getChebyshevDistance(me.add(d), dest));
         }
         return scores;
     };
@@ -875,8 +877,11 @@ public class $Motion extends $Global {
         if (rc.canMove(dir)) {
             return true;
         }
-        if (rc.canSenseLocation(me.add(dir)) && rc.senseMapInfo(me.add(dir)).isDirt()) {
-            return true;
+        if (rc.canSenseLocation(me.add(dir)) && rc.senseMapInfo(me.add(dir)).isDirt() && rc.getGlobalCheese() > 1000 && round < 100) {
+            if ((!rc.canMove(dir.rotateLeft()) || rc.senseMapInfo(me.add(dir.rotateLeft())).isDirt()) && (!rc.canMove(dir.rotateRight()) || rc.senseMapInfo(me.add(dir.rotateRight())).isDirt())) {
+                return true;
+            }
+            return false;
         }
 //        if (rc.canSenseRobotAtLocation(me.add(dir)) && Random.rand() % 10 == 0) {
 //            return true;
