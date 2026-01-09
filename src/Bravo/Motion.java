@@ -525,6 +525,7 @@ public class Motion {
      */
     public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
+        lookbackStep = !lookbackStep; // set current
         // general zigzag micro
         // always will move in the direction facing when it comes to moving!! avoid strafe
         // - alternate move-turn and turn-move
@@ -550,6 +551,9 @@ public class Motion {
                 if (scores[i] >= moveForwardWeight && i != facingDirOrdinal) {
                     // TODO: see if allowing occasional strafing is better
                     lookbackStep = false;
+                    if (ENABLE_MICRO_INDICATORS) {
+                        G.indicatorString.append("LB_MICRO_RESET ");
+                    }
                     return scores;
                 }
             }
@@ -662,7 +666,6 @@ public class Motion {
             scores[18] = 1;
         }
         // turn-move round just uses default micro (so can be chained without borks)
-        lookbackStep = !lookbackStep;
         return scores;
     };
 
