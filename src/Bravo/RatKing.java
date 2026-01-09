@@ -1,7 +1,6 @@
 package Bravo;
 
 import battlecode.common.*;
-import scala.Unit;
 
 public class RatKing {
     public static final boolean ENABLE_INDICATORS = true;
