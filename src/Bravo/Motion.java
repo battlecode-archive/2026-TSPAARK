@@ -504,17 +504,19 @@ public class Motion {
     public static final int MICRO_LB_M_FACING_BUG_DIR_BONUS = 5; // OPTNET_PARAM
     // turn
     public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 8; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BACKWARD_WEIGHT = 10; // OPTNET_PARAM
+    public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 6; // OPTNET_PARAM
+    public static final int MICRO_LB_T_BACKWARD_WEIGHT = 2; // OPTNET_PARAM
+    public static final int MICRO_LB_T_ORTHOGANAL_WEIGHT = 10; // OPTNET_PARAM
+    public static final int MICRO_LB_T_PRIORITY_DIR_WEIGHT = 4; // OPTNET_PARAM
     public static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
     public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
     public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
-    public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 3; // OPTNET_PARAM
+    public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
 
     /** Alternates move-turn and turn-move - when true, do not modify micro weights or directions */
     public static boolean lookbackStep = false;
     /** Setting this makes lookback prioritize looking toward this location */
-    public static MapLocation lookbackTargetLoc = null;
+    public static MapLocation lookbackPriorityTarget = null;
     /**
      * Lookback micro to increase viewing range. Returns turning instructions, and chaining should be
      * done carefully. May behave weird for small nav, it's meant for big movements.<br>
@@ -541,6 +543,7 @@ public class Motion {
             // move-turn round
             Direction dirDest = G.me.directionTo(dest);
             int facingDirOrdinal = G.facing.ordinal();
+
             // if micro won't move foward then we must reset to turn-move
             int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
             for (int i = 9; --i >= 0;) {
@@ -562,11 +565,22 @@ public class Motion {
 
             // turning scores done entirely in here
             int[] turnScores = new int[8];
+
             // prefer facing toward or away from bug direction (toward is a bit useless tho)
             if (d != Direction.CENTER) {
                 turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
                 turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
             }
+            // prefer facing toward priority location, if set
+            if (lookbackPriorityTarget != null) {
+                Direction priorityDir = G.me.directionTo(lookbackPriorityTarget);
+                turnScores[priorityDir.ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                if (priorityDir != Direction.CENTER) {
+                    turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                    turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                }
+            }
+
             // penalize overlap with current facing
             turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
             turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
@@ -603,14 +617,40 @@ public class Motion {
 
             // assign turn directions for each move direction
             for (int i = 8; --i >= 0;) {
-                // each movement direction puts its BACKWARD weight in a different direction
+                // each movement direction puts its weights differently
                 int backward = (i + 4) % 8;
+                int ortho1 = (i + 2) % 8;
+                int ortho2 = (i + 6) % 8;
                 int backwardScore = scores[backward] + MICRO_LB_T_BACKWARD_WEIGHT;
-                if (backwardScore > bestTurnScore) {
-                    scores[i + 9] = backward;
-                } else if (backwardScore == bestTurnScore && ZRandom.rand() % (numBest + 1) == 0) {
-                    // multiple best directions
-                    scores[i + 9] = backward;
+                int ortho1Score = scores[ortho1] + MICRO_LB_T_ORTHOGANAL_WEIGHT;
+                int ortho2Score = scores[ortho2] + MICRO_LB_T_ORTHOGANAL_WEIGHT;
+                // oh no spaghetti
+                int thisBestTurnScore = bestTurnScore;
+                int thisBestTurn = bestTurn;
+                int thisNumBest = numBest;
+                if (ortho1Score > thisBestTurnScore) {
+                    thisBestTurnScore = ortho1Score;
+                    thisBestTurn = ortho1;
+                    thisNumBest = 1;
+                } else if (ortho1Score == thisBestTurnScore && ZRandom.rand() % (++thisNumBest) == 0) {
+                    thisBestTurn = ortho1;
+                }
+                if (ortho2Score > thisBestTurnScore) {
+                    thisBestTurnScore = ortho2Score;
+                    thisBestTurn = ortho2;
+                    thisNumBest = 1;
+                } else if (ortho2Score == thisBestTurnScore && ZRandom.rand() % (++thisNumBest) == 0) {
+                    thisBestTurn = ortho2;
+                }
+                if (backwardScore > thisBestTurnScore) {
+                    thisBestTurnScore = backwardScore;
+                    thisBestTurn = backward;
+                    thisNumBest = 1;
+                } else if (backwardScore == thisBestTurnScore && ZRandom.rand() % (++thisNumBest) == 0) {
+                    thisBestTurn = backward;
+                }
+                if (thisBestTurnScore > bestTurnScore || thisBestTurnScore == bestTurnScore && ZRandom.rand() % (++thisNumBest) == 0) {
+                    scores[i + 9] = thisBestTurn;
                 } else {
                     scores[i + 9] = bestTurn;
                 }
