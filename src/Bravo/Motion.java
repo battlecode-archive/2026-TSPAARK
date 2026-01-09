@@ -305,7 +305,7 @@ public class Motion {
         }
 
         // break out of wall following if there's no more obstacle
-        if (currentObstacle != null && G.rc.canMove(G.me.directionTo(currentObstacle))) {
+        if (currentObstacle != null && canMove(G.me.directionTo(currentObstacle))) {
             bug2Reset();
         }
         // hey we've been here before!!!
@@ -457,7 +457,7 @@ public class Motion {
         // special spinning behavior if not moving
         int best = 8;
         for (int i = 9; --i >= 0;) {
-            if (!G.rc.canMove(G.ALL_DIRECTIONS[i]) && i != 8) {
+            if (!canMoveSolidBots(G.ALL_DIRECTIONS[i], treatDirtAsPassable) && i != 8) {
                 scores[i] = -1000;
             } else {
                 // cownav (don't revisit locations)
@@ -617,6 +617,8 @@ public class Motion {
 
     // movement - ALWAYS use these to ensure globals are updated
 
+    public static final int CANMOVE_BOT_PASSABLE_RATIO = 10;
+
     public static boolean canMove(Direction dir) throws Exception {
         return canMove(dir, treatDirtAsPassable);
     }
@@ -628,10 +630,22 @@ public class Motion {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(G.rc.adjacentLocation(dir)) && ZRandom.rand() % 10 == 0) {
+        if (G.rc.canSenseRobotAtLocation(G.rc.adjacentLocation(dir)) && ZRandom.rand() % CANMOVE_BOT_PASSABLE_RATIO == 0) {
             return true;
         }
-        // this one's weird
+        if (treatDirtAsPassable) {
+            MapInfo info = G.getMapDataRelative(dir);
+            if (info != null && info.isDirt()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean canMoveSolidBots(Direction dir, boolean treatDirtAsPassable) throws Exception {
+        if (G.rc.canMove(dir)) {
+            return true;
+        }
         if (treatDirtAsPassable) {
             MapInfo info = G.getMapDataRelative(dir);
             if (info != null && info.isDirt()) {
