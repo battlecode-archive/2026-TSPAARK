@@ -606,7 +606,7 @@ public class RatSoldier {
         }
         return farthestCheese;
     }
-    
+
     private static void tryPickupCheese() throws Exception {
         for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
@@ -614,6 +614,14 @@ public class RatSoldier {
                     G.rc.pickUpCheese(mapInfo.getMapLocation());
                 }
             }
+        }
+    }
+
+    // in progress
+    private static void tryAttackCat() throws Exception {
+        MapLocation closestCat = null;
+        for (int i = -1; ++i < G.cats.length;) {
+            RobotInfo cat = G.cats.get(i);
         }
     }
 
