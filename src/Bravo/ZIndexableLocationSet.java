@@ -88,13 +88,15 @@ public class ZIndexableLocationSet implements Iterable<MapLocation> {
     public MapLocation[] getKeys() {
         MapLocation[] locs = new MapLocation[list.length];
         for (int i = list.length; --i >= 0;) {
-            locs[i] = list.arr[i];
+            locs[i] = list.get(i); // more casting issues
         }
         return locs;
     }
 
     public MapLocation get(int index) {
-        return list.arr[index];
+        // me when i cast my class until it exceptions
+        // return list.arr[index];
+        return list.get(index);
     }
 
     @Override
