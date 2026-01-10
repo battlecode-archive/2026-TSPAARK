@@ -15,38 +15,46 @@ public class ZLocationSet {
         return size;
     }
 
-    public void add(MapLocation loc) {
+    public boolean add(MapLocation loc) {
         String key = "^" + (char) (loc.x) + (char) (loc.y);
         if (keys.indexOf(key) == -1) {
             keys.append(key);
             size++;
+            return true;
         }
+        return false;
     }
 
-    public void add(int x, int y) {
+    public boolean add(int x, int y) {
         String key = "^" + (char) x + (char) y;
         if (keys.indexOf(key) == -1) {
             keys.append(key);
             size++;
+            return true;
         }
+        return false;
     }
 
-    public void remove(MapLocation loc) {
+    public boolean remove(MapLocation loc) {
         String key = "^" + (char) (loc.x) + (char) (loc.y);
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
             keys.delete(index, index + 3);
             size--;
+            return true;
         }
+        return false;
     }
 
-    public void remove(int x, int y) {
+    public boolean remove(int x, int y) {
         String key = "^" + (char) x + (char) y;
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
             keys.delete(index, index + 3);
             size--;
+            return true;
         }
+        return false;
     }
 
     public boolean contains(MapLocation loc) {

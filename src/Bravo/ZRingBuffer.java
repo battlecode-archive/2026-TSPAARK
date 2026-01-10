@@ -140,7 +140,7 @@ public class ZRingBuffer<T> implements Iterable<T> {
         addEnd(el);
     }
 
-    /** Remove an element from the start like a stack */
+    /** Remove an element from the start like a queue */
     public T poll() {
         return removeStart();
     }

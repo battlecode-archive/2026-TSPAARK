@@ -25,7 +25,7 @@ public class G {
      * using serialized ints from G.serializeLocation12, and moving through the array can be done by
      * adding dx + dy * mapWidth.
      */
-    public static MapInfo[] mapData;
+    public static final MapInfo[] mapData = new MapInfo[3600]; // o god the expensive
 
     // should be the same as ordered in the API (if its not we die)
     public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST};
@@ -44,9 +44,8 @@ public class G {
     private static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
 
-    public static ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
-    public static ZIterableLocationSet newCheeseMines = new ZIterableLocationSet();
-    public static ZLocationSet visitedMines = new ZLocationSet();
+    public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
+    public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
@@ -59,7 +58,6 @@ public class G {
         team = rc.getTeam();
         opponentTeam = team.opponent();
         roundSpawned = rc.getRoundNum();
-        mapData = new MapInfo[mapHeight * mapWidth];
         me = rc.getLocation();
         facing = rc.getDirection();
         spawn = me;
@@ -130,14 +128,11 @@ public class G {
         MapLocation loc;
         for (int i = visibleMapInfos.length; --i >= 0;) {
             loc = visibleMapInfos[i].getMapLocation();
-            if (visibleMapInfos[i].hasCheeseMine()) {
-                if (!visitedMines.contains(loc)) {
-                    visitedMines.add(loc);
-                    cheeseMines.add(loc);
-                    newCheeseMines.add(loc);
-                }
-            }
             mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
+            // also be updating cheese mines
+            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
+                newCheeseMineQueue.offer(loc);
+            }
         }
     }
 

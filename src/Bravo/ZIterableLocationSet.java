@@ -12,27 +12,35 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
         list = new ZLinkedList<>();
     }
 
+    public boolean isEmpty() {
+        return list.size() == 0;
+    }
+
     public int size() {
         return list.length;
     }
 
-    public void add(MapLocation loc) {
+    public boolean add(MapLocation loc) {
         String key = "^" + (char) (loc.x) + (char) (loc.y);
         if (keys.indexOf(key) == -1) {
             keys.append(key);
             list.add(loc);
+            return true;
         }
+        return false;
     }
 
-    public void add(int x, int y) {
+    public boolean add(int x, int y) {
         String key = "^" + (char) x + (char) y;
         if (keys.indexOf(key) == -1) {
             keys.append(key);
             list.add(new MapLocation(x, y));
+            return true;
         }
+        return false;
     }
 
-    public void remove(MapLocation loc) {
+    public boolean remove(MapLocation loc) {
         String key = "^" + (char) (loc.x) + (char) (loc.y);
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
@@ -42,7 +50,7 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
                 if (list.first == null) {
                     list.last = null;
                 }
-                return;
+                return true;
             }
             ZLinkedList<MapLocation>.Node curr = list.first.next;
             ZLinkedList<MapLocation>.Node prev = list.first;
@@ -52,14 +60,18 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
                     if (list.last == curr) {
                         list.last = prev;
                     }
+                    return true;
                 }
                 prev = curr;
                 curr = curr.next;
             }
+            // we should never be here!!!
+            System.err.println("Illegal ZIterableLocationSet state! Removed element not removed from ZLinkedList!");
         }
+        return false;
     }
 
-    public void remove(int x, int y) {
+    public boolean remove(int x, int y) {
         String key = "^" + (char) x + (char) y;
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
@@ -70,7 +82,7 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
                 if (list.first == null) {
                     list.last = null;
                 }
-                return;
+                return true;
             }
             ZLinkedList<MapLocation>.Node curr = list.first.next;
             ZLinkedList<MapLocation>.Node prev = list.first;
@@ -80,11 +92,15 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
                     if (list.last == curr) {
                         list.last = prev;
                     }
+                    return true;
                 }
                 prev = curr;
                 curr = curr.next;
             }
+            // we should never be here!!!
+            System.err.println("Illegal ZIterableLocationSet state! Removed element not removed from ZLinkedList!");
         }
+        return false;
     }
 
     public boolean contains(MapLocation loc) {

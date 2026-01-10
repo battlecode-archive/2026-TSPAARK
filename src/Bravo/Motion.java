@@ -185,27 +185,7 @@ public class Motion {
         }
     }
 
-    // scuffed exploring
-
-    public static MapLocation exploreLoc;
-
-    public static void exploreRandomly() throws Exception {
-        exploreRandomly(defaultMicro);
-    }
-
-    public static void exploreRandomly(Micro m) throws Exception {
-        // exploreLoc = exploreRandomlyLoc();
-        throw new Exception("bnuh not implemented dont use");
-        // if (G.rc.isMovementReady()) {
-        // bugnavTowards(exploreLoc, m);
-        // if (ENABLE_EXPLORE_INDICATORS) {
-        // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
-        // }
-    }
-
     // IMPORTANT: bugnav takes around 1100 bytecode
-    // public static int bugBytecodeTotal = 0;
-    // public static int bugExecutionsTotal = 0;
 
     private static int circleDirection = 1; // positive adds positive angle or something
 
@@ -442,19 +422,19 @@ public class Motion {
 
     // default micro, literally just move towards bugnav and target
 
-    public static final int MICRO_BUG_DIR_WEIGHT = 25; // OPTNET_PARAM
-    public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
-    public static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
-    public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
+    private static final int MICRO_BUG_DIR_WEIGHT = 25; // OPTNET_PARAM
+    private static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
+    private static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
+    private static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
+    private static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
+    private static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
      * direction to bugnav and moving towards the destination higher. Also will spin if the bot is not
      * moving for better vision.
      */
-    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+    public static final Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[19];
         // favor bugnav (with spread since bugnav can treat impassable as passable)
         scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
@@ -503,18 +483,18 @@ public class Motion {
     // lookback (zigzag) micro
 
     // move
-    public static final int MICRO_LB_M_FACING_WEIGHT = 12; // OPTNET_PARAM
-    public static final int MICRO_LB_M_FACING_DEST_DIR_BONUS = 5; // OPTNET_PARAM
+    private static final int MICRO_LB_M_FACING_WEIGHT = 12; // OPTNET_PARAM
+    private static final int MICRO_LB_M_FACING_DEST_DIR_BONUS = 5; // OPTNET_PARAM
     // turn
-    public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 6; // OPTNET_PARAM
-    public static final int MICRO_LB_T_ORTHOGANAL_WEIGHT = 10; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BACKWARD_WEIGHT = 2; // OPTNET_PARAM
-    public static final int MICRO_LB_T_PRIORITY_DIR_WEIGHT = 4; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
-    public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
-    public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 6; // OPTNET_PARAM
+    private static final int MICRO_LB_T_ORTHOGANAL_WEIGHT = 10; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BACKWARD_WEIGHT = 2; // OPTNET_PARAM
+    private static final int MICRO_LB_T_PRIORITY_DIR_WEIGHT = 4; // OPTNET_PARAM
+    private static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
+    private static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
+    private static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
+    private static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
 
     /** Alternates move-turn and turn-move - when true, do not modify micro weights or directions */
     public static boolean lookbackStep = false;
@@ -526,7 +506,7 @@ public class Motion {
      * <b>To chain: Ensure </b><code>Motion.lookbackStep</code><b> is false - it's OK to edit turning
      * directions and movement weights on a non-lookback step.</b>
      */
-    public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
+    public static final Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
         lookbackStep = !lookbackStep; // set current
         if (lookbackStep) {
