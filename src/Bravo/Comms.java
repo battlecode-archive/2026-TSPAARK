@@ -20,7 +20,7 @@ public class Comms {
 
     /** Bitshift unpack a location from 8 bits, with 4x quantization */
     public static MapLocation unpackLocation8(int n) {
-        return new MapLocation((n & 0b1111) * 4, ((n >> 4) & 0b1111) * 4);
+        return new MapLocation((n & 0b1111) * 4 + 1, ((n >> 4) & 0b1111) * 4 + 1);
     }
 
     /** Bitshift pack a location into 8 bits, with custom quantization */

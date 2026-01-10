@@ -30,6 +30,10 @@ public class RatSoldier {
          */
         COLLECT(0, 180, 180, "C_ECON"),
         /**
+         * Temporarily scout for cheese when found during exploration
+         */
+        SCOUTING_CHEESE(255, 255, 150, "S_CHEESE"),
+        /**
          * Return to the king after exploring or gathering cheese
          */
         RETURN_KING(0, 100, 255, "RET"),
@@ -68,6 +72,10 @@ public class RatSoldier {
     private static MapLocation exploreTarget = null;
     private static int turnStartedExploring = -1;
 
+    // scouting cheese
+    private static MapLocation scoutingTarget = null;
+    private static int scoutingStartedTurn = -1;
+
     // attack condition thing
     private static int previousHealth = 20;
 
@@ -86,6 +94,7 @@ public class RatSoldier {
             case EXPLORE -> checkExplore();
             case GATHER -> checkGather();
             case COLLECT -> checkCollect();
+            case SCOUTING_CHEESE -> checkScoutingCheese();
             case RETURN_KING -> checkReturnKing();
             case BAIT_CAT -> checkBaitCat();
             case ATTACK -> checkAttack();
@@ -98,6 +107,7 @@ public class RatSoldier {
             case EXPLORE -> runExplore();
             case GATHER -> runGather();
             case COLLECT -> runCollect();
+            case SCOUTING_CHEESE -> runScoutingCheese();
             case RETURN_KING -> runReturnKing();
             case BAIT_CAT -> runBaitCat();
             case ATTACK -> runAttack();
@@ -199,16 +209,9 @@ public class RatSoldier {
     private static void checkReturnCardinal() throws Exception {
         MapLocation kingLoc = getKingLocation();
         if (G.me.distanceSquaredTo(kingLoc) <= 12) {
-            if (!G.newCheeseMines.isEmpty()) {
-                MapLocation mineLoc = G.newCheeseMines.get(0); // Get first mine
-                int payload = Comms.packLocation12(mineLoc);
-                int message = (payload << 3) | Comms.MINE;
-                G.rc.squeak(message);
-                G.newCheeseMines.remove(0); // Remove the mine we just squeaked
-            } else if (G.rc.getRawCheese() > 0) {
+            if (G.rc.getRawCheese() > 0) {
                 if (G.rc.canTransferCheese(kingLoc, G.rc.getRawCheese())) {
                     G.rc.transferCheese(kingLoc, G.rc.getRawCheese());
-
                     mode = Mode.GATHER;
                 } else {
                     if (G.rc.canTurn(G.me.directionTo(kingLoc))) {
@@ -222,7 +225,13 @@ public class RatSoldier {
                         mode = Mode.GATHER;
                     }
                 }
-            } else {
+            } else if (!G.newCheeseMines.isEmpty()) {
+                MapLocation mineLoc = G.newCheeseMines.get(0); // Get first mine
+                int payload = Comms.packLocation12(mineLoc);
+                int message = (payload << 3) | Comms.MINE;
+                G.rc.squeak(message);
+                G.newCheeseMines.remove(0); // Remove the mine we just squeaked
+            } else  {
                 mode = Mode.GATHER;
             }
         }
@@ -241,6 +250,14 @@ public class RatSoldier {
 
         if (!G.newCheeseMines.isEmpty()) {
             mode = Mode.RETURN_CARDINAL;
+        }
+
+        MapLocation farthestCheese = findFarthestCheese(false); // False to exclude cheese mines
+        if (farthestCheese != null) {
+            mode = Mode.SCOUTING_CHEESE;
+            scoutingTarget = farthestCheese;
+            scoutingStartedTurn = G.round;
+            return;
         }
     }
 
@@ -285,6 +302,21 @@ public class RatSoldier {
         }
     }
 
+    private static void checkScoutingCheese() throws Exception {
+        // if we see a cheesemine
+        for (int i = G.visibleMapInfos.length; --i >= 0;) {
+            if (G.visibleMapInfos[i].hasCheeseMine()) {
+                mode = Mode.RETURN_CARDINAL;
+                return;
+            }
+        }
+
+        if (G.round - scoutingStartedTurn > 3) {
+            mode = Mode.EXPLORE;
+            return;
+        }
+    }
+
     private static void checkReturnKing() throws Exception {    }
 
     private static void checkBaitCat() throws Exception {}
@@ -308,7 +340,6 @@ public class RatSoldier {
 
         MapLocation target = Motion.translateByStepsCount(G.me, directionToExplore, 10);
         Motion.bugnavTowards(target, Motion.lookbackMicro);
-        Motion.treatDirtAsPassable = false;
         if (ENABLE_INDICATORS) {
             MapLocation loc = G.me.add(directionToExplore);
             if (G.rc.onTheMap(loc)) {
@@ -321,7 +352,9 @@ public class RatSoldier {
     private static void runReturnCardinal() throws Exception {
         // Squeak new mine locations
         MapLocation kingLoc = getKingLocation();
-        Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
+//        if (Motion.getChebyshevDistance(G.me, kingLoc) > 2) {
+            Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
+//        }
         if (ENABLE_INDICATORS) {
             if (G.rc.onTheMap(kingLoc)) {
                 G.rc.setIndicatorLine(G.me, kingLoc, mode.r, mode.g, mode.b);
@@ -417,12 +450,27 @@ public class RatSoldier {
         }
     }
 
+    private static void runScoutingCheese() throws Exception {
+        Motion.bugnavTowards(scoutingTarget, Motion.lookbackMicro);
+    }
+
     private static void runReturnKing() throws Exception {
     }
 
     private static void runBaitCat() throws Exception {}
 
-    private static void runAttack() throws Exception {}
+    private static void runAttack() throws Exception {
+        if (G.opponentRobots.length == 0) {
+            // TODO: opponent robot left of viewfield, spend a turn trying to turn to where we predict they might be
+            // THIS WILL STAY UNIMPLEMENTED FOR THE TIME BEING
+        }
+
+        for (RobotInfo opp : G.opponentRobots) {
+            MapLocation oppLocation = opp.getLocation();
+            //
+
+        }
+    }
 
     private static void runDefend() throws Exception {}
     // post
@@ -463,6 +511,23 @@ public class RatSoldier {
             }
         }
         return bestLoc;
+    }
+
+    private static MapLocation findFarthestCheese(boolean includeMines) {
+        MapLocation farthestCheese = null;
+        int maxDistSq = -1;
+
+        for (MapInfo info : G.visibleMapInfos) {
+            // Check for cheese, and optionally exclude cheese mines
+            if (info.getCheeseAmount() > 0 && (includeMines || !info.hasCheeseMine())) {
+                int distSq = G.me.distanceSquaredTo(info.getMapLocation());
+                if (distSq > maxDistSq) {
+                    maxDistSq = distSq;
+                    farthestCheese = info.getMapLocation();
+                }
+            }
+        }
+        return farthestCheese;
     }
     
     private static void tryPickupCheese() throws Exception {
