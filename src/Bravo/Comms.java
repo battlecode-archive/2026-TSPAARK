@@ -4,13 +4,15 @@ import battlecode.common.*;
 
 public class Comms {
 
-    public static final byte CAT = 0;
-    public static final byte MINE = 1;
-    public static final byte SYMMETRY = 2;
-    public static final byte OPP_KING = -1; // UNIMPLEMENTED
+    public static class MessageType {
+        public static final int CAT = 0;
+        public static final byte MINE = 1;
+        public static final byte SYMMETRY = 2;
+        public static final byte OPP_KING = 3;
+    }
 
-    public static int constructMessage(byte COMM_TYPE, int message) {
-        return message << 3 | COMM_TYPE;
+    public static int constructMessage(int type, int message) {
+        return message << 3 | type;
     }
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */
@@ -18,19 +20,10 @@ public class Comms {
         return (loc.y / 4) << 4 | (loc.x / 4);
     }
 
-    /** Bitshift unpack a location from 8 bits, with 4x quantization */
+    /** Bitshift unpack a location from 8 bits, with 4x quantization and adjustment shift */
     public static MapLocation unpackLocation8(int n) {
+        // location is shifted to be closer to the "center" of the 4x4 "tile" because packing is lossy
         return new MapLocation((n & 0b1111) * 4 + 1, ((n >> 4) & 0b1111) * 4 + 1);
-    }
-
-    /** Bitshift pack a location into 8 bits, with custom quantization */
-    public static int packLocation(MapLocation loc, int quantization) {
-        return (loc.y / quantization) << quantization | (loc.x / quantization);
-    }
-
-    /** Bitshift unpack a location from 8 bits, with 4x quantization */
-    public static MapLocation unpackLocation(int n, int quantization) {
-        return new MapLocation((n & 0b1111) * quantization, ((n >> quantization) & 0b1111) * quantization);
     }
 
     /** Bitshift pack a location into 12 bits */

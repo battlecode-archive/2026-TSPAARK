@@ -102,7 +102,7 @@ public class RatKing {
         for (Message squeak : squeaks) {
             int message = squeak.getBytes();
             int squeakType = message & 0b111;
-            if (squeakType == Comms.MINE) { // Cheese mine squeak
+            if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
                 long locationData = message >>> 3;
                 while (locationData > 0) {
                     int mineData = (int) (locationData % G.mapArea);

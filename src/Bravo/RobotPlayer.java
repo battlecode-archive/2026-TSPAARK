@@ -34,12 +34,16 @@ public class RobotPlayer {
                     rc.setIndicatorString(G.indicatorString.toString());
                     G.indicatorString = new StringBuilder();
                     e.printStackTrace();
+                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    G.rc.setTimelineMarker("GAEr: " + e.getMessage(), 255, 0, 0);
                 } catch (Exception e) {
                     System.err.println("Unexpected Exception");
                     G.indicatorString.append("[!] Err!");
                     rc.setIndicatorString(G.indicatorString.toString());
                     G.indicatorString = new StringBuilder();
                     e.printStackTrace();
+                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    G.rc.setTimelineMarker("Err: " + e.getMessage(), 255, 0, 0);
                 }
                 if (rc.getRoundNum() != r) {
                     System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
