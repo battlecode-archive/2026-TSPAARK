@@ -3,33 +3,55 @@ package Bravo;
 import java.util.Iterator;
 
 /**
- * Cheap-ish array list implementation. You can mess directly with its array or use its extra stuff
+ * Cheap-ish array list implementation. You can mess directly with its array or use its extra stuff.
  */
 public class ZArrayList<T> implements Iterable<T> {
     public T[] arr;
     public int length = 0;
 
+    /** New array list with default capacity of 16 */
     public ZArrayList() {
         this(16);
     }
 
+    /** New array list with an inital capacity */
     @SuppressWarnings("unchecked")
     public ZArrayList(int initialCapacity) {
         this.arr = (T[]) new Object[initialCapacity];
     }
 
+    /** If the buffer is empty */
     public boolean isEmpty() {
         return length == 0;
     }
 
+    /** Get item at index (unsafe) */
     public T get(int index) {
         return arr[index];
     }
 
+    /** Get item at index, barring out-of-bounds access */
+    public T getSafe(int index) {
+        if (index >= length) {
+            throw new IndexOutOfBoundsException();
+        }
+        return arr[index];
+    }
+
+    /** Set item at index (unsafe) */
     public void set(int index, T el) {
         arr[index] = el;
     }
 
+    /**Set an item at index, barring out-of-bounds access */
+    public void setSafe(int index, T el) {
+        if (index >= length) {
+            throw new IndexOutOfBoundsException();
+        }
+        arr[index] = el;
+    }
+
+    /** Add an item to the end, expanding capacity if needed */
     public void add(T el) {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
@@ -42,6 +64,7 @@ public class ZArrayList<T> implements Iterable<T> {
         arr[length++] = el;
     }
 
+    /** Insert an item, expanding capacity if needed */
     public void add(int index, T el) {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
@@ -61,9 +84,10 @@ public class ZArrayList<T> implements Iterable<T> {
         length++;
     }
 
+    /** Find and remove an item */
     public boolean remove(Object o) {
         for (int i = length; --i >= 0;) {
-            if (arr[i] == o) {
+            if (o.equals(arr[i])) {
                 for (int j = i; ++j < length;) {
                     arr[j - 1] = arr[j];
                 }
@@ -74,6 +98,7 @@ public class ZArrayList<T> implements Iterable<T> {
         return false;
     }
 
+    /** Remove an item at an index */
     public T remove(int index) {
         T ret = arr[index];
         length--;
@@ -83,30 +108,44 @@ public class ZArrayList<T> implements Iterable<T> {
         return ret;
     }
 
-    public int lastIndexOf(Object o) {
-        for (int i = length; --i >= 0;) {
-            if (arr[i] == o)
+    /** Get the first appearance of an item */
+    public int indexOf(Object o) {
+        for (int i = 0; ++i < length;) {
+            if (o.equals(arr[i]))
                 return i;
         }
         return -1;
     }
 
+    /** Get the last appearance of an item */
+    public int lastIndexOf(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (o.equals(arr[i]))
+                return i;
+        }
+        return -1;
+    }
+
+    /** Check if an item is present */
     public boolean contains(Object o) {
         for (int i = length; --i >= 0;) {
-            if (arr[i] == o)
+            if (o.equals(arr[i]))
                 return true;
         }
         return false;
     }
 
+    /** Empty the list */
     public void clear() {
         length = 0;
     }
 
+    /** The current length of the list */
     public int size() {
         return length;
     }
 
+    /** Get the current capacity (max length before expansion) of the list */
     public int capacity() {
         return arr.length;
     }

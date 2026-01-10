@@ -40,12 +40,12 @@ public class G {
     public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
     public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
-    public static StringBuilder allyRobotLocationString;
-    public static StringBuilder opponentRobotLocationString;
-    public static StringBuilder catLocationString;
+    private static StringBuilder allyRobotLocationString;
+    private static StringBuilder opponentRobotLocationString;
+    private static StringBuilder catLocationString;
 
-    public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
-    public static ZArrayList<MapLocation> newCheeseMines = new ZArrayList<>(6);
+    public static ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
+    public static ZIterableLocationSet newCheeseMines = new ZIterableLocationSet();
     public static ZLocationSet visitedMines = new ZLocationSet();
 
     /** Run at start of game */
