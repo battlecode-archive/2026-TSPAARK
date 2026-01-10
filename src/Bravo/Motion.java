@@ -607,7 +607,7 @@ public class Motion {
             return true;
         }
         if (treatDirtAsPassable && G.rc.onTheMap(loc)) {
-            MapInfo info = G.getMapDataRelative(dir);
+            MapInfo info = G.getMapData(loc);
             if (info != null && info.isDirt()) {
                 return true;
             }
