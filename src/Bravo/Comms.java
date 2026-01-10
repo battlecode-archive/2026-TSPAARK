@@ -4,7 +4,6 @@ import battlecode.common.*;
 
 public class Comms {
 
-    // bruh htis isnt even used
     public static final byte CAT = 0;
     public static final byte MINE = 1;
     public static final byte SYMMETRY = 2;
