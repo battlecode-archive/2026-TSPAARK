@@ -473,6 +473,7 @@ public class RatSoldier {
     }
 
     private static void runDefend() throws Exception {}
+
     // post
 
     private static void runPost() throws Exception {
