@@ -136,8 +136,6 @@ public class RatSoldier {
         }
     }
 
-    // state machine mode change
-
     private static void checkAttackConditions() throws Exception {
         if (G.opponentRobots.length > 0) {
             mode = Mode.ATTACK;
@@ -161,6 +159,8 @@ public class RatSoldier {
             attackTarget = closestEnemy;
         }
     }
+    
+    // state machine mode change
 
     private static void checkExploreCardinal() throws Exception {
         if (G.roundSpawned > 11) {
@@ -238,6 +238,7 @@ public class RatSoldier {
                     G.rc.transferCheese(kingLoc, G.rc.getRawCheese());
                     mode = Mode.GATHER;
                 } else {
+                    // spin if we're at the king but can't see it
                     if (G.rc.canTurn(G.me.directionTo(kingLoc))) {
                         G.rc.turn(G.me.directionTo(kingLoc));
                     } else {
@@ -394,7 +395,7 @@ public class RatSoldier {
             exploreDir = G.CARDINAL_DIRECTIONS[ZRandom.rand() % 4]; // Start with random cardinal
         }
 
-        if (Motion.isMovingOutOfMap(exploreDir)) {
+        if (!isExploreOnMap(exploreDir)) {
             // New direction finding logic
             switch (exploreDir) {
                 case NORTH:
@@ -414,12 +415,12 @@ public class RatSoldier {
                     }
 
                     // If the new diagonal is also blocked, then just rotate.
-                    if (Motion.isMovingOutOfMap(exploreDir)) {
+                    if (!isExploreOnMap(exploreDir)) {
                         // Fallback to simple rotation
                         Direction currentDir = exploreDir;
                         for (int i = 0; i < 8; i++) {
                             currentDir = currentDir.rotateRight();
-                            if (!Motion.isMovingOutOfMap(currentDir)) {
+                            if (isExploreOnMap(exploreDir)) {
                                 exploreDir = currentDir;
                                 break;
                             }
@@ -433,7 +434,7 @@ public class RatSoldier {
                     if (ZRandom.rand() % 2 == 0) {
                         for (int i = 0; i < 8; i++) {
                             currentDir = currentDir.rotateRight();
-                            if (!Motion.isMovingOutOfMap(currentDir)) {
+                            if (isExploreOnMap(currentDir)) {
                                 exploreDir = currentDir;
                                 break;
                             }
@@ -441,7 +442,7 @@ public class RatSoldier {
                     } else {
                         for (int i = 0; i < 8; i++) {
                             currentDir = currentDir.rotateLeft();
-                            if (!Motion.isMovingOutOfMap(currentDir)) {
+                            if (isExploreOnMap(currentDir)) {
                                 exploreDir = currentDir;
                                 break;
                             }
@@ -568,6 +569,10 @@ public class RatSoldier {
 
     private static int northCloser() {
         return (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1;
+    }
+
+    private static boolean isExploreOnMap(Direction d) {
+        return G.rc.onTheMap(Motion.translateByStepsCount(G.me, exploreDir, 4));
     }
 
     // gather/collect/econ
