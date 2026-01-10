@@ -77,7 +77,7 @@ public class RatSoldier {
     private static int scoutingStartedTurn = -1;
 
     // attack condition thing
-    // private static int previousHealth = 20;
+    private static int previousHealth = 20;
     private static RobotInfo attackTarget = null;
 
     // gather/collect/econ stuff
@@ -554,7 +554,7 @@ public class RatSoldier {
 
     private static void runPost() throws Exception {
         tryPickupCheese();
-        // previousHealth = G.rc.getHealth();
+        previousHealth = G.rc.getHealth();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
