@@ -1,0 +1,136 @@
+package BravoWithABandage;
+
+import java.util.Iterator;
+
+/**
+ * Cheap-ish array list implementation. You can mess directly with its array or use its extra stuff
+ */
+public class ZArrayList<T> implements Iterable<T> {
+    public T[] arr;
+    public int length = 0;
+
+    public ZArrayList() {
+        this(16);
+    }
+
+    @SuppressWarnings("unchecked")
+    public ZArrayList(int initialCapacity) {
+        this.arr = (T[]) new Object[initialCapacity];
+    }
+
+    public boolean isEmpty() {
+        return length == 0;
+    }
+
+    public T get(int index) {
+        return arr[index];
+    }
+
+    public void set(int index, T el) {
+        arr[index] = el;
+    }
+
+    public void add(T el) {
+        if (length == arr.length) {
+            @SuppressWarnings("unchecked")
+            T[] newArr = (T[]) new Object[arr.length * 2];
+            for (int i = length; --i >= 0;) {
+                newArr[i] = arr[i];
+            }
+            arr = newArr;
+        }
+        arr[length++] = el;
+    }
+
+    public void add(int index, T el) {
+        if (length == arr.length) {
+            @SuppressWarnings("unchecked")
+            T[] newArr = (T[]) new Object[arr.length * 2];
+            for (int i = length; --i >= index;) {
+                newArr[i + 1] = arr[i];
+            }
+            arr[index] = el;
+            arr = newArr;
+            length++;
+            return;
+        }
+        for (int i = length; --i >= index;) {
+            arr[i + 1] = arr[i];
+        }
+        arr[index] = el;
+        length++;
+    }
+
+    public boolean remove(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (arr[i] == o) {
+                for (int j = i; ++j < length;) {
+                    arr[j - 1] = arr[j];
+                }
+                length--;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public T remove(int index) {
+        T ret = arr[index];
+        length--;
+        for (int i = index; ++i < length;) {
+            arr[i - 1] = arr[i];
+        }
+        return ret;
+    }
+
+    public int lastIndexOf(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (arr[i] == o)
+                return i;
+        }
+        return -1;
+    }
+
+    public boolean contains(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (arr[i] == o)
+                return true;
+        }
+        return false;
+    }
+
+    public void clear() {
+        length = 0;
+    }
+
+    public int size() {
+        return length;
+    }
+
+    public int capacity() {
+        return arr.length;
+    }
+
+    public Iterator<T> iterator() {
+        return new ZArrayListIterator(this);
+    }
+
+    public class ZArrayListIterator implements Iterator<T> {
+        public T[] arr;
+        public int index = 0;
+
+        public ZArrayListIterator(ZArrayList<T> list) {
+            arr = list.arr;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return index < arr.length;
+        }
+
+        @Override
+        public T next() {
+            return arr[index++];
+        }
+    }
+}
