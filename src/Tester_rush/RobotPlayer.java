@@ -59,11 +59,13 @@ public class RobotPlayer extends $Global {
                 }
 
             } catch (GameActionException e) {
-                System.out.println("GameActionException");
-                e.printStackTrace();
+                // System.out.println("GameActionException");
+                // e.printStackTrace();
+                rc.setIndicatorString(e.getMessage());
             } catch (Exception e) {
-                System.out.println("Exception");
-                e.printStackTrace();
+                // System.out.println("Exception");
+                // e.printStackTrace();
+                rc.setIndicatorString(e.getMessage());
             } finally {
                 Clock.yield();
             }

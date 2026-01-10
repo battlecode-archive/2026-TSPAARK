@@ -2,15 +2,12 @@ package Tester_rush;
 
 import battlecode.common.*;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class RatKing extends $Motion {
 
     private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;
     private static Direction lastCatDirection = null;
-    private static int lastCatSightingTurn = 0;
+    // private static int lastCatSightingTurn = 0;
     private static int nextMineToWriteIndex = 0;
 
     public static void run(RobotController rc) throws Exception {
@@ -28,7 +25,7 @@ public class RatKing extends $Motion {
             // A cat is visible, enter or continue fleeing state.
             isFleeing = true;
             turnsWithoutCat = 0;
-            lastCatSightingTurn = rc.getRoundNum();
+            // lastCatSightingTurn = rc.getRoundNum();
             MapLocation catLocation = cats[0].getLocation();
             lastCatDirection = me.directionTo(catLocation);
             if (rc.canPlaceDirt(me.add(lastCatDirection).add(lastCatDirection))) {

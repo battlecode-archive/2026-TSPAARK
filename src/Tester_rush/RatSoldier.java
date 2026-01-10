@@ -214,7 +214,8 @@ public class RatSoldier extends $Motion {
     private static void runAttacker() throws Exception {
         // --- Communications and State Updates ---
         Message[] squeaks = rc.readSqueaks(-1);
-        boolean symmetriesJustChanged = handleComms(squeaks);
+        // boolean symmetriesJustChanged = handleComms(squeaks);
+        handleComms(squeaks);
 
         // --- Combat Actions ---
         if (!tryThrowing()) {
@@ -406,7 +407,7 @@ public class RatSoldier extends $Motion {
             currentTargetLocation = null;
             return;
         }
-                Direction dirToMe = kingLocation.directionTo(me);
+                // Direction dirToMe = kingLocation.directionTo(me);
         float angleToMe = getAngleBetween(kingLocation, me);
         ArrayList<Integer> bestSymmetryIds = new ArrayList<>();
         float minAngleDiff = Float.MAX_VALUE; // Use float for angular diff

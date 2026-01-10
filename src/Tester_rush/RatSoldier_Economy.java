@@ -18,7 +18,7 @@ public class RatSoldier_Economy extends $Motion {
     private static State currentState = State.EXPLORE;
     private static java.util.ArrayList<MapLocation> newlyFoundMines = new java.util.ArrayList<>();
     private static int bugnavAroundCount = 0;
-    private static int gatherTurnCounter = 0;
+    // private static int gatherTurnCounter = 0;
     private static int exploreTurnsLeft = 0;
     private static MapLocation delayedGatherLocation = null;
     private static int lastCatSightingTurn = -100;
@@ -171,7 +171,7 @@ public class RatSoldier_Economy extends $Motion {
                 preCombatState = null;
             }
             
-            MapLocation closestTrap = findClosestTrap();
+            // MapLocation closestTrap = findClosestTrap();
 //            if (closestTrap != null) {
 //                targetTrapLocation = closestTrap;
 //                currentState = State.DECONSTRUCT;
@@ -454,6 +454,8 @@ public class RatSoldier_Economy extends $Motion {
         return closestCheese;
     }
 
+    // unused code moemtn SFDASFSAFDFDSAFDSAFDSAF
+    @SuppressWarnings("unused")
     private static MapLocation findClosestTrap() {
         MapLocation closestTrap = null;
         int closestDist = Integer.MAX_VALUE;
@@ -504,19 +506,19 @@ public class RatSoldier_Economy extends $Motion {
             }
         }
         
-        MapLocation kingLocation = getKingLocation();
+        // MapLocation kingLocation = getKingLocation();
 
         // Check if we are between king and enemy
-        Direction dirToKing = me.directionTo(kingLocation);
-        Direction dirToEnemy = me.directionTo(enemyRatLocation);
+        // Direction dirToKing = me.directionTo(kingLocation);
+        // Direction dirToEnemy = me.directionTo(enemyRatLocation);
 
-        boolean amBetween = true;
-        if (dirToKing != Direction.CENTER && dirToEnemy != Direction.CENTER) {
-            Direction opposite = dirToKing.opposite();
-            if (dirToEnemy == opposite || dirToEnemy == opposite.rotateLeft() || dirToEnemy == opposite.rotateRight()) {
-                amBetween = true;
-            }
-        }
+        // boolean amBetween = true;
+        // if (dirToKing != Direction.CENTER && dirToEnemy != Direction.CENTER) {
+        //     Direction opposite = dirToKing.opposite();
+        //     if (dirToEnemy == opposite || dirToEnemy == opposite.rotateLeft() || dirToEnemy == opposite.rotateRight()) {
+        //         amBetween = true;
+        //     }
+        // }
 
         // Default action: move and attack
         if (rc.getRawCheese() < 30) {
@@ -693,7 +695,7 @@ public class RatSoldier_Economy extends $Motion {
         if (rc.getRawCheese() >= 60) {
             currentState = State.DELIVER;
             bugnavAroundCount = 0;
-            gatherTurnCounter = 0;
+            // gatherTurnCounter = 0;
             doDeliver();
             return;
         }
@@ -708,7 +710,7 @@ public class RatSoldier_Economy extends $Motion {
                 currentState = State.DELIVER;
                 doDeliver();
                 bugnavAroundCount = 0;
-                gatherTurnCounter = 0; // reset counter
+                // gatherTurnCounter = 0; // reset counter
                 return;
             }
         }
