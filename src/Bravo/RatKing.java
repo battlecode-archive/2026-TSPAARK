@@ -247,6 +247,27 @@ public class RatKing {
                 }
             }
         }
+        
+        // Move away from the center of the map
+        if (!isFleeing) {
+            Direction awayFromCenter = G.mapCenter.directionTo(G.me);
+            MapLocation target = G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
+
+            // Check for dirt in the way
+            MapLocation nextLoc = G.me.add(awayFromCenter);
+            if (G.rc.canSenseLocation(nextLoc)) {
+                MapInfo info = G.getMapData(nextLoc);
+                if (info != null && info.isDirt()) {
+                    if (G.rc.isActionReady() && G.rc.canRemoveDirt(nextLoc)) {
+                        G.rc.removeDirt(nextLoc);
+                    }
+                }
+            }
+
+            if (G.rc.isMovementReady()) {
+                Motion.bugnavTowards(target);
+            }
+        }
     }
 
     private static void runDefendCat() throws Exception {
@@ -273,7 +294,7 @@ public class RatKing {
     }
 
     private static void runDefendRat() throws Exception {
-        if (G.opponentRobots.size() > 0) {
+        if (!G.opponentRobots.isEmpty()) {
             // Find the closest opponent robot
             RobotInfo closestOpponent = null;
             int closestDistSq = Integer.MAX_VALUE;
@@ -284,6 +305,10 @@ public class RatKing {
                     closestDistSq = distSq;
                     closestOpponent = robot;
                 }
+            }
+
+            if (G.rc.canAttack(closestOpponent.getLocation())) {
+                G.rc.attack(closestOpponent.getLocation());
             }
 
             if (closestOpponent != null) {
