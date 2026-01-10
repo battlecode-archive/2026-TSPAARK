@@ -1,4 +1,4 @@
-package stresstest_rush;
+package Tester_rush;
 
 import battlecode.common.*;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package stresstest_rush;
+package Tester_rush;
 
 public class Random {
     public static int state;
