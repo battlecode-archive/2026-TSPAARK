@@ -128,9 +128,10 @@ public class RatSoldier {
         // }
 
         // cheese mines get rotated through array each turn
-        int mineData = G.rc.readSharedArray(1);
-        if (mineData > 0) { // King adds 1 to avoid 0
-            MapLocation mineLocation = Comms.unpackLocation8(mineData - 1);
+        int mineX = G.rc.readSharedArray(1);
+        int mineY = G.rc.readSharedArray(2);
+        if (mineX > 0 && mineY > 0) { // King adds 1 to avoid 0
+            MapLocation mineLocation = new MapLocation(mineX - 1, mineY - 1);
             if (G.cheeseMines.add(mineLocation)) {
                 G.newCheeseMineQueue.offer(mineLocation);
             }
@@ -487,7 +488,9 @@ public class RatSoldier {
     private static void runReturnKing() throws Exception {
     }
 
-    private static void runBaitCat() throws Exception {}
+    private static void runBaitCat() throws Exception {
+
+    }
 
     private static void runAttack() throws Exception {
         if (G.rc.getCarrying() != null) {
@@ -568,14 +571,14 @@ public class RatSoldier {
             }
 
             if (strafeLocationFound) {
-                Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
+                Motion.bugnavTowards(targetLoc);
             }
         }
 
         if (G.rc.canAttack(targetLoc)) {
             G.rc.attack(targetLoc);
         } else {
-            Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
+            Motion.bugnavTowards(targetLoc);
             if (G.rc.canAttack(targetLoc)) {
                 G.rc.attack(targetLoc);
             }

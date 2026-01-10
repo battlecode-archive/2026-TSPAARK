@@ -103,23 +103,18 @@ public class RatKing {
             int message = squeak.getBytes();
             int squeakType = message & 0b111;
             if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
-                long locationData = message >>> 3;
-                while (locationData > 0) {
-                    int mineData = (int) (locationData % G.mapArea);
-                    MapLocation mineLocation = Comms.unpackLocation12(mineData);
+                int mineData = message >>> 3;
+                MapLocation mineLocation = Comms.unpackLocation12(mineData);
 
-                    boolean knownMine = false;
-                    for (int i = 0; i < G.cheeseMines.size(); i++) {
-                        if (G.cheeseMines.get(i).equals(mineLocation)) {
-                            knownMine = true;
-                            break;
-                        }
+                boolean knownMine = false;
+                for (int i = 0; i < G.cheeseMines.size(); i++) {
+                    if (G.cheeseMines.get(i).equals(mineLocation)) {
+                        knownMine = true;
+                        break;
                     }
-                    if (!knownMine) {
-                        G.cheeseMines.add(mineLocation);
-                    }
-
-                    locationData /= G.mapArea;
+                }
+                if (!knownMine) {
+                    G.cheeseMines.add(mineLocation);
                 }
             }
         }
@@ -129,8 +124,8 @@ public class RatKing {
                 nextMineToWriteIndex = 0; // Wrap around
             }
             MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            int encodedMineLocation = Comms.packLocation8(mineLocation);
-            G.rc.writeSharedArray(1, encodedMineLocation + 1); // Add 1 to avoid 0
+            G.rc.writeSharedArray(1, mineLocation.x + 1);
+            G.rc.writeSharedArray(2, mineLocation.y + 1);
             nextMineToWriteIndex++;
         }
     }
