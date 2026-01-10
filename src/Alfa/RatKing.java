@@ -193,13 +193,13 @@ public class RatKing extends $Motion {
                 bugnavAway(enemyRatLocation);
 
                 if (rc.isActionReady()) {
-                    boolean actionTaken = false;
+                    // boolean actionTaken = false;
                     if (getNumSoldiers() < enemyRatsList.size() / 2) {
                         for (Direction dir : DIRECTIONS) {
                             MapLocation spawnLoc = me.add(dir).add(dir);
                             if (rc.canBuildRat(spawnLoc)) {
                                 rc.buildRat(spawnLoc);
-                                actionTaken = true;
+                                // actionTaken = true;
                                 break;
                             }
                         }

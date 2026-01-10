@@ -431,8 +431,6 @@ public class $Motion extends $Global {
             right = right.rotateRight();
         }
 
-        // TODO: add paint weightings
-
         MapLocation leftLocation = rc.adjacentLocation(left);
         MapLocation rightLocation = rc.adjacentLocation(right);
 
@@ -823,15 +821,14 @@ public class $Motion extends $Global {
             scores[dirOrd(d.rotateLeft())] += 15;
             scores[dirOrd(d.rotateRight())] += 15;
         }
-        for (Direction dir : DIRECTIONS) {
-            if (canMoveSoft(d)) {
-                scores[dirOrd(d)] += 5;
-            }
-            if (!rc.onTheMap(nxt)) {
-                scores[dirOrd(d)] -= 100;
-            }
-            scores[dirOrd(d)] += 5 * (getChebyshevDistance(me, dest) - getChebyshevDistance(me.add(d), dest));
+        // there used to be a loop here but it just multiplied by 8 lol
+        if (canMoveSoft(d)) {
+            scores[dirOrd(d)] += 40;
         }
+        if (!rc.onTheMap(nxt)) {
+            scores[dirOrd(d)] -= 800;
+        }
+        scores[dirOrd(d)] += 40 * (getChebyshevDistance(me, dest) - getChebyshevDistance(me.add(d), dest));
         return scores;
     };
 
