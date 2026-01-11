@@ -81,6 +81,7 @@ public class RatKing {
     // pre
 
     private static void runPre() throws Exception {
+        tryPickupCheese();
         int encodedLocation = Comms.packLocation8(G.me);
         G.rc.writeSharedArray(0, encodedLocation);
         if (!G.cats.isEmpty()) {
@@ -223,6 +224,58 @@ public class RatKing {
                             mineCenterMovementStartRound = G.round;
                         }
                         Motion.bugnavTowards(targetCenter);
+
+                        // Normal operation: spawn rats
+                        int targetSoldierCount;
+                        if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
+                            targetSoldierCount = 16;
+                        } else if (G.rc.getRawCheese() > 2000) {
+                            targetSoldierCount = 20;
+                        } else {
+                            targetSoldierCount = 16;
+                        }
+
+                        if (G.getNumSoldiers() < targetSoldierCount) {
+                            if (G.rc.isActionReady()) {
+                                if (G.rc.getRoundNum() <= 20) {
+                                    // Early game spawning: use rotating spawnDirection
+                                    if (canSpawn(spawnDirection)) {
+                                        spawn(spawnDirection);
+                                        spawnDirection = spawnDirection.rotateRight().rotateRight().rotateRight();
+                                    }
+                                } else {
+                                    // Late game spawning: use 16-tile search logic
+                                    java.util.ArrayList<MapLocation> spawnRing = new java.util.ArrayList<>();
+                                    for (int x = -2; x <= 2; x++) {
+                                        for (int y = -2; y <= 2; y++) {
+                                            if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
+                                                spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
+                                            }
+                                        }
+                                    }
+
+                                    MapLocation bestLoc = null;
+                                    int bestDist = 9999;
+                                    Direction dirToCenter = G.me.directionTo(G.mapCenter);
+
+                                    for (MapLocation loc : spawnRing) {
+                                        if (G.rc.canBuildRat(loc)) {
+                                            Direction dirToLoc = G.me.directionTo(loc);
+                                            int dist = Math.abs(dirToLoc.ordinal() - dirToCenter.ordinal());
+                                            dist = Math.min(dist, 8 - dist); // angular distance
+                                            if (dist < bestDist) {
+                                                bestDist = dist;
+                                                bestLoc = loc;
+                                            }
+                                        }
+                                    }
+
+                                    if (bestLoc != null) {
+                                        G.rc.buildRat(bestLoc);
+                                    }
+                                }
+                            }
+                        }
                         return; // Don't do other explore logic
                     }
                 }
@@ -257,6 +310,8 @@ public class RatKing {
         int targetSoldierCount;
         if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
             targetSoldierCount = 16;
+        } else if (G.rc.getRawCheese() > 2000) {
+            targetSoldierCount = 20;
         } else {
             targetSoldierCount = 16;
         }
@@ -414,7 +469,7 @@ public class RatKing {
                 }
             }
 
-            if (G.rc.canAttack(closestOpponent.getLocation())) {
+            if (closestOpponent != null && G.rc.canAttack(closestOpponent.getLocation()) && G.allyRobots.size() >= G.opponentRobots.size() - 2) {
                 G.rc.attack(closestOpponent.getLocation());
             }
 
@@ -464,7 +519,18 @@ public class RatKing {
 
     // post
 
+    private static void tryPickupCheese() throws Exception {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+    }
+
     private static void runPost() throws Exception {
+
         // Set mode indicators AFTER moving
         runExplore();
         if (G.ENABLE_INDICATORS)
@@ -481,6 +547,8 @@ public class RatKing {
             //     G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
             // }
         }
+
+        tryPickupCheese();
     }
 
     // spawning explore rats
