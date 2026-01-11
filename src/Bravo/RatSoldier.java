@@ -1174,6 +1174,7 @@ public class RatSoldier {
         }
 
         // if no king is nearby, get the location from the shared array
+        G.indicatorString.append("THING=" + G.rc.readSharedArray(Comms.ArrayLocation.KING_LOCATION_START) + " ");
         return Comms.unpackLocation8(G.rc.readSharedArray(Comms.ArrayLocation.KING_LOCATION_START));
     }
 

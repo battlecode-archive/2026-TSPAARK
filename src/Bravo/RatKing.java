@@ -83,7 +83,7 @@ public class RatKing {
         tryPickupCheese();
         // will fix this later to actually fit all kings
         // TODO: see Comms.java
-        if (G.roundSpawned == 0) {
+        if (G.roundSpawned == 1) {
             int encodedLocation = Comms.packLocation8(G.me);
             G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
         }

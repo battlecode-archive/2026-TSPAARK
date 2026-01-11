@@ -181,11 +181,7 @@ public class Motion {
     public static boolean treatDirtAsPassable = false;
 
     public static void bugnavTowards(MapLocation dest) throws GameActionException {
-        // int a = Clock.getBytecodeNum();
         bugnavTowards(dest, defaultMicro);
-        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
-        // bugExecutionsTotal++;
-        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
     }
 
     public static void bugnavTowards(MapLocation dest, Micro m) throws GameActionException {
@@ -301,16 +297,12 @@ public class Motion {
 
         // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
-        G.indicatorString.append("BUG_TGT_DIR=" + targetDirection + " ");
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
-                G.indicatorString.append("BUG_CAN_MOVE_TGT ");
                 return targetDirection;
             }
-            G.indicatorString.append("BUG_SET_WALL_FOLLOW ");
             bug2SetInitialWallFollow(targetDirection);
         }
-        G.indicatorString.append("BUG_FOLLOW_WALL ");
         return bug2FollowWall(true);
     }
 
