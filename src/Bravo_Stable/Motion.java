@@ -1,9 +1,6 @@
 package Bravo_Stable;
 
-import battlecode.common.Direction;
-import battlecode.common.MapInfo;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotInfo;
+import battlecode.common.*;
 
 public class Motion {
     public static final boolean ENABLE_MICRO_INDICATORS = false;
@@ -686,7 +683,7 @@ public class Motion {
         }
         // micro indicators before moving for accurate locations
         if (ENABLE_MICRO_INDICATORS) {
-            G.setIndicatorDot(G.me, 50, 50, 50);
+            G.rc.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
             if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);
