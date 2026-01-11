@@ -48,7 +48,7 @@ public class G {
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
     /** Run at start of game */
-    public static void init(RobotController rc) throws Exception {
+    public static void init(RobotController rc) throws GameActionException {
         G.rc = rc;
         ZRandom.state = rc.getID() * 0x2bda6bc + 0x9734e9;
         mapWidth = rc.getMapWidth();
@@ -65,7 +65,7 @@ public class G {
     }
 
     /** Resets globals for the start of a new turn */
-    public static void updateTurn() throws Exception {
+    public static void updateTurn() throws GameActionException {
         me = rc.getLocation();
         facing = rc.getDirection();
         round = rc.getRoundNum();
@@ -94,7 +94,7 @@ public class G {
     }
 
     /** Updates globals during a turn */
-    public static void updateInfos() throws Exception {
+    public static void updateInfos() throws GameActionException {
         me = rc.getLocation();
         facing = rc.getDirection();
         // merging new information with old stuff to combat vision cone
@@ -247,7 +247,7 @@ public class G {
     }
 
     // thing
-    public static int getNumSoldiers() throws Exception {
+    public static int getNumSoldiers() throws GameActionException {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats
@@ -262,7 +262,7 @@ public class G {
         return numSoldiers;
     }
 
-    public static int getNumSoldiers(boolean modify) throws Exception {
+    public static int getNumSoldiers(boolean modify) throws GameActionException {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats

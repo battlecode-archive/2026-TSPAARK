@@ -1,7 +1,6 @@
 package Bravo;
 
-import battlecode.common.Direction;
-import battlecode.common.MapLocation;
+import battlecode.common.*;
 
 /**
  * Interface to define movement behavior for the Motion class.
@@ -30,7 +29,7 @@ public interface Micro {
      * @param d Pathfinding direction
      * @param dest Destination location
      * @return Array of weights and turn instructions.
-     * @throws Exception
+     * @throws GameActionException
      */
-    public int[] micro(Direction d, MapLocation dest) throws Exception;
+    public int[] micro(Direction d, MapLocation dest) throws GameActionException;
 }
