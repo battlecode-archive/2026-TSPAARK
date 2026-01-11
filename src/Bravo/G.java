@@ -162,12 +162,6 @@ public class G {
         return mapData[(me.y + dir.dy) * mapWidth + (me.x + dir.dx)];
     }
 
-    public static void setIndicatorDot(MapLocation loc, int r, int b, int g) throws GameActionException {
-        if (rc.onTheMap(loc)) {
-            rc.setIndicatorDot(loc, r, b, g);
-        }
-    }
-
     /**
      * Get map data within a rectangular area. This uses a lot of bytecode and accessing specific
      * MapInfo should be done manually using G.mapData!
@@ -235,6 +229,24 @@ public class G {
         return n + loc.y * G.mapWidth + loc.x;
     }
 
+    // safe indicators
+    public static void setIndicatorDotSafe(MapLocation loc, int r, int b, int g) throws GameActionException {
+        if (rc.onTheMap(loc)) {
+            rc.setIndicatorDot(loc, r, b, g);
+        }
+    }
+
+    public static void setIndicatorLineSafe(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
+        if (rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
+            rc.setIndicatorLine(loc1, loc2, r, g, b);
+        }
+    }
+    
+    public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
+        rc.setIndicatorLine(new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y))), new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y))), r, g, b);
+    }
+
+    // thing
     public static int getNumSoldiers() throws Exception {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
