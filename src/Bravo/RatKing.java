@@ -468,18 +468,18 @@ public class RatKing {
         // Set mode indicators AFTER moving
         runExplore();
         if (G.ENABLE_INDICATORS)
-            G.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
 
         // Mine Indicators from Alfa
         for (int i = 0; i < G.cheeseMines.size(); i++) {
             MapLocation mine = G.cheeseMines.get(i);
             // Center dot (greenest)
-            G.setIndicatorDot(mine, 0, 255, 0);
+            G.setIndicatorDotSafe(mine, 0, 255, 0);
 
-            // Surrounding dots (paler green)
-            for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-                G.setIndicatorDot(mine.add(dir), 152, 251, 152);
-            }
+            // // Surrounding dots (paler green)
+            // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
+            //     G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
+            // }
         }
     }
 
