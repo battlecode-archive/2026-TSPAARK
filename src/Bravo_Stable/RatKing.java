@@ -181,7 +181,7 @@ public class RatKing {
                 return; // Don't do other explore logic
             } else if (G.cheeseMines.size() > 1) {
                 java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
-                for (int i = 0; i< G.cheeseMines.size(); i++) {
+                for (int i=0; i<G.cheeseMines.size(); i++) {
                     mines.add(G.cheeseMines.get(i));
                 }
 
@@ -468,92 +468,22 @@ public class RatKing {
         // Set mode indicators AFTER moving
         runExplore();
         if (G.ENABLE_INDICATORS)
-            G.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
 
         // Mine Indicators from Alfa
         for (int i = 0; i < G.cheeseMines.size(); i++) {
             MapLocation mine = G.cheeseMines.get(i);
             // Center dot (greenest)
-            G.setIndicatorDot(mine, 0, 255, 0);
+            G.setIndicatorDotSafe(mine, 0, 255, 0);
 
-            // Surrounding dots (paler green)
-            for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-                G.setIndicatorDot(mine.add(dir), 152, 251, 152);
-            }
+            // // Surrounding dots (paler green)
+            // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
+            //     G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
+            // }
         }
     }
 
     // spawning explore rats
-
-    private static int initialRatsSpawned = 0;
-    private static boolean[] hasExploredDirection = new boolean[G.DIRECTIONS.length];
-    private static boolean[] isDirectionSafe = new boolean[G.DIRECTIONS.length];
-
-    private static void tryInitialExplore() throws Exception {
-        if (initialRatsSpawned < 4) {
-            Direction dir = G.CARDINAL_DIRECTIONS[initialRatsSpawned];
-            if (canSpawn(dir)) {
-                if (!isDirectionBlocked(dir, 5)) {
-                    spawn(dir);
-                    hasExploredDirection[dir.ordinal()] = true;
-                } else {
-                    Direction longestDiagonal = findLongestUnexploredDiagonal();
-                    if (longestDiagonal != null && canSpawn(longestDiagonal)) {
-                        spawn(longestDiagonal);
-                        hasExploredDirection[longestDiagonal.ordinal()] = true;
-                    }
-                }
-            }
-            initialRatsSpawned++;
-
-            G.indicatorString.append("DirExp=[");
-            for (int i = 0; i < G.DIRECTIONS.length; i++) {
-                G.indicatorString.append(hasExploredDirection[i] ? "1" : "0");
-            }
-            G.indicatorString.append("] DirSafe=[");
-            for (int i = 0; i < G.DIRECTIONS.length; i++) {
-                G.indicatorString.append(isDirectionSafe[i] ? "1" : "0");
-            }
-            G.indicatorString.append("] ");
-        }
-    }
-
-    private static boolean isDirectionBlocked(Direction dir, int distance) throws Exception {
-        for (int i = 1; i <= distance; i++) {
-            MapLocation targetLocation = new MapLocation(G.me.x + dir.dx * i, G.me.y + dir.dy * i);
-            if (!G.rc.canSenseLocation(targetLocation) || G.rc.senseMapInfo(targetLocation).isWall()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static Direction findLongestUnexploredDiagonal() throws Exception {
-        Direction bestDir = Direction.CENTER;
-        int maxDist = -1;
-
-        int mapWidth = G.rc.getMapWidth();
-        int mapHeight = G.rc.getMapHeight();
-
-        for (Direction dir : G.DIAGONAL_DIRECTIONS) {
-            // Ensure the direction is one that can be ordered and is not CENTER
-            if (dir.ordinal() < G.DIRECTIONS.length && !hasExploredDirection[dir.ordinal()]) {
-                int dist = switch (dir) {
-                    case NORTHEAST -> Math.min(mapWidth - 1 - G.me.x, mapHeight - 1 - G.me.y);
-                    case SOUTHEAST -> Math.min(mapWidth - 1 - G.me.x, G.me.y);
-                    case SOUTHWEST -> Math.min(G.me.x, G.me.y);
-                    case NORTHWEST -> Math.min(G.me.x, mapHeight - 1 - G.me.y);
-                    default -> 0;
-                };
-
-                if (dist > maxDist) {
-                    maxDist = dist;
-                    bestDir = dir;
-                }
-            }
-        }
-        return bestDir;
-    }
 
     private static boolean canSpawn(Direction dir) {
         return G.rc.canBuildRat(G.me.add(dir).add(dir));
