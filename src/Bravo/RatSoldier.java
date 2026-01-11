@@ -884,7 +884,7 @@ public class RatSoldier {
 
             // Disqualify if the tile in that direction next to our unit is blocked
             boolean isBlocked = false;
-            if (!G.rc.onTheMap(oneStep)) {
+            if (!G.rc.onTheMap(oneStep) || G.getMapData(oneStep) != null && !G.getMapData(oneStep).isPassable()) {
                 continue;
             }
             MapInfo mi = G.getMapData(oneStep);
