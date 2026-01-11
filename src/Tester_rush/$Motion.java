@@ -433,8 +433,6 @@ public class $Motion extends $Global {
             right = right.rotateRight();
         }
 
-        // TODO: add paint weightings
-
         MapLocation leftLocation = rc.adjacentLocation(left);
         MapLocation rightLocation = rc.adjacentLocation(right);
 

@@ -349,8 +349,6 @@ public class Motion {
             right = right.rotateRight();
         }
 
-        // TODO: add paint weightings
-
         MapLocation leftLocation = G.rc.adjacentLocation(left);
         MapLocation rightLocation = G.rc.adjacentLocation(right);
 
