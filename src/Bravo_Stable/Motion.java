@@ -1,6 +1,9 @@
-package BravoWithABandage;
+package Bravo_Stable;
 
-import battlecode.common.*;
+import battlecode.common.Direction;
+import battlecode.common.MapInfo;
+import battlecode.common.MapLocation;
+import battlecode.common.RobotInfo;
 
 public class Motion {
     public static final boolean ENABLE_MICRO_INDICATORS = false;
@@ -21,17 +24,6 @@ public class Motion {
 
     public static int getChebyshevDistance(MapLocation a, MapLocation b) {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-    }
-
-    public static boolean isMovingOutOfMap(Direction dir) {
-        MapLocation loc = G.me;
-        for (int i = 4; --i >= 0;) {
-            loc = loc.add(dir);
-            if (!G.rc.onTheMap(loc)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static MapLocation getClosest(MapLocation[] a) throws Exception {
@@ -185,27 +177,7 @@ public class Motion {
         }
     }
 
-    // scuffed exploring
-
-    public static MapLocation exploreLoc;
-
-    public static void exploreRandomly() throws Exception {
-        exploreRandomly(defaultMicro);
-    }
-
-    public static void exploreRandomly(Micro m) throws Exception {
-        // exploreLoc = exploreRandomlyLoc();
-        throw new Exception("bnuh not implemented dont use");
-        // if (G.rc.isMovementReady()) {
-        // bugnavTowards(exploreLoc, m);
-        // if (ENABLE_EXPLORE_INDICATORS) {
-        // G.rc.setIndicatorLine(G.me, exploreLoc, 0, 255, 0);
-        // }
-    }
-
     // IMPORTANT: bugnav takes around 1100 bytecode
-    // public static int bugBytecodeTotal = 0;
-    // public static int bugExecutionsTotal = 0;
 
     private static int circleDirection = 1; // positive adds positive angle or something
 
@@ -252,6 +224,41 @@ public class Motion {
         }
     }
 
+    public static Micro getPrioMicro(MapLocation prioTarget) {
+        return (Direction d, MapLocation dest) -> {
+            int[] scores = lookbackMicro.micro(d, dest);
+            if (prioTarget != null) {
+                for (int i = 0; i < 8; i++) {
+                    Direction dir = G.DIRECTIONS[i];
+                    scores[i] -= getChebyshevDistance(G.me.add(dir), prioTarget) / 2;
+                }
+            }
+            return scores;
+        };
+    }
+
+    public static Micro avoidanceMicro(MapLocation avoidTarget, MapLocation prioTarget) {
+        return (Direction d, MapLocation dest) -> {
+            int[] scores = getPrioMicro(prioTarget).micro(d, dest);
+            if (avoidTarget != null) {
+                for (int i = 0; i < 8; i++) {
+                    Direction dir = G.DIRECTIONS[i];
+                    scores[i] += Math.max(getChebyshevDistance(G.me.add(dir), avoidTarget), 4);
+                }
+            }
+            return scores;
+        };
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, MapLocation prioTarget) throws Exception {
+        if (G.rc.isMovementReady()) {
+            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
+            microMove(getPrioMicro(prioTarget), d, dest);
+        }
+    }
+
+
+
     // the actual bugnav itself
     private static MapLocation bugnavTarget;
     private static BugMode bugnavMode = BugMode.TOWARDS;
@@ -273,6 +280,7 @@ public class Motion {
             }
         }
         if (stuck) {
+            G.indicatorString.append("BUG_STUCK ");
             return Direction.CENTER;
         }
 
@@ -331,12 +339,16 @@ public class Motion {
 
         // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
+        G.indicatorString.append("BUG_TGT_DIR=" + targetDirection + " ");
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
+                G.indicatorString.append("BUG_CAN_MOVE_TGT ");
                 return targetDirection;
             }
+            G.indicatorString.append("BUG_SET_WALL_FOLLOW ");
             bug2SetInitialWallFollow(targetDirection);
         }
+        G.indicatorString.append("BUG_FOLLOW_WALL ");
         return bug2FollowWall(true);
     }
 
@@ -442,19 +454,19 @@ public class Motion {
 
     // default micro, literally just move towards bugnav and target
 
-    public static final int MICRO_BUG_DIR_WEIGHT = 25; // OPTNET_PARAM
-    public static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
-    public static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
-    public static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
-    public static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
+    private static final int MICRO_BUG_DIR_WEIGHT = 25; // OPTNET_PARAM
+    private static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
+    private static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
+    private static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
+    private static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
+    private static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
      * direction to bugnav and moving towards the destination higher. Also will spin if the bot is not
      * moving for better vision.
      */
-    public static Micro defaultMicro = (Direction d, MapLocation dest) -> {
+    public static final Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[19];
         // favor bugnav (with spread since bugnav can treat impassable as passable)
         scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
@@ -503,18 +515,18 @@ public class Motion {
     // lookback (zigzag) micro
 
     // move
-    public static final int MICRO_LB_M_FACING_WEIGHT = 12; // OPTNET_PARAM
-    public static final int MICRO_LB_M_FACING_DEST_DIR_BONUS = 5; // OPTNET_PARAM
+    private static final int MICRO_LB_M_FACING_WEIGHT = 12; // OPTNET_PARAM
+    private static final int MICRO_LB_M_FACING_DEST_DIR_BONUS = 5; // OPTNET_PARAM
     // turn
-    public static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 6; // OPTNET_PARAM
-    public static final int MICRO_LB_T_ORTHOGANAL_WEIGHT = 10; // OPTNET_PARAM
-    public static final int MICRO_LB_T_BACKWARD_WEIGHT = 2; // OPTNET_PARAM
-    public static final int MICRO_LB_T_PRIORITY_DIR_WEIGHT = 4; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
-    public static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
-    public static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
-    public static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BUG_DIR_WEIGHT = 2; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BUG_AWAY_DIR_WEIGHT = 6; // OPTNET_PARAM
+    private static final int MICRO_LB_T_ORTHOGANAL_WEIGHT = 10; // OPTNET_PARAM
+    private static final int MICRO_LB_T_BACKWARD_WEIGHT = 2; // OPTNET_PARAM
+    private static final int MICRO_LB_T_PRIORITY_DIR_WEIGHT = 4; // OPTNET_PARAM
+    private static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
+    private static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
+    private static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
+    private static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
 
     /** Alternates move-turn and turn-move - when true, do not modify micro weights or directions */
     public static boolean lookbackStep = false;
@@ -526,7 +538,7 @@ public class Motion {
      * <b>To chain: Ensure </b><code>Motion.lookbackStep</code><b> is false - it's OK to edit turning
      * directions and movement weights on a non-lookback step.</b>
      */
-    public static Micro lookbackMicro = (Direction d, MapLocation dest) -> {
+    public static final Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
         lookbackStep = !lookbackStep; // set current
         if (lookbackStep) {
@@ -638,7 +650,7 @@ public class Motion {
             return true;
         }
         if (treatDirtAsPassable && G.rc.onTheMap(loc)) {
-            MapInfo info = G.getMapDataRelative(dir);
+            MapInfo info = G.getMapData(loc);
             if (info != null && info.isDirt()) {
                 return true;
             }
@@ -674,7 +686,7 @@ public class Motion {
         }
         // micro indicators before moving for accurate locations
         if (ENABLE_MICRO_INDICATORS) {
-            G.rc.setIndicatorDot(G.me, 50, 50, 50);
+            G.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
             if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);

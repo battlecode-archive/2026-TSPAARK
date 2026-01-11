@@ -1,10 +1,10 @@
-package BravoWithABandage;
+package Bravo_Stable;
 
 import java.util.Iterator;
 
 /**
- * Cheap-ish linked list implementation. You can mess directly with its nodes or use the extra stuff
- * (which uses more bytecode).
+ * Cheap-ish singly linked list implementation. You can mess directly with its nodes or use the
+ * extra stuff (which uses more bytecode).
  */
 public class ZLinkedList<T> implements Iterable<T> {
     /** Internal node (just use these if you need to optimize bytecode) */
@@ -19,9 +19,12 @@ public class ZLinkedList<T> implements Iterable<T> {
 
     public Node first;
     public Node last;
-    public int length;
+    public int length = 0;
 
-    /** Empty? */
+    /** New empty linked list */
+    public ZLinkedList() {}
+
+    /** If the list is empty */
     public boolean isEmpty() {
         return first == null;
     }
@@ -112,7 +115,7 @@ public class ZLinkedList<T> implements Iterable<T> {
         length = 0;
     }
 
-    /** Its the length */
+    /** The current length of the list */
     public int size() {
         return length;
     }

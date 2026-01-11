@@ -1,4 +1,4 @@
-package BravoWithABandage;
+package Bravo_Stable;
 
 import battlecode.common.*;
 
@@ -25,7 +25,7 @@ public class G {
      * using serialized ints from G.serializeLocation12, and moving through the array can be done by
      * adding dx + dy * mapWidth.
      */
-    public static MapInfo[] mapData;
+    public static final MapInfo[] mapData = new MapInfo[3600]; // o god the expensive
 
     // should be the same as ordered in the API (if its not we die)
     public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST};
@@ -40,13 +40,12 @@ public class G {
     public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
     public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
-    public static StringBuilder allyRobotLocationString;
-    public static StringBuilder opponentRobotLocationString;
-    public static StringBuilder catLocationString;
+    private static StringBuilder allyRobotLocationString;
+    private static StringBuilder opponentRobotLocationString;
+    private static StringBuilder catLocationString;
 
-    public static ZArrayList<MapLocation> cheeseMines = new ZArrayList<>(32);
-    public static ZArrayList<MapLocation> newCheeseMines = new ZArrayList<>(6);
-    public static ZLocationSet visitedMines = new ZLocationSet();
+    public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
+    public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
     /** Run at start of game */
     public static void init(RobotController rc) throws Exception {
@@ -59,7 +58,6 @@ public class G {
         team = rc.getTeam();
         opponentTeam = team.opponent();
         roundSpawned = rc.getRoundNum();
-        mapData = new MapInfo[mapHeight * mapWidth];
         me = rc.getLocation();
         facing = rc.getDirection();
         spawn = me;
@@ -130,14 +128,11 @@ public class G {
         MapLocation loc;
         for (int i = visibleMapInfos.length; --i >= 0;) {
             loc = visibleMapInfos[i].getMapLocation();
-            if (visibleMapInfos[i].hasCheeseMine()) {
-                if (!visitedMines.contains(loc)) {
-                    visitedMines.add(loc);
-                    cheeseMines.add(loc);
-                    newCheeseMines.add(loc);
-                }
-            }
             mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
+            // also be updating cheese mines
+            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
+                newCheeseMineQueue.offer(loc);
+            }
         }
     }
 
@@ -165,6 +160,12 @@ public class G {
     /** Get MapInfo for a relative location (can be null!!) */
     public static MapInfo getMapDataRelative(Direction dir) {
         return mapData[(me.y + dir.dy) * mapWidth + (me.x + dir.dx)];
+    }
+
+    public static void setIndicatorDot(MapLocation loc, int r, int b, int g) throws GameActionException {
+        if (rc.onTheMap(loc)) {
+            rc.setIndicatorDot(loc, r, b, g);
+        }
     }
 
     /**
