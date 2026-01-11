@@ -1174,8 +1174,7 @@ public class RatSoldier {
         }
 
         // if no king is nearby, get the location from the shared array
-        int kingLocInt = G.rc.readSharedArray(0);
-        return Comms.unpackLocation8(kingLocInt);
+        return Comms.unpackLocation8(G.rc.readSharedArray(Comms.ArrayLocation.KING_LOCATION_START));
     }
 
     private static ZArrayList<MapLocation> getLine(MapLocation start, MapLocation end) throws GameActionException {
