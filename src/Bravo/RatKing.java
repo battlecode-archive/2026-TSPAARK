@@ -469,7 +469,7 @@ public class RatKing {
                 }
             }
 
-            if (G.rc.canAttack(closestOpponent.getLocation())) {
+            if (closestOpponent != null && G.rc.canAttack(closestOpponent.getLocation()) && G.allyRobots.size() >= G.opponentRobots.size() - 2) {
                 G.rc.attack(closestOpponent.getLocation());
             }
 
