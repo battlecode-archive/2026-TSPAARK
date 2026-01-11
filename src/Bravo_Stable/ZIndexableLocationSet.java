@@ -1,7 +1,8 @@
 package Bravo_Stable;
 
-import java.util.Iterator;
 import battlecode.common.MapLocation;
+
+import java.util.Iterator;
 
 public class ZIndexableLocationSet implements Iterable<MapLocation> {
     public StringBuilder keys;

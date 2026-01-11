@@ -287,7 +287,7 @@ public class RatSoldier {
 
             MapLocation kingLocation = getKingLocation();
             java.util.ArrayList<MapLocation> availableMines = new java.util.ArrayList<>();
-            for(int i=0; i<G.cheeseMines.size(); i++){
+            for(int i = 0; i< G.cheeseMines.size(); i++){
                 MapLocation mine = G.cheeseMines.get(i);
                 if(kingLocation == null || Motion.getChebyshevDistance(mine, kingLocation) > 1){
                     availableMines.add(mine);
@@ -820,7 +820,7 @@ public class RatSoldier {
         }
 
         // CASE 1: WE CAN MOVE THIS TURN
-        // boolean turnAvailable = false;
+        boolean turnAvailable = false;
         boolean strafeLocationFound = false;
         if (G.rc.isMovementReady()) {
             if (ENABLE_THROW_MICRO_INDICATORS) {
@@ -830,10 +830,10 @@ public class RatSoldier {
 //                if (G.getMapData(pos))
 //            }
             for (MapLocation pos : positiveTargets) {
-                // Direction strafeDirection = G.me.directionTo(pos);
+                Direction strafeDirection = G.me.directionTo(pos);
                 if (Motion.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
-                    // if (G.rc.getDirection() == strafeDirection) { turnAvailable = true; }
+                    if (G.rc.getDirection() == strafeDirection) { turnAvailable = true; }
                     Motion.move(G.me.directionTo(pos)); // force move, even if it means strafing
                     if (!G.rc.canSenseRobot(attackTarget.getID())) {
                         if (G.rc.canTurn(G.me.directionTo(targetLoc))) {
@@ -876,7 +876,7 @@ public class RatSoldier {
 
         Direction bestDir = null;
         int closestTargetDist = 6; // max search distance + 1
-        // MapLocation throwTarget = null;
+        MapLocation throwTarget = null;
         boolean opponentBonus = false;
 
         for (Direction dir : G.DIRECTIONS) {
@@ -884,7 +884,7 @@ public class RatSoldier {
 
             // Disqualify if the tile in that direction next to our unit is blocked
             boolean isBlocked = false;
-            if (!G.rc.onTheMap(oneStep)) {
+            if (!G.rc.onTheMap(oneStep) || G.getMapData(oneStep) != null && !G.getMapData(oneStep).isPassable()) {
                 continue;
             }
             MapInfo mi = G.getMapData(oneStep);
@@ -956,7 +956,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            // throwTarget = scanLoc;
+                            throwTarget = scanLoc;
                         }
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction
@@ -980,13 +980,13 @@ public class RatSoldier {
                     if (!opponentBonus) {
                         closestTargetDist = i;
                         bestDir = dir;
-                        // throwTarget = scanLoc;
+                        throwTarget = scanLoc;
                         opponentBonus = true;
                     } else {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            // throwTarget = scanLoc;
+                            throwTarget = scanLoc;
                         }
                     }
                     break; // found opponent, so stop scan
@@ -999,7 +999,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            // throwTarget = scanLoc;
+                            throwTarget = scanLoc;
                         }
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction

@@ -1,6 +1,6 @@
 package Bravo_Stable;
 
-import battlecode.common.*;
+import battlecode.common.MapLocation;
 
 public class Comms {
 

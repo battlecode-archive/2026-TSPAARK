@@ -1,6 +1,9 @@
 package Bravo_Stable;
 
-import battlecode.common.*;
+import battlecode.common.Direction;
+import battlecode.common.MapInfo;
+import battlecode.common.MapLocation;
+import battlecode.common.RobotInfo;
 
 public class Motion {
     public static final boolean ENABLE_MICRO_INDICATORS = false;
