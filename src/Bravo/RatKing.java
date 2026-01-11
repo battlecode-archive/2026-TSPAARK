@@ -56,6 +56,8 @@ public class RatKing {
     private static int initialTrapsBuilt = 0;
     private static int nextMineToWriteIndex = 0;
     private static Direction spawnDirection = Direction.NORTH;
+    private static boolean hasSeenCat = false;
+    private static int mineCenterMovementStartRound = 0;
 
     public static void run() throws Exception {
         runPre();
@@ -81,6 +83,9 @@ public class RatKing {
     private static void runPre() throws Exception {
         int encodedLocation = Comms.packLocation8(G.me);
         G.rc.writeSharedArray(0, encodedLocation);
+        if (!G.cats.isEmpty()) {
+            hasSeenCat = true;
+        }
 //        tryInitialExplore();
 
         // Initial Trap Building from Alfa
@@ -152,6 +157,7 @@ public class RatKing {
                 mode = Mode.EXPLORE;
             }
         } else {
+            hasSeenCat = true;
             turnsWithoutCat = 0;
             lastCatSightingTurn = G.rc.getRoundNum();
             lastCatDirection = G.me.directionTo(G.cats.get(0).getLocation());
@@ -169,6 +175,60 @@ public class RatKing {
     // state machine execution
 
     private static void runExplore() throws Exception {
+        if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
+            if (G.cheeseMines.isEmpty()) {
+                Motion.bugnavTowards(G.mapCenter);
+                return; // Don't do other explore logic
+            } else if (G.cheeseMines.size() > 1) {
+                java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
+                for (int i=0; i<G.cheeseMines.size(); i++) {
+                    mines.add(G.cheeseMines.get(i));
+                }
+
+                int avgX = 0;
+                int avgY = 0;
+                for (MapLocation mine : mines) {
+                    avgX += mine.x;
+                    avgY += mine.y;
+                }
+                MapLocation center = new MapLocation(avgX / mines.size(), avgY / mines.size());
+
+                MapLocation farthestMine = null;
+                int maxDist = -1;
+                for (MapLocation mine : mines) {
+                    int dist = mine.distanceSquaredTo(center);
+                    if (dist > maxDist) {
+                        maxDist = dist;
+                        farthestMine = mine;
+                    }
+                }
+                mines.remove(farthestMine);
+
+                if (!mines.isEmpty()) {
+                    avgX = 0;
+                    avgY = 0;
+                    for (MapLocation mine : mines) {
+                        avgX += mine.x;
+                        avgY += mine.y;
+                    }
+                    MapLocation targetCenter = new MapLocation(avgX / mines.size(), avgY / mines.size());
+
+                    int targetDist = (G.mapHeight + G.mapWidth) / 4;
+                    if (mineCenterMovementStartRound > 0 && G.round - mineCenterMovementStartRound > 50) {
+                        targetDist /= 2;
+                    }
+
+                    if (G.me.distanceSquaredTo(targetCenter) > targetDist * targetDist) {
+                        if (mineCenterMovementStartRound == 0) {
+                            mineCenterMovementStartRound = G.round;
+                        }
+                        Motion.bugnavTowards(targetCenter);
+                        return; // Don't do other explore logic
+                    }
+                }
+            }
+        }
+
         // Post-Fleeing Wall Building from Alfa
         if (!isFleeing) {
             // Not fleeing anymore, or never was.
@@ -244,7 +304,7 @@ public class RatKing {
         }
         
         // Move away from the center of the map
-        if (!isFleeing) {
+        if (!isFleeing && G.rc.getRoundNum() < 50) {
             Direction awayFromCenter = G.mapCenter.directionTo(G.me);
             MapLocation target = G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
 
@@ -273,16 +333,68 @@ public class RatKing {
             if (G.rc.isMovementReady()) {
                 if (G.rc.canMove(dirAway)) {
                     G.rc.move(dirAway);
+                } else if (G.rc.canMove(dirAway.rotateRight())) {
+                    G.rc.move(dirAway.rotateRight());
+                } else if (G.rc.canMove(dirAway.rotateLeft())) {
+                    G.rc.move(dirAway.rotateLeft());
                 }
             }
 
             if (G.rc.isActionReady()) {
-                Direction dirToCat = G.me.directionTo(catLocation);
-                MapLocation trapLoc = G.me.add(dirToCat).add(dirToCat);
-                if (G.rc.canPlaceCatTrap(trapLoc)) {
-                    G.rc.placeCatTrap(trapLoc);
-                } else if (G.rc.canPlaceDirt(trapLoc)) {
-                    G.rc.placeDirt(trapLoc);
+                // New logic for placing trap
+                MapLocation bestTrapLoc = null;
+                int minScore = Integer.MAX_VALUE;
+
+                // King's body
+                MapLocation[] kingBody = new MapLocation[9];
+                int k = 0;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        kingBody[k++] = new MapLocation(G.me.x + dx, G.me.y + dy);
+                    }
+                }
+
+                // Cat's body
+                MapLocation[] catBody = new MapLocation[4];
+                catBody[0] = catLocation;
+                catBody[1] = new MapLocation(catLocation.x + 1, catLocation.y);
+                catBody[2] = new MapLocation(catLocation.x, catLocation.y + 1);
+                catBody[3] = new MapLocation(catLocation.x + 1, catLocation.y + 1);
+
+                // Ring of tiles around the king (radius 2)
+                for (Direction dir : G.DIRECTIONS) {
+                    MapLocation ringLoc = G.me.add(dir).add(dir);
+
+                    if (G.rc.canPlaceCatTrap(ringLoc) || G.rc.canPlaceDirt(ringLoc)) {
+                        int score = 0;
+
+                        // Min distance to king's body
+                        int minKingDist = Integer.MAX_VALUE;
+                        for (MapLocation kingTile : kingBody) {
+                            minKingDist = Math.min(minKingDist, ringLoc.distanceSquaredTo(kingTile));
+                        }
+                        score += minKingDist;
+
+                        // Min distance to cat's body
+                        int minCatDist = Integer.MAX_VALUE;
+                        for (MapLocation catTile : catBody) {
+                            minCatDist = Math.min(minCatDist, ringLoc.distanceSquaredTo(catTile));
+                        }
+                        score += minCatDist;
+
+                        if (score < minScore) {
+                            minScore = score;
+                            bestTrapLoc = ringLoc;
+                        }
+                    }
+                }
+
+                if (bestTrapLoc != null) {
+                    if (G.rc.canPlaceCatTrap(bestTrapLoc)) {
+                        G.rc.placeCatTrap(bestTrapLoc);
+                    } else if (G.rc.canPlaceDirt(bestTrapLoc)) {
+                        G.rc.placeDirt(bestTrapLoc);
+                    }
                 }
             }
         }
@@ -356,17 +468,17 @@ public class RatKing {
         // Set mode indicators AFTER moving
         runExplore();
         if (G.ENABLE_INDICATORS)
-            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+            G.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
 
         // Mine Indicators from Alfa
         for (int i = 0; i < G.cheeseMines.size(); i++) {
             MapLocation mine = G.cheeseMines.get(i);
             // Center dot (greenest)
-            G.rc.setIndicatorDot(mine, 0, 255, 0);
+            G.setIndicatorDot(mine, 0, 255, 0);
 
             // Surrounding dots (paler green)
             for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-                G.rc.setIndicatorDot(mine.add(dir), 152, 251, 152);
+                G.setIndicatorDot(mine.add(dir), 152, 251, 152);
             }
         }
     }

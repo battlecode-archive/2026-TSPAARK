@@ -221,6 +221,41 @@ public class Motion {
         }
     }
 
+    public static Micro getPrioMicro(MapLocation prioTarget) {
+        return (Direction d, MapLocation dest) -> {
+            int[] scores = lookbackMicro.micro(d, dest);
+            if (prioTarget != null) {
+                for (int i = 0; i < 8; i++) {
+                    Direction dir = G.DIRECTIONS[i];
+                    scores[i] -= getChebyshevDistance(G.me.add(dir), prioTarget) / 2;
+                }
+            }
+            return scores;
+        };
+    }
+
+    public static Micro avoidanceMicro(MapLocation avoidTarget, MapLocation prioTarget) {
+        return (Direction d, MapLocation dest) -> {
+            int[] scores = getPrioMicro(prioTarget).micro(d, dest);
+            if (avoidTarget != null) {
+                for (int i = 0; i < 8; i++) {
+                    Direction dir = G.DIRECTIONS[i];
+                    scores[i] += Math.max(getChebyshevDistance(G.me.add(dir), avoidTarget), 4);
+                }
+            }
+            return scores;
+        };
+    }
+
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, MapLocation prioTarget) throws Exception {
+        if (G.rc.isMovementReady()) {
+            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
+            microMove(getPrioMicro(prioTarget), d, dest);
+        }
+    }
+
+
+
     // the actual bugnav itself
     private static MapLocation bugnavTarget;
     private static BugMode bugnavMode = BugMode.TOWARDS;
@@ -242,6 +277,7 @@ public class Motion {
             }
         }
         if (stuck) {
+            G.indicatorString.append("BUG_STUCK ");
             return Direction.CENTER;
         }
 
@@ -300,12 +336,16 @@ public class Motion {
 
         // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
+        G.indicatorString.append("BUG_TGT_DIR=" + targetDirection + " ");
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
+                G.indicatorString.append("BUG_CAN_MOVE_TGT ");
                 return targetDirection;
             }
+            G.indicatorString.append("BUG_SET_WALL_FOLLOW ");
             bug2SetInitialWallFollow(targetDirection);
         }
+        G.indicatorString.append("BUG_FOLLOW_WALL ");
         return bug2FollowWall(true);
     }
 
@@ -643,7 +683,7 @@ public class Motion {
         }
         // micro indicators before moving for accurate locations
         if (ENABLE_MICRO_INDICATORS) {
-            G.rc.setIndicatorDot(G.me, 50, 50, 50);
+            G.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
             if (G.rc.onTheMap(loc)) {
                 G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);

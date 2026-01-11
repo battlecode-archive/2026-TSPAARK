@@ -162,6 +162,12 @@ public class G {
         return mapData[(me.y + dir.dy) * mapWidth + (me.x + dir.dx)];
     }
 
+    public static void setIndicatorDot(MapLocation loc, int r, int b, int g) throws GameActionException {
+        if (rc.onTheMap(loc)) {
+            rc.setIndicatorDot(loc, r, b, g);
+        }
+    }
+
     /**
      * Get map data within a rectangular area. This uses a lot of bytecode and accessing specific
      * MapInfo should be done manually using G.mapData!
