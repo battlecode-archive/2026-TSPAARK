@@ -221,41 +221,6 @@ public class Motion {
         }
     }
 
-    public static Micro getPrioMicro(MapLocation prioTarget) {
-        return (Direction d, MapLocation dest) -> {
-            int[] scores = lookbackMicro.micro(d, dest);
-            if (prioTarget != null) {
-                for (int i = 0; i < 8; i++) {
-                    Direction dir = G.DIRECTIONS[i];
-                    scores[i] -= getChebyshevDistance(G.me.add(dir), prioTarget) / 2;
-                }
-            }
-            return scores;
-        };
-    }
-
-    public static Micro avoidanceMicro(MapLocation avoidTarget, MapLocation prioTarget) {
-        return (Direction d, MapLocation dest) -> {
-            int[] scores = getPrioMicro(prioTarget).micro(d, dest);
-            if (avoidTarget != null) {
-                for (int i = 0; i < 8; i++) {
-                    Direction dir = G.DIRECTIONS[i];
-                    scores[i] += Math.max(getChebyshevDistance(G.me.add(dir), avoidTarget), 4);
-                }
-            }
-            return scores;
-        };
-    }
-
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, MapLocation prioTarget) throws GameActionException {
-        if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
-            microMove(getPrioMicro(prioTarget), d, dest);
-        }
-    }
-
-
-
     // the actual bugnav itself
     private static MapLocation bugnavTarget;
     private static BugMode bugnavMode = BugMode.TOWARDS;
