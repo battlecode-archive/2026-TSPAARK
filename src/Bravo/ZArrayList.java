@@ -157,14 +157,16 @@ public class ZArrayList<T> implements Iterable<T> {
     public class ZArrayListIterator implements Iterator<T> {
         public T[] arr;
         public int index = 0;
+        public int length = 0;
 
         public ZArrayListIterator(ZArrayList<T> list) {
             arr = list.arr;
+            length = list.length;
         }
 
         @Override
         public boolean hasNext() {
-            return index < arr.length;
+            return index < length;
         }
 
         @Override
