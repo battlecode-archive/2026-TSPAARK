@@ -46,7 +46,7 @@ public class RatSoldier {
         /**
          * Aggressive combat
          */
-        ATTACK(255, 0, 0, "ATK"),
+        COMBAT(255, 0, 0, "ATK"),
         /**
          * Defend the king with trap spam
          */
@@ -54,11 +54,11 @@ public class RatSoldier {
         /**
          * Fallback exploration logic from Alfa
          */
-        ALFA_EXPLORE(128, 0, 128, "A_EXP"),
+        ALFA_EXPLORE(128, 0, 128, "EXP_A"),
         /**
          * Attack a cat when it's facing away
          */
-        COMBAT_CAT(255, 100, 100, "C_CAT");
+        COMBAT_CAT(255, 100, 100, "ATK_C");
 
         public final int r, g, b;
         public final String shortname;
@@ -122,7 +122,7 @@ public class RatSoldier {
             case ECON_COLLECT -> checkEconCollect();
             case RETURN_KING -> checkReturnKing();
             case BAIT_CAT -> checkBaitCat();
-            case ATTACK -> checkAttack();
+            case COMBAT -> checkCombat();
             case DEFEND -> checkDefend();
             case ALFA_EXPLORE -> checkAlfaExplore();
             case COMBAT_CAT -> checkCombatCat();
@@ -137,7 +137,7 @@ public class RatSoldier {
             case ECON_COLLECT -> runEconCollect();
             case RETURN_KING -> runReturnKing();
             case BAIT_CAT -> runBaitCat();
-            case ATTACK -> runAttack();
+            case COMBAT -> runCombat();
             case DEFEND -> runDefend();
             case ALFA_EXPLORE -> runAlfaExplore();
             case COMBAT_CAT -> runCombatCat();
@@ -150,7 +150,7 @@ public class RatSoldier {
     private static void runPre() throws Exception {
         checkBaitCatConditions();
         checkCombatCatConditions();
-        checkAttackConditions();
+        checkCombatConditions();
         tryPickupCheese();
         // if (G.round == G.roundSpawned) {
         //     previousHealth = G.rc.getHealth();
@@ -166,9 +166,9 @@ public class RatSoldier {
         }
     }
 
-    private static void checkAttackConditions() throws Exception {
+    private static void checkCombatConditions() throws Exception {
         if (G.opponentRobots.length > 0) {
-            mode = Mode.ATTACK;
+            mode = Mode.COMBAT;
             // Find the closest enemy
             int minPlayerDistSq = Integer.MAX_VALUE;
             RobotInfo closestEnemy = null;
@@ -190,6 +190,63 @@ public class RatSoldier {
         }
     }
     
+    private static void checkBaitCatConditions() throws Exception {
+        if (G.cats.length > 0 && G.rc.getRawCheese() <= 100) {
+            MapLocation catLoc = G.cats.get(0).getLocation();
+            java.util.ArrayList<MapLocation> line = getLine(G.me, catLoc);
+
+            int consecutiveWallsOnLine = 0;
+            boolean twoAdjacentWalls = false;
+            int maxConsecutiveWallsOnLine = 0;
+
+            for (MapLocation locOnLine : line) {
+                MapInfo infoOnLine = G.getMapData(locOnLine);
+                if (infoOnLine != null && infoOnLine.isWall()) {
+                    consecutiveWallsOnLine++;
+                    // Check for adjacent walls
+                    for (Direction dir : G.DIRECTIONS) {
+                        MapLocation adjacentLoc = locOnLine.add(dir);
+                        MapInfo adjacentInfo = G.getMapData(adjacentLoc);
+                        if (adjacentInfo != null && adjacentInfo.isWall()) {
+                            twoAdjacentWalls = true;
+                            break; // Found an adjacent wall, no need to check other neighbors
+                        }
+                    }
+                } else {
+                    maxConsecutiveWallsOnLine = Math.max(maxConsecutiveWallsOnLine, consecutiveWallsOnLine);
+                    consecutiveWallsOnLine = 0;
+                }
+                if (twoAdjacentWalls) {
+                    break; // Found adjacent walls, no need to check rest of the line
+                }
+            }
+            maxConsecutiveWallsOnLine = Math.max(maxConsecutiveWallsOnLine, consecutiveWallsOnLine);
+
+            if (maxConsecutiveWallsOnLine > 4) {
+                G.rc.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc)));
+            }
+
+            if (!twoAdjacentWalls) {
+                mode = Mode.BAIT_CAT;
+                if (G.rc.canAttack(catLoc)) {
+                    G.rc.attack(catLoc);
+                }
+            }
+        }
+    }
+    
+    private static void checkCombatCatConditions() throws Exception {
+        if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
+            RobotInfo cat = G.cats.get(0);
+            Direction catDir = cat.getDirection();
+            Direction dirToMe = cat.getLocation().directionTo(G.me);
+            int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
+            if (angle > 2 && angle < 6) { // cat is facing away
+                mode = Mode.COMBAT_CAT;
+            }
+        }
+    }
+
     // state machine mode change
 
     private static void checkExploreCardinal() throws Exception {
@@ -350,52 +407,7 @@ public class RatSoldier {
             return;
         }
     }
-
-    private static void checkBaitCatConditions() throws Exception {
-        if (G.cats.length > 0 && G.rc.getRawCheese() <= 100) {
-            MapLocation catLoc = G.cats.get(0).getLocation();
-            java.util.ArrayList<MapLocation> line = getLine(G.me, catLoc);
-
-            int consecutiveWallsOnLine = 0;
-            boolean twoAdjacentWalls = false;
-            int maxConsecutiveWallsOnLine = 0;
-
-            for (MapLocation locOnLine : line) {
-                MapInfo infoOnLine = G.getMapData(locOnLine);
-                if (infoOnLine != null && infoOnLine.isWall()) {
-                    consecutiveWallsOnLine++;
-                    // Check for adjacent walls
-                    for (Direction dir : G.DIRECTIONS) {
-                        MapLocation adjacentLoc = locOnLine.add(dir);
-                        MapInfo adjacentInfo = G.getMapData(adjacentLoc);
-                        if (adjacentInfo != null && adjacentInfo.isWall()) {
-                            twoAdjacentWalls = true;
-                            break; // Found an adjacent wall, no need to check other neighbors
-                        }
-                    }
-                } else {
-                    maxConsecutiveWallsOnLine = Math.max(maxConsecutiveWallsOnLine, consecutiveWallsOnLine);
-                    consecutiveWallsOnLine = 0;
-                }
-                if (twoAdjacentWalls) {
-                    break; // Found adjacent walls, no need to check rest of the line
-                }
-            }
-            maxConsecutiveWallsOnLine = Math.max(maxConsecutiveWallsOnLine, consecutiveWallsOnLine);
-
-            if (maxConsecutiveWallsOnLine > 4) {
-                G.rc.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc)));
-            }
-
-            if (!twoAdjacentWalls) {
-                mode = Mode.BAIT_CAT;
-                if (G.rc.canAttack(catLoc)) {
-                    G.rc.attack(catLoc);
-                }
-            }
-        }
-    }
-
+    
     private static void checkReturnKing() throws Exception {    }
 
     private static void checkBaitCat() throws Exception {
@@ -410,25 +422,13 @@ public class RatSoldier {
         }
     }
 
-    private static void checkCombatCatConditions() throws Exception {
-        if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
-            RobotInfo cat = G.cats.get(0);
-            Direction catDir = cat.getDirection();
-            Direction dirToMe = cat.getLocation().directionTo(G.me);
-            int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-            if (angle > 2 && angle < 6) { // cat is facing away
-                mode = Mode.COMBAT_CAT;
-            }
-        }
-    }
-
     private static void checkCombatCat() throws Exception {
         if (G.cats.length == 0) {
             mode = Mode.EXPLORE;
         }
     }
 
-    private static void checkAttack() throws Exception {
+    private static void checkCombat() throws Exception {
         if (attackTarget == null || !G.rc.canSenseRobot(attackTarget.getID())) {
             mode = Mode.EXPLORE;
             attackTarget = null;
@@ -739,7 +739,7 @@ public class RatSoldier {
         }
     }
 
-    private static void runAttack() throws Exception {
+    private static void runCombat() throws Exception {
         // Defensive trap placement
         if (G.round < 100) {
             MapLocation kingLoc = getKingLocation();
