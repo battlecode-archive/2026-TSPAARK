@@ -170,8 +170,10 @@ public class RatSoldier {
         // }
 
         // king spam will override everything (holy massive if statement)
-        // if (G.roundSpawned >= 1900 || G.round >= 1900 && (mode == Mode.EXPLORE || mode == Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= 4 * (2000 - G.round) && mode != Mode.COMBAT && mode != Mode.DEFEND))) {
-        //     mode = Mode.SPAM_KING;
+        // if (G.roundSpawned >= 1900 || G.round >= 1900 && (mode == Mode.EXPLORE || mode ==
+        // Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= 4 * (2000 - G.round) &&
+        // mode != Mode.COMBAT && mode != Mode.DEFEND))) {
+        // mode = Mode.SPAM_KING;
         // }
 
         // cheese mines get rotated through array each turn
@@ -1025,23 +1027,26 @@ public class RatSoldier {
             MapInfo mi = G.getMapData(oneStep);
             if (mi != null && (mi.isWall() || mi.isDirt())) {
                 isBlocked = true;
-                G.indicatorString.append("B").append(dir.ordinal()).append(" ");
-                if (ENABLE_THROW_MICRO_INDICATORS)
+                if (ENABLE_THROW_MICRO_INDICATORS) {
+                    G.indicatorString.append("B").append(dir.ordinal()).append(" ");
                     G.setIndicatorDotSafe(oneStep, 0, 0, 0);
+                }
             } else if (mi == null) {
                 // Can't sense, assume blocked
-                G.indicatorString.append("N").append(dir.ordinal()).append(" ");
                 isBlocked = true;
+                if (ENABLE_THROW_MICRO_INDICATORS)
+                    G.indicatorString.append("N").append(dir.ordinal()).append(" ");
             }
 
             if (!isBlocked) {
                 for (int i = -1; ++i < G.allyRobots.size();) {
                     RobotInfo ri = G.allyRobots.get(i);
                     if (ri.location.equals(oneStep)) {
-                        if (ENABLE_THROW_MICRO_INDICATORS)
-                            G.setIndicatorDotSafe(oneStep, 255, 255, 255);
                         isBlocked = true;
-                        G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                        if (ENABLE_THROW_MICRO_INDICATORS) {
+                            G.setIndicatorDotSafe(oneStep, 255, 255, 255);
+                            G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                        }
                         break;
                     }
                 }
@@ -1051,10 +1056,11 @@ public class RatSoldier {
                 for (int i = -1; ++i < G.opponentRobots.size();) {
                     RobotInfo ri = G.opponentRobots.get(i);
                     if (ri.location.equals(oneStep) && G.rc.getCarrying().getID() != ri.getID()) {
-                        if (ENABLE_THROW_MICRO_INDICATORS)
-                            G.setIndicatorDotSafe(oneStep, 255, 150, 150);
                         isBlocked = true;
-                        G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                        if (ENABLE_THROW_MICRO_INDICATORS) {
+                            G.setIndicatorDotSafe(oneStep, 255, 150, 150);
+                            G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                        }
                         break;
                     }
                 }
@@ -1075,7 +1081,8 @@ public class RatSoldier {
                     RobotInfo ri = G.allyRobots.get(j);
                     if (ri.location.equals(scanLoc)) {
                         allyInTheWay = true;
-                        G.indicatorString.append("A").append(dir.ordinal()).append(" ");
+                        if (ENABLE_THROW_MICRO_INDICATORS)
+                            G.indicatorString.append("A").append(dir.ordinal()).append(" ");
                         break;
                     }
                 }
@@ -1091,13 +1098,14 @@ public class RatSoldier {
                 MapLocation scanLoc = G.me.translate(dir.dx * i, dir.dy * i);
                 if (!G.rc.onTheMap(scanLoc)) {
                     if (!opponentBonus) {
-                        G.indicatorString.append("M").append(dir.ordinal()).append(" ");
                         // G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
                             throwTarget = scanLoc;
                         }
+                        if (ENABLE_THROW_MICRO_INDICATORS)
+                            G.indicatorString.append("M").append(dir.ordinal()).append(" ");
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction
                 }
@@ -1110,10 +1118,11 @@ public class RatSoldier {
                 for (int j = -1; ++j < G.opponentRobots.size();) {
                     RobotInfo robot = G.opponentRobots.get(j);
                     if (robot.location.equals(scanLoc)) {
-                        G.indicatorString.append("V").append(dir.ordinal()).append(" ");
-                        if (ENABLE_THROW_MICRO_INDICATORS)
-                            G.rc.setIndicatorLine(G.me, scanLoc, 255, 255, 255);
                         currentHasOpponentBonus = true;
+                        if (ENABLE_THROW_MICRO_INDICATORS) {
+                            G.rc.setIndicatorLine(G.me, scanLoc, 255, 255, 255);
+                            G.indicatorString.append("V").append(dir.ordinal()).append(" ");
+                        }
                         break;
                     }
                 }
@@ -1135,13 +1144,14 @@ public class RatSoldier {
 
                 if (info != null && (info.isWall() || info.isDirt())) {
                     if (currentHasOpponentBonus == opponentBonus) {
-                        G.indicatorString.append("W").append(dir.ordinal()).append(" ");
-                        if (ENABLE_THROW_MICRO_INDICATORS)
-                            G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
                             throwTarget = scanLoc;
+                        }
+                        if (ENABLE_THROW_MICRO_INDICATORS) {
+                            G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
+                            G.indicatorString.append("W").append(dir.ordinal()).append(" ");
                         }
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction
