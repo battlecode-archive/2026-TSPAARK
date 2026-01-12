@@ -1092,23 +1092,20 @@ public class RatSoldier {
 
 
             boolean allyInTheWay = false;
-            for (int i = 2; i <= 5; i++) {
-                MapLocation scanLoc = G.me.translate(dir.dx * i, dir.dy * i);
-                if (!G.rc.onTheMap(scanLoc)) {
-                    break;
-                }
-
-                for (int j = -1; ++j < G.allyRobots.size();) {
-                    RobotInfo ri = G.allyRobots.get(j);
-                    if (ri.location.equals(scanLoc)) {
+            for (int j = -1; ++j < G.allyRobots.size();) {
+                RobotInfo ri = G.allyRobots.get(j);
+                int dx = ri.location.x - G.me.x;
+                int dy = ri.location.y - G.me.y;
+                int dist = Math.max(Math.abs(dx), Math.abs(dy));
+                if (dist > 0 && dist <= 3) {
+                    // Check if it is in the same direction as dir
+                    if (dx * dir.dy == dy * dir.dx && Integer.signum(dx) == dir.dx && Integer.signum(dy) == dir.dy) {
                         allyInTheWay = true;
                         if (ENABLE_THROW_MICRO_INDICATORS)
                             G.indicatorString.append("A").append(dir.ordinal()).append(" ");
                         break;
                     }
                 }
-                if (allyInTheWay)
-                    break;
             }
             if (allyInTheWay) {
                 continue;
