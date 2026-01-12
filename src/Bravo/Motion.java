@@ -703,7 +703,7 @@ public class Motion {
     }
 
     public static boolean turn(Direction dir) throws GameActionException {
-        if (G.rc.canTurn(dir) && dir != G.facing) {
+        if (G.rc.canTurn(dir)) {
             G.rc.turn(dir);
             G.updateInfos();
             lastLookingDirs.append(dir.ordinal());

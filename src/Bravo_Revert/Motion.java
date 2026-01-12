@@ -23,11 +23,11 @@ public class Motion {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
-    public static MapLocation getClosest(MapLocation[] a) throws GameActionException {
+    public static MapLocation getClosest(MapLocation[] a) {
         return getClosest(a, G.me);
     }
 
-    public static MapLocation getClosest(MapLocation[] a, MapLocation me) throws GameActionException {
+    public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
         /* Get closest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
@@ -41,7 +41,7 @@ public class Motion {
         return closest;
     }
 
-    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) throws GameActionException {
+    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
         /* Get closest pair (Euclidean) */
         MapLocation closest = a[0];
         int distance = b[0].distanceSquaredTo(a[0]);
@@ -63,12 +63,12 @@ public class Motion {
         return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
     }
 
-    public static MapLocation getFarthest(MapLocation[] a) throws GameActionException {
+    public static MapLocation getFarthest(MapLocation[] a) {
         /* Get farthest MapLocation to this robot (Euclidean) */
         return getFarthest(a, G.me);
     }
 
-    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) throws GameActionException {
+    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
         /* Get farthest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
@@ -181,11 +181,7 @@ public class Motion {
     public static boolean treatDirtAsPassable = false;
 
     public static void bugnavTowards(MapLocation dest) throws GameActionException {
-        // int a = Clock.getBytecodeNum();
         bugnavTowards(dest, defaultMicro);
-        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
-        // bugExecutionsTotal++;
-        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
     }
 
     public static void bugnavTowards(MapLocation dest, Micro m) throws GameActionException {
@@ -301,16 +297,12 @@ public class Motion {
 
         // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
-        G.indicatorString.append("BUG_TGT_DIR=" + targetDirection + " ");
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
-                G.indicatorString.append("BUG_CAN_MOVE_TGT ");
                 return targetDirection;
             }
-            G.indicatorString.append("BUG_SET_WALL_FOLLOW ");
             bug2SetInitialWallFollow(targetDirection);
         }
-        G.indicatorString.append("BUG_FOLLOW_WALL ");
         return bug2FollowWall(true);
     }
 
