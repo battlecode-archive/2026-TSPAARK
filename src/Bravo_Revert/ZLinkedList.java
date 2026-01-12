@@ -1,0 +1,147 @@
+package Bravo_Revert;
+
+import java.util.Iterator;
+
+/**
+ * Cheap-ish singly linked list implementation. You can mess directly with its nodes or use the
+ * extra stuff (which uses more bytecode).
+ */
+public class ZLinkedList<T> implements Iterable<T> {
+    /** Internal node (just use these if you need to optimize bytecode) */
+    public class Node {
+        public T el;
+        public Node next;
+
+        public Node(T obj) {
+            el = obj;
+        }
+    }
+
+    public Node first;
+    public Node last;
+    public int length = 0;
+
+    /** New empty linked list */
+    public ZLinkedList() {}
+
+    /** If the list is empty */
+    public boolean isEmpty() {
+        return first == null;
+    }
+
+    /** Reset the list to contain only this element */
+    public void init(T el) {
+        first = last = new Node(el);
+        length = 1;
+    }
+
+    /** Append element to the end of the list (will bork if empty) */
+    public void append(T el) {
+        last.next = new Node(el);
+        last = last.next;
+        length++;
+    }
+
+    /** Add element to the end of the list (doesn't bork but more bytecode) */
+    public void add(T el) {
+        if (last == null) {
+            first = last = new Node(el);
+            length = 1;
+        } else {
+            last.next = new Node(el);
+            last = last.next;
+            length++;
+        }
+    }
+
+    /** Add element to the beginning of the list */
+    public void addStart(T el) {
+        Node newFirst = new Node(el);
+        newFirst.next = first;
+        first = newFirst;
+        if (last == null) {
+            last = first;
+        }
+        length++;
+    }
+
+    /** Remove the element at the beginning of the list */
+    public T removeStart() {
+        if (first == null) {
+            return null;
+        }
+        T ret = first.el;
+        first = first.next;
+        length--;
+        if (first == null) {
+            last = null;
+        }
+        return ret;
+    }
+
+    /** Get the first element */
+    public T peekStart() {
+        return first != null ? first.el : null;
+    }
+
+    /** Get the last element */
+    public T peekEnd() {
+        return last != null ? last.el : null;
+    }
+
+    /** Add element to the end like a queue */
+    public void offer(T el) {
+        add(el);
+    }
+
+    /** Remove the first element like a queue */
+    public T poll() {
+        return removeStart();
+    }
+
+    /** Add element to the beginning like a stack */
+    public void push(T el) {
+        addStart(el);
+    }
+
+    /** Remove the first element like a stack */
+    public T pop() {
+        return removeStart();
+    }
+
+    /** Empty the list */
+    public void clear() {
+        first = last = null;
+        length = 0;
+    }
+
+    /** The current length of the list */
+    public int size() {
+        return length;
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return new ZLinkedListIterator(this);
+    }
+
+    public class ZLinkedListIterator implements Iterator<T> {
+        public Node next;
+
+        public ZLinkedListIterator(ZLinkedList<T> list) {
+            next = list.first;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return next != null;
+        }
+
+        @Override
+        public T next() {
+            T ret = next.el;
+            next = next.next;
+            return ret;
+        }
+    }
+}
