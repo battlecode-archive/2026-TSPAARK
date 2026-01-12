@@ -227,18 +227,6 @@ public class RatSoldier {
         }
     }
 
-    private static void checkCombatCatConditions() throws GameActionException {
-        if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
-            RobotInfo cat = G.cats.get(0);
-            Direction catDir = cat.getDirection();
-            Direction dirToMe = cat.getLocation().directionTo(G.me);
-            int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-            if (angle > 2 && angle < 6) { // cat is facing away
-                mode = Mode.COMBAT_CAT;
-            }
-        }
-    }
-
     private static void checkCombatConditions() throws GameActionException {
         if (G.opponentRobots.length > 0) {
             mode = Mode.COMBAT;
@@ -260,6 +248,18 @@ public class RatSoldier {
                 }
             }
             attackTarget = closestEnemy;
+        }
+    }
+
+    private static void checkCombatCatConditions() throws GameActionException {
+        if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
+            RobotInfo cat = G.cats.get(0);
+            Direction catDir = cat.getDirection();
+            Direction dirToMe = cat.getLocation().directionTo(G.me);
+            int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
+            if (angle > 2 && angle < 6) { // cat is facing away
+                mode = Mode.COMBAT_CAT;
+            }
         }
     }
 
@@ -352,6 +352,21 @@ public class RatSoldier {
         Motion.treatDirtAsPassable = true;
     }
 
+    private static void checkScoutCheese() throws GameActionException {
+        // if we see a cheesemine
+        for (int i = G.visibleMapInfos.length; --i >= 0;) {
+            if (G.visibleMapInfos[i].hasCheeseMine()) {
+                mode = Mode.RETURN_CARDINAL;
+                return;
+            }
+        }
+
+        if (G.round - scoutingStartedTurn > 3) {
+            mode = Mode.EXPLORE;
+            return;
+        }
+    }
+
     private static void checkAlfaExplore() throws GameActionException {
         if (alfaExploreTarget != null && G.me.distanceSquaredTo(alfaExploreTarget) <= 18) {
             forceGenerateAlfaExplore();
@@ -372,21 +387,6 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = true;
-    }
-
-    private static void checkScoutCheese() throws GameActionException {
-        // if we see a cheesemine
-        for (int i = G.visibleMapInfos.length; --i >= 0;) {
-            if (G.visibleMapInfos[i].hasCheeseMine()) {
-                mode = Mode.RETURN_CARDINAL;
-                return;
-            }
-        }
-
-        if (G.round - scoutingStartedTurn > 3) {
-            mode = Mode.EXPLORE;
-            return;
-        }
     }
 
     private static void checkEconMine() throws GameActionException {
@@ -898,6 +898,104 @@ public class RatSoldier {
         }
     }
 
+    private static void runDefend() throws GameActionException {}
+
+    // post
+
+    private static void runPost() throws GameActionException {
+        tryPickupCheese();
+        // previousHealth = G.rc.getHealth();
+        // Set mode indicators AFTER moving
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
+    }
+
+    // explore
+
+    private static int eastCloser() {
+        return (G.mapWidth - 1 - G.me.x) <= G.me.x ? 1 : -1;
+    }
+
+    private static int northCloser() {
+        return (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1;
+    }
+
+    private static boolean isExploreOnMap(Direction d) {
+        return G.rc.onTheMap(Motion.translateByStepsCount(G.me, exploreDir, 4));
+    }
+
+    private static boolean shouldForceNewDirection(Direction d) {
+        if (!isExploreOnMap(d)) {
+            return true;
+        }
+
+        MapLocation loc = G.me;
+        for (int i = -1; ++i < 4;) {
+            loc = loc.add(d);
+            if (G.getMapData(loc) != null && G.getMapData(loc).isWall()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void forceGenerateAlfaExplore() throws GameActionException {
+        turnsSinceLastAlfaExploreTarget = 0;
+        int randomX = ZRandom.rand() % G.mapWidth;
+        int randomY = ZRandom.rand() % G.mapHeight;
+        alfaExploreTarget = new MapLocation(randomX, randomY);
+    }
+
+    // gather/collect/econ
+
+    private static void resetGatherCollectState() {
+        lastVisitedMine = gatherTargetMine;
+        gatherTargetMine = null;
+        collectStartedTurn = -1;
+    }
+
+    private static MapLocation getBestCheeseLocation() {
+        MapLocation bestLoc = null;
+        int maxCheese = 0;
+        for (MapInfo info : G.visibleMapInfos) {
+            if (info.getCheeseAmount() > maxCheese) {
+                maxCheese = info.getCheeseAmount();
+                bestLoc = info.getMapLocation();
+            }
+        }
+        return bestLoc;
+    }
+
+    private static MapLocation findFarthestCheese(boolean includeMines) {
+        MapLocation farthestCheese = null;
+        int maxDistSq = -1;
+
+        for (MapInfo info : G.visibleMapInfos) {
+            // Check for cheese, and optionally exclude cheese mines
+            if (info.getCheeseAmount() > 0 && (includeMines || !info.hasCheeseMine())) {
+                int distSq = G.me.distanceSquaredTo(info.getMapLocation());
+                if (distSq > maxDistSq) {
+                    maxDistSq = distSq;
+                    farthestCheese = info.getMapLocation();
+                }
+            }
+        }
+        return farthestCheese;
+    }
+
+    private static void tryPickupCheese() throws GameActionException {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+    }
+
+    // combat
+    
     private static void doThrowMicro() throws GameActionException {
         // if (!G.rc.isActionReady()) {
         // return;
@@ -1054,102 +1152,6 @@ public class RatSoldier {
             }
             if (G.rc.getDirection() == bestDir) {
                 G.rc.throwRat();
-            }
-        }
-    }
-
-    private static void runDefend() throws GameActionException {}
-
-    // post
-
-    private static void runPost() throws GameActionException {
-        tryPickupCheese();
-        // previousHealth = G.rc.getHealth();
-        // Set mode indicators AFTER moving
-        if (ENABLE_INDICATORS) {
-            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
-        }
-    }
-
-    // explore
-
-    private static int eastCloser() {
-        return (G.mapWidth - 1 - G.me.x) <= G.me.x ? 1 : -1;
-    }
-
-    private static int northCloser() {
-        return (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1;
-    }
-
-    private static boolean isExploreOnMap(Direction d) {
-        return G.rc.onTheMap(Motion.translateByStepsCount(G.me, exploreDir, 4));
-    }
-
-    private static boolean shouldForceNewDirection(Direction d) {
-        if (!isExploreOnMap(d)) {
-            return true;
-        }
-
-        MapLocation loc = G.me;
-        for (int i = -1; ++i < 4;) {
-            loc = loc.add(d);
-            if (G.getMapData(loc) != null && G.getMapData(loc).isWall()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void forceGenerateAlfaExplore() throws GameActionException {
-        turnsSinceLastAlfaExploreTarget = 0;
-        int randomX = ZRandom.rand() % G.mapWidth;
-        int randomY = ZRandom.rand() % G.mapHeight;
-        alfaExploreTarget = new MapLocation(randomX, randomY);
-    }
-
-    // gather/collect/econ
-
-    private static void resetGatherCollectState() {
-        lastVisitedMine = gatherTargetMine;
-        gatherTargetMine = null;
-        collectStartedTurn = -1;
-    }
-
-    private static MapLocation getBestCheeseLocation() {
-        MapLocation bestLoc = null;
-        int maxCheese = 0;
-        for (MapInfo info : G.visibleMapInfos) {
-            if (info.getCheeseAmount() > maxCheese) {
-                maxCheese = info.getCheeseAmount();
-                bestLoc = info.getMapLocation();
-            }
-        }
-        return bestLoc;
-    }
-
-    private static MapLocation findFarthestCheese(boolean includeMines) {
-        MapLocation farthestCheese = null;
-        int maxDistSq = -1;
-
-        for (MapInfo info : G.visibleMapInfos) {
-            // Check for cheese, and optionally exclude cheese mines
-            if (info.getCheeseAmount() > 0 && (includeMines || !info.hasCheeseMine())) {
-                int distSq = G.me.distanceSquaredTo(info.getMapLocation());
-                if (distSq > maxDistSq) {
-                    maxDistSq = distSq;
-                    farthestCheese = info.getMapLocation();
-                }
-            }
-        }
-        return farthestCheese;
-    }
-
-    private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
             }
         }
     }
