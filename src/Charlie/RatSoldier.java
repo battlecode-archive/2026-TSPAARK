@@ -170,11 +170,9 @@ public class RatSoldier {
         // }
 
         // king spam will override everything (holy massive if statement)
-        // if (G.roundSpawned >= 1900 || G.round >= 1900 && (mode == Mode.EXPLORE || mode ==
-        // Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= 4 * (2000 - G.round) &&
-        // mode != Mode.COMBAT && mode != Mode.DEFEND))) {
-        // mode = Mode.SPAM_KING;
-        // }
+        if (G.roundSpawned >= 1900 || G.round >= 1900 && (mode == Mode.EXPLORE || mode == Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= 4 * (2000 - G.round) && mode != Mode.COMBAT && mode != Mode.DEFEND))) {
+            mode = Mode.SPAM_KING;
+        }
 
         // cheese mines get rotated through array each turn
         int mineX = G.rc.readSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X);
@@ -864,9 +862,20 @@ public class RatSoldier {
             MapLocation bestTrapLoc = null;
             int bestDistToMidpoint = Integer.MAX_VALUE;
 
-            MapLocation[] trapSpocs = new MapLocation[] {new MapLocation(catLoc.x - 1, catLoc.y - 1), new MapLocation(catLoc.x, catLoc.y - 1), new MapLocation(catLoc.x + 1, catLoc.y - 1), new MapLocation(catLoc.x + 2, catLoc.y - 1),
-                    new MapLocation(catLoc.x - 1, catLoc.y), new MapLocation(catLoc.x + 2, catLoc.y), new MapLocation(catLoc.x - 1, catLoc.y + 1), new MapLocation(catLoc.x + 2, catLoc.y + 1), new MapLocation(catLoc.x - 1, catLoc.y + 2),
-                    new MapLocation(catLoc.x, catLoc.y + 2), new MapLocation(catLoc.x + 1, catLoc.y + 2), new MapLocation(catLoc.x + 2, catLoc.y + 2)};
+            MapLocation[] trapSpocs = new MapLocation[] {
+                    new MapLocation(catLoc.x - 1, catLoc.y - 1),
+                    new MapLocation(catLoc.x, catLoc.y - 1),
+                    new MapLocation(catLoc.x + 1, catLoc.y - 1),
+                    new MapLocation(catLoc.x + 2, catLoc.y - 1),
+                    new MapLocation(catLoc.x - 1, catLoc.y),
+                    new MapLocation(catLoc.x + 2, catLoc.y),
+                    new MapLocation(catLoc.x - 1, catLoc.y + 1),
+                    new MapLocation(catLoc.x + 2, catLoc.y + 1),
+                    new MapLocation(catLoc.x - 1, catLoc.y + 2),
+                    new MapLocation(catLoc.x, catLoc.y + 2),
+                    new MapLocation(catLoc.x + 1, catLoc.y + 2),
+                    new MapLocation(catLoc.x + 2, catLoc.y + 2)
+            };
 
 
             for (MapLocation trapLoc : trapSpocs) {
