@@ -45,6 +45,7 @@ public class RatKing {
         }
     }
 
+    // im not bothering to organize this lol
     private static Mode mode = Mode.EXPLORE;
     private static boolean isFleeing = false;
     private static MapLocation originalLocation = null;
@@ -80,12 +81,15 @@ public class RatKing {
 
     private static void runPre() throws GameActionException {
         tryPickupCheese();
-        int encodedLocation = Comms.packLocation8(G.me);
-        G.rc.writeSharedArray(0, encodedLocation);
+        // will fix this later to actually fit all kings
+        // TODO: see Comms.java
+        if (G.roundSpawned == 1) {
+            int encodedLocation = Comms.packLocation8(G.me);
+            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
+        }
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
-        // tryInitialExplore();
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -128,10 +132,35 @@ public class RatKing {
                 nextMineToWriteIndex = 0; // Wrap around
             }
             MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            G.rc.writeSharedArray(1, mineLocation.x + 1);
-            G.rc.writeSharedArray(2, mineLocation.y + 1);
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
             nextMineToWriteIndex++;
+        } else {
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
         }
+
+        // Create lots of kings and spawn rats if possible after round 1900
+        // if (G.round == 1900) {
+        //     G.rc.setTimelineMarker("King Spam", 255, 255, 0);
+        //     // first try to place near king
+        //     MapLocation[] optimalLocations1 = new MapLocation[] {
+        //         G.me.translate(3, 0),
+        //         G.me.translate(0, 3),
+        //         G.me.translate(-3, 0),
+        //         G.me.translate(0, -3),
+        //         G.me.translate(3, 3),
+        //         G.me.translate(-3, 3),
+        //         G.me.translate(-3, -3),
+        //         G.me.translate(-3, -3),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //     };
+        // }
+        // if (G.round >= 1900) {
+        //     G.indicatorString.append("KING_SPAM ");
+        // }
     }
 
     // state machine mode change
@@ -379,6 +408,8 @@ public class RatKing {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
+            // if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            
             if (G.rc.isMovementReady()) {
                 if (G.rc.canMove(dirAway)) {
                     G.rc.move(dirAway);
@@ -470,6 +501,9 @@ public class RatKing {
             if (closestOpponent != null) {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
+
+                // Motion.move(opponentLocation.directionTo(G.me));
+                
                 Direction dirAway = opponentLocation.directionTo(G.me);
                 if (G.rc.isMovementReady()) {
                     if (G.rc.canMove(dirAway)) {
@@ -552,8 +586,10 @@ public class RatKing {
     }
 
     private static void spawn(Direction dir) throws GameActionException {
+        // no Motion.turn because no mapData update needed
         if (G.rc.canTurn()) {
             G.rc.turn(dir);
+            G.facing = dir;
         }
         G.rc.buildRat(G.me.add(dir).add(dir));
     }
