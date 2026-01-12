@@ -5,13 +5,13 @@ import battlecode.common.*;
 public class Comms {
 
     public static class MessageType {
-        /**Used in cat baiting and communication of cats */
+        /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
-        /**Transfer POIs for mines */
+        /** Transfer POIs for mines */
         public static final int MINE = 1;
-        /**Warn of opponent bots */
+        /** Warn of opponent bots */
         public static final int OPPONENT = 2;
-        /**We can only have 4 types with the current system */
+        /** We can only have 4 types with the current system */
         public static final int FOURTH_TYPE = 3;
     }
 
@@ -29,9 +29,21 @@ public class Comms {
         public static final int KING_SPAM_Y = 8;
     }
 
+    // squeak infos
+
     public static int constructMessage(int type, int message) {
         return message << 3 | type;
     }
+
+    public static void spreadPOIInfo() {
+
+    }
+
+    public static void squeakCombatInfo() {
+
+    }
+    
+    // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */
     public static int packLocation8(MapLocation loc) {

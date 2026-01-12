@@ -154,6 +154,12 @@ public class RatKirk {
             if (newLoc == null) {
                 newLoc = G.getClosest(G.cheeseMines.getKeys());
             }
+            if (newLoc == null) {
+                G.indicatorString.append("KING_SPAM_FAIL! ");
+                // last ditch just put it on self and hope it works
+                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, G.me.x);
+                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, G.me.y);
+            }
         }
         if (G.round >= 1900) {
             G.indicatorString.append("KING_SPAM ");

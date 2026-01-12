@@ -29,9 +29,21 @@ public class Comms {
         public static final int KING_SPAM_Y = 8;
     }
 
+    // squeak infos
+
     public static int constructMessage(int type, int message) {
         return message << 3 | type;
     }
+
+    public static void spreadPOIInfo() {
+
+    }
+
+    public static void squeakCombatInfo() {
+
+    }
+    
+    // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */
     public static int packLocation8(MapLocation loc) {
