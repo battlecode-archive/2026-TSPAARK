@@ -28,7 +28,6 @@ public class Motion {
     }
 
     public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
-        /* Get closest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
         for (int i = a.length; --i >= 0;) {
@@ -42,7 +41,6 @@ public class Motion {
     }
 
     public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
-        /* Get closest pair (Euclidean) */
         MapLocation closest = a[0];
         int distance = b[0].distanceSquaredTo(a[0]);
         for (int i = a.length; --i >= 0;) {
@@ -64,12 +62,10 @@ public class Motion {
     }
 
     public static MapLocation getFarthest(MapLocation[] a) {
-        /* Get farthest MapLocation to this robot (Euclidean) */
         return getFarthest(a, G.me);
     }
 
     public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
-        /* Get farthest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
         for (int i = a.length; --i >= 0;) {

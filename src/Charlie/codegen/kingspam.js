@@ -32,38 +32,27 @@ function append(...coords) {
     const sections = [`(!G.rc.onTheMap(G.me.translate(${x}, ${y})) || G.mapData[m${y != 0 ? ` + ${y} * w` : ''}${x != 0 ? ` + ${x}` : ''}].isWall())`];
     for (const [dx, dy] of locations) {
         // offset locs by 3 to avoid negative map positions (MapLocationSet borks)
-        if (Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= 1) sections.push(`locs.remove(${dx + 3}, ${dy + 3})`);
+        // remove || true because remove doesnt always return true buh
+        if (Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= 1) sections.push(`(locs.remove(${dx + 3}, ${dy + 3}) || true)`);
     }
     sections.push('false');
     if (sections.length > 2)
         parts.push(`(${sections.join(' && ')})`);
 }
-for (let dy = -4; dy <= -2; dy++) {
-    for (let dx = -3; dx <= 3; dx++) {
-        append(dx, dy);
+const mapInfos = [
+    '.#######.',
+    '#########',
+    '#########',
+    '###...###',
+    '###...###',
+    '###...###',
+    '#########',
+    '#########',
+    '.#######.',
+];
+for (let y = 0; y < mapInfos.length; y++) {
+    for (let x = 0; x < mapInfos[y].length; x++) {
+        if (mapInfos[y][x] == '#') append(x - 4, y - 4);
     }
-}
-for (let dy = 2; dy <= 4; dy++) {
-    for (let dx = -3; dx <= 3; dx++) {
-        append(dx, dy);
-    }
-}
-for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -4; dx <= -2; dx++) {
-        append(dx, dy);
-    }
-}
-for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = 2; dx <= 4; dx++) {
-        append(dx, dy);
-    }
-}
-append(-4, -3);
-append(-4, -2);
-append(4, -3);
-append(4, -2);
-append(-4, 3);
-append(-4, 2);
-append(4, 3);
-append(4, 2);
+} 
 console.log(`int w = G.mapWidth, m = G.me.y * w + G.me.x; if (${parts.join(' || ')});`);
