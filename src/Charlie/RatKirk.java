@@ -152,7 +152,7 @@ public class RatKirk {
             MapLocation newLoc = createKingLocationCodegen();
             G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
             if (newLoc == null) {
-                newLoc = Motion.getClosest(G.cheeseMines.getKeys());
+                newLoc = G.getClosest(G.cheeseMines.getKeys());
             }
         }
         if (G.round >= 1900) {

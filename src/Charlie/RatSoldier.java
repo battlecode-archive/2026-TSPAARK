@@ -282,7 +282,7 @@ public class RatSoldier {
         if (directionToExplore == null) {
             directionToExplore = G.rc.getDirection();
         }
-        MapLocation loc3 = Motion.translateByStepsCount(G.me, directionToExplore, 3);
+        MapLocation loc3 = G.translateByStepsCount(G.me, directionToExplore, 3);
         if (G.rc.onTheMap(loc3)) {
             MapInfo info = G.getMapData(loc3);
             if (info != null && info.isWall()) {
@@ -399,7 +399,7 @@ public class RatSoldier {
             java.util.ArrayList<MapLocation> availableMines = new java.util.ArrayList<>();
             for (int i = 0; i < G.cheeseMines.size(); i++) {
                 MapLocation mine = G.cheeseMines.get(i);
-                if (kingLocation == null || Motion.getChebyshevDistance(mine, kingLocation) > 1) {
+                if (kingLocation == null || G.getChebyshevDistance(mine, kingLocation) > 1) {
                     availableMines.add(mine);
                 }
             }
@@ -489,7 +489,7 @@ public class RatSoldier {
         // Direction directionToExplore = kingLoc.directionTo(G.me);
         if (directionToExplore == null || targetCardinalLocation == null) {
             directionToExplore = G.rc.getDirection();
-            targetCardinalLocation = Motion.translateByStepsCount(G.me, directionToExplore, 100);
+            targetCardinalLocation = G.translateByStepsCount(G.me, directionToExplore, 100);
         }
 
         Motion.bugnavTowards(targetCardinalLocation, Motion.lookbackMicro);
@@ -506,7 +506,7 @@ public class RatSoldier {
             G.rc.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.peekStart())));
         }
         MapLocation kingLoc = getKingLocation();
-        // if (Motion.getChebyshevDistance(G.me, kingLoc) > 2) {
+        // if (G.getChebyshevDistance(G.me, kingLoc) > 2) {
         Motion.bugnavTowards(kingLoc, Motion.lookbackMicro);
         // }
         if (ENABLE_INDICATORS) {
@@ -593,7 +593,7 @@ public class RatSoldier {
             }
         }
 
-        exploreTarget = Motion.translateByStepsCount(G.me, exploreDir, 100);
+        exploreTarget = G.translateByStepsCount(G.me, exploreDir, 100);
         Motion.bugnavTowards(exploreTarget, Motion.lookbackMicro);
 
         if (ENABLE_INDICATORS) {
@@ -666,7 +666,7 @@ public class RatSoldier {
                             for (int j = 0; j < 3; j++) {
                                 Direction trapDir = dirToKing.rotateRight().rotateRight();
                                 MapLocation trapLoc = oppLoc.add(trapDir);
-                                if (Motion.getChebyshevDistance(oppLoc, trapLoc) <= 2 && G.rc.canPlaceCatTrap(trapLoc)) {
+                                if (G.getChebyshevDistance(oppLoc, trapLoc) <= 2 && G.rc.canPlaceCatTrap(trapLoc)) {
                                     G.rc.placeCatTrap(trapLoc);
                                     return; // Trap placed, action for this turn is done
                                 }
@@ -733,7 +733,7 @@ public class RatSoldier {
         if (G.rc.isMovementReady()) {
             if (ENABLE_THROW_MICRO_INDICATORS) {
                 for (MapLocation pos : positiveTargets) {
-                    if (Motion.getChebyshevDistance(G.me, pos) == 1) {
+                    if (G.getChebyshevDistance(G.me, pos) == 1) {
                         G.setIndicatorLineSafe(G.me, pos, 0, 255, 0);
                     }
                 }
@@ -743,7 +743,7 @@ public class RatSoldier {
             // }
             for (MapLocation pos : positiveTargets) {
                 Direction strafeDirection = G.me.directionTo(pos);
-                if (Motion.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
+                if (G.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
                     if (G.rc.getDirection() == strafeDirection) {
                         turnAvailable = true;
@@ -911,8 +911,8 @@ public class RatSoldier {
             // Reset counter if condition is no longer met
             baitCatMoveAwayCounter = 0;
 
-            // MapLocation awayFromKingTarget = Motion.translateByStepsCount(kingLocation,
-            // kingLocation.directionTo(catLoc), 2 * Motion.getChebyshevDistance(kingLocation, catLoc));
+            // MapLocation awayFromKingTarget = G.translateByStepsCount(kingLocation,
+            // kingLocation.directionTo(catLoc), 2 * G.getChebyshevDistance(kingLocation, catLoc));
             Motion.bugnavAround(catLoc, 4, 81, Motion.lookbackMicro);
             if (ENABLE_INDICATORS) {
                 G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
@@ -962,7 +962,7 @@ public class RatSoldier {
     }
 
     private static boolean isExploreOnMap(Direction d) {
-        return G.rc.onTheMap(Motion.translateByStepsCount(G.me, exploreDir, 4));
+        return G.rc.onTheMap(G.translateByStepsCount(G.me, exploreDir, 4));
     }
 
     private static boolean shouldForceNewDirection(Direction d) {

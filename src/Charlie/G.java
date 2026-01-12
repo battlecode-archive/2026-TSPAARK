@@ -53,6 +53,83 @@ public class G {
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
+    // simple utilities
+
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
+        return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
+    }
+
+    public static int getManhattanDistance(MapLocation a, MapLocation b) {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    }
+
+    public static int getChebyshevDistance(MapLocation a, MapLocation b) {
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    }
+
+    public static MapLocation getClosest(MapLocation[] a) {
+        return getClosest(a, G.me);
+    }
+
+    public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
+        if (a.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) < distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
+        if (a.length == 0 || b.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = b[0].distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            for (int j = b.length; --j >= 0;) {
+                MapLocation loc2 = b[i];
+                if (loc2.distanceSquaredTo(loc) < distance) {
+                    closest = loc;
+                    distance = loc2.distanceSquaredTo(loc);
+                    break;
+                }
+            }
+        }
+        return closest;
+    }
+
+    public static boolean isAdjacentDirection(Direction target, Direction dir) {
+        return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a) {
+        return getFarthest(a, G.me);
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
+        if (a.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) > distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    // global stuff things
+
     /** Run at start of game */
     public static void init(RobotController rc) throws GameActionException {
         G.rc = rc;

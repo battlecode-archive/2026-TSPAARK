@@ -9,75 +9,6 @@ public class Motion {
         NONE, TOWARDS, AWAY, AROUND
     }
 
-    // simple utilities
-
-    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
-        return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
-    }
-
-    public static int getManhattanDistance(MapLocation a, MapLocation b) {
-        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    }
-
-    public static int getChebyshevDistance(MapLocation a, MapLocation b) {
-        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-    }
-
-    public static MapLocation getClosest(MapLocation[] a) {
-        return getClosest(a, G.me);
-    }
-
-    public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
-        MapLocation closest = a[0];
-        int distance = me.distanceSquaredTo(a[0]);
-        for (int i = a.length; --i >= 0;) {
-            MapLocation loc = a[i];
-            if (me.distanceSquaredTo(loc) < distance) {
-                closest = loc;
-                distance = me.distanceSquaredTo(loc);
-            }
-        }
-        return closest;
-    }
-
-    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
-        MapLocation closest = a[0];
-        int distance = b[0].distanceSquaredTo(a[0]);
-        for (int i = a.length; --i >= 0;) {
-            MapLocation loc = a[i];
-            for (int j = b.length; --j >= 0;) {
-                MapLocation loc2 = b[i];
-                if (loc2.distanceSquaredTo(loc) < distance) {
-                    closest = loc;
-                    distance = loc2.distanceSquaredTo(loc);
-                    break;
-                }
-            }
-        }
-        return closest;
-    }
-
-    public static boolean isAdjacentDirection(Direction target, Direction dir) {
-        return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
-    }
-
-    public static MapLocation getFarthest(MapLocation[] a) {
-        return getFarthest(a, G.me);
-    }
-
-    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
-        MapLocation closest = a[0];
-        int distance = me.distanceSquaredTo(a[0]);
-        for (int i = a.length; --i >= 0;) {
-            MapLocation loc = a[i];
-            if (me.distanceSquaredTo(loc) > distance) {
-                closest = loc;
-                distance = me.distanceSquaredTo(loc);
-            }
-        }
-        return closest;
-    }
-
     // history tracking, this is used by movement micro
 
     public static Direction lastMoveDir = Direction.CENTER;
@@ -246,7 +177,7 @@ public class Motion {
         maxCircleDistance = maxCircleDistance1;
 
         // break out of wall following if we're making progress
-        int distanceToTarget = getChebyshevDistance(G.me, target);
+        int distanceToTarget = G.getChebyshevDistance(G.me, target);
         switch (bugnavMode) {
             case BugMode.TOWARDS:
                 if (distanceToTarget < minDistanceToTarget) {
@@ -352,8 +283,8 @@ public class Motion {
         MapLocation leftLocation = G.rc.adjacentLocation(left);
         MapLocation rightLocation = G.rc.adjacentLocation(right);
 
-        int leftDistance = getChebyshevDistance(leftLocation, bugnavTarget);
-        int rightDistance = getChebyshevDistance(rightLocation, bugnavTarget);
+        int leftDistance = G.getChebyshevDistance(leftLocation, bugnavTarget);
+        int rightDistance = G.getChebyshevDistance(rightLocation, bugnavTarget);
 
         if (leftDistance == rightDistance) {
             obstacleOnRight = (ZRandom.rand() % 2) == 0;
