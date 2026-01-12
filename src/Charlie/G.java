@@ -26,10 +26,18 @@ public class G {
     public static final MapInfo[] mapData = new MapInfo[3600]; // o god the expensive
 
     // should be the same as ordered in the API (if its not we die)
-    public static final Direction[] DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST};
-    public static final Direction[] ALL_DIRECTIONS = {Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST, Direction.CENTER};
-    public static final Direction[] CARDINAL_DIRECTIONS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-    public static final Direction[] DIAGONAL_DIRECTIONS = {Direction.NORTHWEST, Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST};
+    public static final Direction[] DIRECTIONS = {
+            Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST
+    };
+    public static final Direction[] ALL_DIRECTIONS = {
+            Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST, Direction.CENTER
+    };
+    public static final Direction[] CARDINAL_DIRECTIONS = {
+            Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
+    };
+    public static final Direction[] DIAGONAL_DIRECTIONS = {
+            Direction.NORTHWEST, Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST
+    };
 
     // things that change every turn
     public static MapLocation me;
@@ -239,7 +247,7 @@ public class G {
             rc.setIndicatorLine(loc1, loc2, r, g, b);
         }
     }
-    
+
     public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
         rc.setIndicatorLine(new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y))), new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y))), r, g, b);
     }

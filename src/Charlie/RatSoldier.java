@@ -692,17 +692,31 @@ public class RatSoldier {
         }
 
         Direction counterDirection = attackTarget.getDirection();
-        MapLocation[] negativeTargets = new MapLocation[] {targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight())};
+        MapLocation[] negativeTargets = new MapLocation[] {
+                targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight())
+        };
 
         MapLocation[] positiveTargets;
 
         if (G.rc.getHealth() > attackTarget.getHealth()) {
-            positiveTargets = new MapLocation[] {targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight()), targetLoc.add(counterDirection.opposite()),
-                    targetLoc.add(counterDirection.opposite().rotateLeft()), targetLoc.add(counterDirection.opposite().rotateRight()), targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
-                    targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())};
+            positiveTargets = new MapLocation[] {
+                    targetLoc.add(counterDirection),
+                    targetLoc.add(counterDirection.rotateLeft()),
+                    targetLoc.add(counterDirection.rotateRight()),
+                    targetLoc.add(counterDirection.opposite()),
+                    targetLoc.add(counterDirection.opposite().rotateLeft()),
+                    targetLoc.add(counterDirection.opposite().rotateRight()),
+                    targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
+                    targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())
+            };
         } else {
-            positiveTargets = new MapLocation[] {targetLoc.add(counterDirection.opposite()), targetLoc.add(counterDirection.opposite().rotateLeft()), targetLoc.add(counterDirection.opposite().rotateRight()),
-                    targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()), targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())};
+            positiveTargets = new MapLocation[] {
+                    targetLoc.add(counterDirection.opposite()),
+                    targetLoc.add(counterDirection.opposite().rotateLeft()),
+                    targetLoc.add(counterDirection.opposite().rotateRight()),
+                    targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
+                    targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())
+            };
         }
 
         if (ENABLE_THROW_MICRO_INDICATORS) {
@@ -748,7 +762,6 @@ public class RatSoldier {
                         G.rc.carryRat(targetLoc);
                         doThrowMicro();
                     }
-                    
                 }
             }
 

@@ -45,18 +45,21 @@ public class RatKirk {
         }
     }
 
-    // im not bothering to organize this lol
     private static Mode mode = Mode.EXPLORE;
+
+    // pre
+    private static int nextMineToWriteIndex = 0;
+    private static int initialTrapsBuilt = 0;
+    // defense stuff
     private static boolean isFleeing = false;
-    private static MapLocation originalLocation = null;
     private static int turnsWithoutCat = 0;
     private static Direction lastCatDirection = null;
     private static int lastCatSightingTurn = 0;
-    private static int initialTrapsBuilt = 0;
-    private static int nextMineToWriteIndex = 0;
-    private static Direction spawnDirection = Direction.NORTH;
     private static boolean hasSeenCat = false;
+    // explore
     private static int mineCenterMovementStartRound = 0;
+    // spawning (always)
+    private static Direction spawnDirection = Direction.NORTH;
 
     public static void run() throws GameActionException {
         runPre();
@@ -140,27 +143,35 @@ public class RatKirk {
         }
 
         // Create lots of kings and spawn rats if possible after round 1900
-        // if (G.round == 1900) {
-        //     G.rc.setTimelineMarker("King Spam", 255, 255, 0);
-        //     // first try to place near king
-        //     MapLocation[] optimalLocations1 = new MapLocation[] {
-        //         G.me.translate(3, 0),
-        //         G.me.translate(0, 3),
-        //         G.me.translate(-3, 0),
-        //         G.me.translate(0, -3),
-        //         G.me.translate(3, 3),
-        //         G.me.translate(-3, 3),
-        //         G.me.translate(-3, -3),
-        //         G.me.translate(-3, -3),
-        //         G.me.translate(0, 0),
-        //         G.me.translate(0, 0),
-        //         G.me.translate(0, 0),
-        //         G.me.translate(0, 0),
-        //     };
-        // }
-        // if (G.round >= 1900) {
-        //     G.indicatorString.append("KING_SPAM ");
-        // }
+        if (G.round == 1900) {
+            G.rc.setTimelineMarker("King Spam", 255, 255, 0);
+            // first try to place near king within vision radius so it won't be obstructed
+            MapLocation[] desiredLocs = new MapLocation[] {
+                    G.me.translate(-2, 3),
+                    G.me.translate(-1, 3),
+                    G.me.translate(0, 3),
+                    G.me.translate(1, 3),
+                    G.me.translate(2, 3),
+                    G.me.translate(3, -2),
+                    G.me.translate(3, -1),
+                    G.me.translate(3, 0),
+                    G.me.translate(3, 1),
+                    G.me.translate(3, 2),
+                    G.me.translate(-2, -3),
+                    G.me.translate(-1, -3),
+                    G.me.translate(0, -3),
+                    G.me.translate(1, -3),
+                    G.me.translate(2, -3),
+                    G.me.translate(-3, -2),
+                    G.me.translate(-3, -1),
+                    G.me.translate(-3, 0),
+                    G.me.translate(-3, 1),
+                    G.me.translate(-3, 2)
+            };
+        }
+        if (G.round >= 1900) {
+            G.indicatorString.append("KING_SPAM ");
+        }
     }
 
     // state machine mode change
@@ -169,9 +180,6 @@ public class RatKirk {
         if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
             isFleeing = true;
-            if (originalLocation == null) {
-                originalLocation = G.me;
-            }
         } else if (!G.opponentRobots.isEmpty()) {
             mode = Mode.DEFEND_RAT;
         }
@@ -318,7 +326,9 @@ public class RatKirk {
                 Direction wallDir = lastCatDirection.rotateLeft().rotateLeft(); // Perpendicular
                 MapLocation centerWall = G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
 
-                MapLocation[] wallLocs = {centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)};
+                MapLocation[] wallLocs = {
+                        centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)
+                };
 
                 for (MapLocation loc : wallLocs) {
                     if (G.rc.canPlaceDirt(loc)) {
@@ -408,17 +418,18 @@ public class RatKirk {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
-            // if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
-            
-            if (G.rc.isMovementReady()) {
-                if (G.rc.canMove(dirAway)) {
-                    G.rc.move(dirAway);
-                } else if (G.rc.canMove(dirAway.rotateRight())) {
-                    G.rc.move(dirAway.rotateRight());
-                } else if (G.rc.canMove(dirAway.rotateLeft())) {
-                    G.rc.move(dirAway.rotateLeft());
-                }
-            }
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
+                ;
+
+            // if (G.rc.isMovementReady()) {
+            // if (G.rc.canMove(dirAway)) {
+            // G.rc.move(dirAway);
+            // } else if (G.rc.canMove(dirAway.rotateRight())) {
+            // G.rc.move(dirAway.rotateRight());
+            // } else if (G.rc.canMove(dirAway.rotateLeft())) {
+            // G.rc.move(dirAway.rotateLeft());
+            // }
+            // }
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
@@ -502,14 +513,14 @@ public class RatKirk {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
 
-                // Motion.move(opponentLocation.directionTo(G.me));
+                Motion.move(opponentLocation.directionTo(G.me));
 
-                Direction dirAway = opponentLocation.directionTo(G.me);
-                if (G.rc.isMovementReady()) {
-                    if (G.rc.canMove(dirAway)) {
-                        G.rc.move(dirAway);
-                    }
-                }
+                // Direction dirAway = opponentLocation.directionTo(G.me);
+                // if (G.rc.isMovementReady()) {
+                // if (G.rc.canMove(dirAway)) {
+                // G.rc.move(dirAway);
+                // }
+                // }
 
                 if (G.rc.isActionReady()) {
                     int allyBabyRatsCount = 0;
@@ -559,19 +570,13 @@ public class RatKirk {
             // Mine Indicators from Alfa
             for (int i = 0; i < G.cheeseMines.size(); i++) {
                 MapLocation mine = G.cheeseMines.get(i);
-                // Center dot (greenest)
                 G.setIndicatorDotSafe(mine, 0, 255, 0);
-    
-                // // Surrounding dots (paler green)
-                // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-                // G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
-                // }
             }
         }
     }
 
     // pre stuff
-    
+
     private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
