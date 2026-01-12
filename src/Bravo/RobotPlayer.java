@@ -48,6 +48,8 @@ public class RobotPlayer {
                 if (rc.getRoundNum() != r) {
                     System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
                     G.indicatorString.append("[!] BYTE=" + r + " ");
+                    rc.setIndicatorString(G.indicatorString.toString());
+                    G.indicatorString = new StringBuilder();
                     G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("Bytecode!", 255, 0, 0);
                 }

@@ -14,13 +14,13 @@ public class RatKing {
          * - Spawns Baby Rats up to a limit (12 before round 200, 8 after)<br>
          * - Builds a 3-tile wide dirt wall if a cat was sighted in the last 50 rounds
          */
-        EXPLORE(0, 255, 0, "EXPL"),
+        EXPLORE(0, 255, 0, "EXPL"), // lime
         /**
          * Active when any cat is visible. - Moves one step directly away from the nearest cat.<br>
          * - Places a Cat Trap (or Dirt if trap fails) 2 tiles towards the cat <br>
          * - Returns to EXPLORE after 3 turns with no cats visible
          */
-        DEFEND_CAT(255, 0, 0, "DCAT"),
+        DEFEND_CAT(255, 0, 0, "D_CAT"), // red
         /**
          * Active when enemy robots are visible, but no cats are.<br>
          * - Moves one step directly away from the nearest enemy robot<br>
@@ -28,11 +28,11 @@ public class RatKing {
          * - Otherwise, places a Rat Trap near the enemy<br>
          * - Returns to EXPLORE when no enemies are visible
          */
-        DEFEND_RAT(255, 0, 255, "DRAT"),
+        DEFEND_RAT(255, 0, 255, "D_RAT"), // magenta
         /**
          * Moves the Rat King to a new location. (This mode is not currently used by the state machine).
          */
-        REPOSITION(0, 0, 255, "REPO");
+        REPOSITION(0, 0, 255, "REPO"); // blue
 
         public final int r, g, b;
         public final String shortname;

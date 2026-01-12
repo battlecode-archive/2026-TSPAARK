@@ -14,51 +14,51 @@ public class RatSoldier {
         /**
          * Initial explore mode
          */
-        EXPLORE_CARDINAL(100, 255, 100, "EXP_C"),
+        EXPLORE_CARDINAL(100, 255, 100, "EXP_C"), // light lime
         /**
          * Return to the king after exploring a cardinal direction
          */
-        RETURN_CARDINAL(0, 180, 0, "RET"),
+        RETURN_CARDINAL(0, 180, 0, "RET"), // dark green
         /**
          * General exploration, e.g., following diagonals, searching for features
          */
-        EXPLORE(0, 255, 0, "EXP"),
+        EXPLORE(0, 255, 0, "EXP"), // lime
         /**
          * Temporarily scout for cheese when found during exploration
          */
-        SCOUT_CHEESE(255, 255, 150, "SCT"),
+        SCOUT_CHEESE(255, 255, 150, "SCT"), // pale yellow
         /**
          * Fallback exploration logic from Alfa
          */
-        ALFA_EXPLORE(0, 120, 0, "EXP_A"),
+        ALFA_EXPLORE(100, 255, 0, "EXP_A"), // yellow-green
         /**
          * Go to a cheese mine
          */
-        ECON_MINE(0, 255, 255, "ECON_M"),
+        ECON_MINE(0, 255, 255, "ECON_M"), // cyan
         /**
          * Collect cheese around a mine
          */
-        ECON_COLLECT(0, 180, 180, "ECON_C"),
+        ECON_COLLECT(0, 180, 180, "ECON_C"), // dark cyan
         /**
          * Return to the king after exploring or gathering cheese
          */
-        RETURN_KING(0, 100, 255, "RET"),
+        RETURN_KING(0, 100, 255, "RET"), // blue-ish
         /**
          * Aggressive combat
          */
-        COMBAT(255, 0, 0, "ATK"),
+        COMBAT(255, 0, 0, "ATK"), // red
         /**
          * Attack a cat when it's facing away
          */
-        COMBAT_CAT(255, 0, 200, "ATK_C"),
+        COMBAT_CAT(255, 0, 200, "ATK_C"), // scarlet
         /**
          * Suicide mission to bait the cat away from allies and towards opponents
          */
-        BAIT_CAT(255, 0, 255, "BAIT"),
+        BAIT_CAT(255, 0, 255, "BAIT"), // magenta
         /**
          * Defend the king with trap spam
          */
-        DEFEND(255, 255, 0, "DEF"),
+        DEFEND(255, 255, 0, "DEF"), // yellow
         /**
          * Attempt to create as many kings as possible through coordination with other kings.<br>
          * - Rats spawned in the endgame (last 100 or so rounds) or exploring in the endgame will change to
@@ -70,7 +70,7 @@ public class RatSoldier {
          * - Rats avoid moving within the 3x3 range normally (micro), but will move into the 3x3 range if
          * there's <7 rats + if somehow there's >7 they will move out
          */
-        SPAM_KING(200, 255, 0, "KING");
+        SPAM_KING(0, 0, 255, "KING"); // blue
 
         public final int r, g, b;
         public final String shortname;
