@@ -3,12 +3,13 @@ package Charlie;
 import battlecode.common.MapLocation;
 
 public class ZLocationSet {
-    public StringBuilder keys;
-    public int size;
+    public final StringBuilder keys = new StringBuilder();
+    public int size = 0;
 
-    public ZLocationSet() {
-        keys = new StringBuilder();
-        size = 0;
+    public ZLocationSet() {}
+
+    public boolean isEmpty() {
+        return size == 0;
     }
 
     public int size() {
@@ -65,9 +66,25 @@ public class ZLocationSet {
         return keys.indexOf("^" + (char) x + (char) y) >= 0;
     }
 
+    public int indexOf(MapLocation loc) {
+        return (keys.indexOf("^" + (char) (loc.x) + (char) (loc.y)) + 3) / 3 - 1;
+    }
+
+    public int indexOf(int x, int y) {
+        return (keys.indexOf("^" + (char) (x) + (char) (y)) + 3) / 3 - 1;
+    }
+
+    public int lastIndexOf(MapLocation loc) {
+        return (keys.lastIndexOf("^" + (char) (loc.x) + (char) (loc.y)) + 3) / 3 - 1;
+    }
+
+    public int lastIndexOf(int x, int y) {
+        return (keys.lastIndexOf("^" + (char) (x) + (char) (y)) + 3) / 3 - 1;
+    }
+
     public void clear() {
+        keys.delete(0, 2147483647);
         size = 0;
-        keys = new StringBuilder();
     }
 
     public void union(ZLocationSet s) {

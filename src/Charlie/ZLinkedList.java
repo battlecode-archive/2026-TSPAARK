@@ -36,14 +36,15 @@ public class ZLinkedList<T> implements Iterable<T> {
     }
 
     /** Append element to the end of the list (will bork if empty) */
-    public void append(T el) {
+    public boolean append(T el) {
         last.next = new Node(el);
         last = last.next;
         length++;
+        return true;
     }
 
     /** Add element to the end of the list (doesn't bork but more bytecode) */
-    public void add(T el) {
+    public boolean add(T el) {
         if (last == null) {
             first = last = new Node(el);
             length = 1;
@@ -52,10 +53,11 @@ public class ZLinkedList<T> implements Iterable<T> {
             last = last.next;
             length++;
         }
+        return true;
     }
 
     /** Add element to the beginning of the list */
-    public void addStart(T el) {
+    public boolean addStart(T el) {
         Node newFirst = new Node(el);
         newFirst.next = first;
         first = newFirst;
@@ -63,6 +65,7 @@ public class ZLinkedList<T> implements Iterable<T> {
             last = first;
         }
         length++;
+        return true;
     }
 
     /** Remove the element at the beginning of the list */
@@ -90,8 +93,8 @@ public class ZLinkedList<T> implements Iterable<T> {
     }
 
     /** Add element to the end like a queue */
-    public void offer(T el) {
-        add(el);
+    public boolean offer(T el) {
+        return add(el);
     }
 
     /** Remove the first element like a queue */
@@ -100,8 +103,8 @@ public class ZLinkedList<T> implements Iterable<T> {
     }
 
     /** Add element to the beginning like a stack */
-    public void push(T el) {
-        addStart(el);
+    public boolean push(T el) {
+        return addStart(el);
     }
 
     /** Remove the first element like a stack */

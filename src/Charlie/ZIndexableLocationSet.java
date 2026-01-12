@@ -3,8 +3,7 @@ package Charlie;
 import java.util.Iterator;
 import battlecode.common.MapLocation;
 
-public class ZIndexableLocationSet implements Iterable<MapLocation> {
-    public StringBuilder keys;
+public class ZIndexableLocationSet extends ZLocationSet implements Iterable<MapLocation> {
     public final ZArrayList<MapLocation> list;
 
     public ZIndexableLocationSet() {
@@ -12,36 +11,16 @@ public class ZIndexableLocationSet implements Iterable<MapLocation> {
     }
 
     public ZIndexableLocationSet(int initialCapacity) {
-        keys = new StringBuilder();
+        super();
         list = new ZArrayList<>(initialCapacity);
     }
 
-    public boolean isEmpty() {
-        return list.size() == 0;
-    }
-
-    public int size() {
-        return list.length;
-    }
-
     public boolean add(MapLocation loc) {
-        String key = "^" + (char) (loc.x) + (char) (loc.y);
-        if (keys.indexOf(key) == -1) {
-            keys.append(key);
-            list.add(loc);
-            return true;
-        }
-        return false;
+        return super.add(loc) && list.add(loc);
     }
 
     public boolean add(int x, int y) {
-        String key = "^" + (char) x + (char) y;
-        if (keys.indexOf(key) == -1) {
-            keys.append(key);
-            list.add(new MapLocation(x, y));
-            return true;
-        }
-        return false;
+        return super.add(x, y) && list.add(new MapLocation(x, y));
     }
 
     public boolean remove(MapLocation loc) {
@@ -49,7 +28,8 @@ public class ZIndexableLocationSet implements Iterable<MapLocation> {
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
             keys.delete(index, index + 3);
-            list.remove(loc);
+            list.remove(index / 3);
+            size--;
             return true;
         }
         return false;
@@ -60,22 +40,21 @@ public class ZIndexableLocationSet implements Iterable<MapLocation> {
         int index;
         if ((index = keys.indexOf(key)) >= 0) {
             keys.delete(index, index + 3);
-            list.remove(new MapLocation(x, y));
+            list.remove(index / 3);
+            size--;
             return true;
         }
         return false;
     }
 
-    public boolean contains(MapLocation loc) {
-        return keys.indexOf("^" + (char) (loc.x) + (char) (loc.y)) >= 0;
-    }
-
-    public boolean contains(int x, int y) {
-        return keys.indexOf("^" + (char) x + (char) y) >= 0;
+    public MapLocation get(int index) {
+        // me when i cast my class until it exceptions
+        // return list.arr[index];
+        return list.get(index);
     }
 
     public void clear() {
-        keys = new StringBuilder();
+        super.clear();
         list.clear();
     }
 
@@ -91,12 +70,6 @@ public class ZIndexableLocationSet implements Iterable<MapLocation> {
             locs[i] = list.get(i); // more casting issues
         }
         return locs;
-    }
-
-    public MapLocation get(int index) {
-        // me when i cast my class until it exceptions
-        // return list.arr[index];
-        return list.get(index);
     }
 
     @Override

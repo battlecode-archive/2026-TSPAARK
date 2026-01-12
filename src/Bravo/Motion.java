@@ -176,8 +176,6 @@ public class Motion {
 
     // IMPORTANT: bugnav takes around 1100 bytecode
 
-    private static int circleDirection = 1; // positive adds positive angle or something
-
     public static boolean treatDirtAsPassable = false;
 
     public static void bugnavTowards(MapLocation dest) throws GameActionException {
@@ -225,6 +223,7 @@ public class Motion {
     private static int maxDistanceFromTarget;
     private static int minCircleDistance;
     private static int maxCircleDistance;
+    private static int circleDirection = 1; // positive adds positive angle or something
     private static boolean obstacleOnRight;
     private static MapLocation currentObstacle;
     private static StringBuilder visitedList = new StringBuilder();

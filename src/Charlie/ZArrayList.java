@@ -52,7 +52,7 @@ public class ZArrayList<T> implements Iterable<T> {
     }
 
     /** Add an item to the end, expanding capacity if needed */
-    public void add(T el) {
+    public boolean add(T el) {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
             T[] newArr = (T[]) new Object[arr.length * 2];
@@ -62,10 +62,11 @@ public class ZArrayList<T> implements Iterable<T> {
             arr = newArr;
         }
         arr[length++] = el;
+        return true;
     }
 
     /** Insert an item, expanding capacity if needed */
-    public void add(int index, T el) {
+    public boolean add(int index, T el) {
         if (length == arr.length) {
             @SuppressWarnings("unchecked")
             T[] newArr = (T[]) new Object[arr.length * 2];
@@ -75,13 +76,14 @@ public class ZArrayList<T> implements Iterable<T> {
             arr[index] = el;
             arr = newArr;
             length++;
-            return;
+            return true;
         }
         for (int i = length; --i >= index;) {
             arr[i + 1] = arr[i];
         }
         arr[index] = el;
         length++;
+        return true;
     }
 
     /** Find and remove an item */
