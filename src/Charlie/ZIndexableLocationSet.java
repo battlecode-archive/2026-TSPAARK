@@ -3,7 +3,10 @@ package Charlie;
 import java.util.Iterator;
 import battlecode.common.MapLocation;
 
-public class ZIndexableLocationSet extends ZLocationSet implements Iterable<MapLocation> {
+/**
+ * StringBuilder location set with fast indexed access and iteration. Fast contains/indexing/iteration with add/remove.
+ */
+public class ZIndexableLocationSet extends ZLocationSet {
     public final ZArrayList<MapLocation> list;
 
     public ZIndexableLocationSet() {
@@ -15,14 +18,17 @@ public class ZIndexableLocationSet extends ZLocationSet implements Iterable<MapL
         list = new ZArrayList<>(initialCapacity);
     }
 
+    @Override
     public boolean add(MapLocation loc) {
         return super.add(loc) && list.add(loc);
     }
 
+    @Override
     public boolean add(int x, int y) {
         return super.add(x, y) && list.add(new MapLocation(x, y));
     }
 
+    @Override
     public boolean remove(MapLocation loc) {
         String key = "^" + (char) (loc.x) + (char) (loc.y);
         int index;
@@ -35,6 +41,7 @@ public class ZIndexableLocationSet extends ZLocationSet implements Iterable<MapL
         return false;
     }
 
+    @Override
     public boolean remove(int x, int y) {
         String key = "^" + (char) x + (char) y;
         int index;
@@ -47,23 +54,27 @@ public class ZIndexableLocationSet extends ZLocationSet implements Iterable<MapL
         return false;
     }
 
+    @Override
     public MapLocation get(int index) {
         // me when i cast my class until it exceptions
         // return list.arr[index];
         return list.get(index);
     }
 
+    @Override
     public void clear() {
         super.clear();
         list.clear();
     }
 
+    @Override
     public void union(ZLocationSet s) {
         for (int i = s.keys.length() - 2; i > 0; i -= 3) {
-            add((int) s.keys.charAt(i), (int) s.keys.charAt(i + 1));
+            add(s.keys.charAt(i), s.keys.charAt(i + 1));
         }
     }
 
+    @Override
     public MapLocation[] getKeys() {
         MapLocation[] locs = new MapLocation[list.length];
         for (int i = list.length; --i >= 0;) {

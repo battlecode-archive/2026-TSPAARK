@@ -1,8 +1,12 @@
 package Charlie;
 
+import java.util.Iterator;
 import battlecode.common.MapLocation;
 
-public class ZLocationSet {
+/**
+ * Stringbuilder location set. Fast add/remove/contains with slow indexing/iteration.
+ */
+public class ZLocationSet implements Iterable<MapLocation> {
     public final StringBuilder keys = new StringBuilder();
     public int size = 0;
 
@@ -66,6 +70,10 @@ public class ZLocationSet {
         return keys.indexOf("^" + (char) x + (char) y) >= 0;
     }
 
+    public MapLocation get(int index) {
+        return new MapLocation(keys.charAt(index * 3 + 1), keys.charAt(index * 3 + 2));
+    }
+
     public int indexOf(MapLocation loc) {
         return (keys.indexOf("^" + (char) (loc.x) + (char) (loc.y)) + 3) / 3 - 1;
     }
@@ -89,15 +97,44 @@ public class ZLocationSet {
 
     public void union(ZLocationSet s) {
         for (int i = s.keys.length() - 2; i > 0; i -= 3) {
-            add((int) s.keys.charAt(i), (int) s.keys.charAt(i + 1));
+            add(s.keys.charAt(i), s.keys.charAt(i + 1));
         }
     }
 
     public MapLocation[] getKeys() {
         MapLocation[] locs = new MapLocation[size];
         for (int i = keys.length() - 2; i > 0; i -= 3) {
-            locs[i / 3] = new MapLocation((int) keys.charAt(i), (int) keys.charAt(i + 1));
+            locs[i / 3] = new MapLocation(keys.charAt(i), keys.charAt(i + 1));
         }
         return locs;
+    }
+
+    @Override
+    public Iterator<MapLocation> iterator() {
+        return new ZLocationSetIterator(this);
+    }
+
+    public class ZLocationSetIterator implements Iterator<MapLocation> {
+        public final ZLocationSet set;
+        private final StringBuilder keys;
+        private int index = 0;
+        private int length;
+
+        public ZLocationSetIterator(ZLocationSet set) {
+            this.set = set;
+            keys = set.keys;
+            length = set.keys.length() / 3;
+        }
+
+        @Override
+        public boolean hasNext() {
+            return index < length;
+        }
+
+        @Override
+        public MapLocation next() {
+            return new MapLocation(keys.charAt(index * 3 + 1), keys.charAt(index++ * 3 + 2));
+        }
+
     }
 }

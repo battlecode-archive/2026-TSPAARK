@@ -237,19 +237,23 @@ public class G {
 
     // safe indicators
     public static void setIndicatorDotSafe(MapLocation loc, int r, int b, int g) throws GameActionException {
-        if (rc.onTheMap(loc)) {
+        if (loc != null && rc.onTheMap(loc)) {
             rc.setIndicatorDot(loc, r, b, g);
         }
     }
 
     public static void setIndicatorLineSafe(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
-        if (rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
+        if (loc1 != null && loc2 != null && rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
             rc.setIndicatorLine(loc1, loc2, r, g, b);
         }
     }
 
     public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
-        rc.setIndicatorLine(new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y))), new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y))), r, g, b);
+        if (loc1 != null && loc2 != null) {
+            loc1 = new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y)));
+            loc2 = new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y)));
+            rc.setIndicatorLine(loc1, loc2, r, g, b);
+        }
     }
 
     // thing
