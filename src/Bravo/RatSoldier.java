@@ -4,8 +4,8 @@ import battlecode.common.*;
 
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
-    public static final boolean ENABLE_CAT_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_CAT_MICRO_INDICATORS = false;
 
     /**
      * State machine of rat soldier. Documentation here!!!
@@ -744,13 +744,11 @@ public class RatSoldier {
                                 doThrowMicro();
                             }
                         }
-                    } else {
-
-                        if (G.rc.canCarryRat(targetLoc)) {
-                            G.rc.carryRat(targetLoc);
-                            doThrowMicro();
-                        }
+                    } else if (G.rc.canCarryRat(targetLoc)) {
+                        G.rc.carryRat(targetLoc);
+                        doThrowMicro();
                     }
+                    
                 }
             }
 
@@ -919,6 +917,18 @@ public class RatSoldier {
         }
     }
 
+    // pre stuff
+
+    private static void tryPickupCheese() throws GameActionException {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+    }
+
     // explore
 
     private static int eastCloser() {
@@ -990,16 +1000,6 @@ public class RatSoldier {
             }
         }
         return farthestCheese;
-    }
-
-    private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
-            }
-        }
     }
 
     // combat
@@ -1163,7 +1163,9 @@ public class RatSoldier {
         }
 
         if (bestDir != null) {
-            Motion.turn(bestDir);
+            if (G.facing != bestDir) {
+                Motion.turn(bestDir);
+            }
             if (G.rc.getDirection() == bestDir) {
                 G.rc.throwRat();
             }

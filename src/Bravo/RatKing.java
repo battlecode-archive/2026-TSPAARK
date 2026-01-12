@@ -3,7 +3,7 @@ package Bravo;
 import battlecode.common.*;
 
 public class RatKing {
-    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
 
     /**
      * State machine of rat king. Documentation here!!!
@@ -408,7 +408,17 @@ public class RatKing {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
-            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            // if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            
+            if (G.rc.isMovementReady()) {
+                if (G.rc.canMove(dirAway)) {
+                    G.rc.move(dirAway);
+                } else if (G.rc.canMove(dirAway.rotateRight())) {
+                    G.rc.move(dirAway.rotateRight());
+                } else if (G.rc.canMove(dirAway.rotateLeft())) {
+                    G.rc.move(dirAway.rotateLeft());
+                }
+            }
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
@@ -492,7 +502,14 @@ public class RatKing {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
 
-                Motion.move(opponentLocation.directionTo(G.me));
+                // Motion.move(opponentLocation.directionTo(G.me));
+
+                Direction dirAway = opponentLocation.directionTo(G.me);
+                if (G.rc.isMovementReady()) {
+                    if (G.rc.canMove(dirAway)) {
+                        G.rc.move(dirAway);
+                    }
+                }
 
                 if (G.rc.isActionReady()) {
                     int allyBabyRatsCount = 0;
@@ -530,6 +547,31 @@ public class RatKing {
 
     // post
 
+    private static void runPost() throws GameActionException {
+        // running explore again because king doesn't spawn bots when fleeing
+        // TODO: this is weird and spawning should be separate
+        runExplore();
+        // Set mode indicators AFTER moving
+        tryPickupCheese();
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+
+            // Mine Indicators from Alfa
+            for (int i = 0; i < G.cheeseMines.size(); i++) {
+                MapLocation mine = G.cheeseMines.get(i);
+                // Center dot (greenest)
+                G.setIndicatorDotSafe(mine, 0, 255, 0);
+    
+                // // Surrounding dots (paler green)
+                // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
+                // G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
+                // }
+            }
+        }
+    }
+
+    // pre stuff
+    
     private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
@@ -540,27 +582,6 @@ public class RatKing {
         }
     }
 
-    private static void runPost() throws GameActionException {
-
-        // Set mode indicators AFTER moving
-        runExplore();
-        if (G.ENABLE_INDICATORS)
-            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
-
-        // Mine Indicators from Alfa
-        for (int i = 0; i < G.cheeseMines.size(); i++) {
-            MapLocation mine = G.cheeseMines.get(i);
-            // Center dot (greenest)
-            G.setIndicatorDotSafe(mine, 0, 255, 0);
-
-            // // Surrounding dots (paler green)
-            // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-            // G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
-            // }
-        }
-
-        tryPickupCheese();
-    }
 
     // spawning explore rats
 

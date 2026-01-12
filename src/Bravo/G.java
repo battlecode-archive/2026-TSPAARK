@@ -3,8 +3,6 @@ package Bravo;
 import battlecode.common.*;
 
 public class G {
-    public static final boolean ENABLE_INDICATORS = true;
-
     // robot things that dont change
     public static RobotController rc;
     public static Team team;
