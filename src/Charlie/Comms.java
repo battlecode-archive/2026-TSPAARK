@@ -29,6 +29,58 @@ public class Comms {
         public static final int KING_SPAM_Y = 8;
     }
 
+    // global array helpers
+
+    public final static MapLocation[] kings = new MapLocation[5];
+
+    public static void updateSoldier() throws GameActionException {
+
+    }
+
+    private static int mineWriteIndex = 0;
+    public static void updateKing() throws GameActionException {
+        // TODO: see Comms.java
+        if (G.roundSpawned == 1) {
+            int encodedLocation = Comms.packLocation8(G.me);
+            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
+        }
+
+        // squeaks still from Alfa
+        Message[] squeaks = G.rc.readSqueaks(-1);
+        for (Message squeak : squeaks) {
+            int message = squeak.getBytes();
+            int squeakType = message & 0b111;
+            if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
+                int mineData = message >>> 3;
+                MapLocation mineLocation = Comms.unpackLocation12(mineData);
+
+                boolean knownMine = false;
+                for (int i = 0; i < G.cheeseMines.size(); i++) {
+                    if (G.cheeseMines.get(i).equals(mineLocation)) {
+                        knownMine = true;
+                        break;
+                    }
+                }
+                if (!knownMine) {
+                    G.cheeseMines.add(mineLocation);
+                }
+            }
+        }
+
+        // rotating cheese mines!!!
+        if (!G.cheeseMines.isEmpty()) {
+            if (mineWriteIndex >= G.cheeseMines.size()) {
+                mineWriteIndex = 0; // Wrap around
+            }
+            MapLocation mineLocation = G.cheeseMines.get(mineWriteIndex);
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
+            mineWriteIndex++;
+        } else {
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
+        }
+    }
+
     // squeak infos
 
     public static int constructMessage(int type, int message) {
@@ -39,10 +91,10 @@ public class Comms {
 
     }
 
-    public static void squeakCombatInfo() {
+    public static void broadcastCombatInfo() {
 
     }
-    
+
     // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */

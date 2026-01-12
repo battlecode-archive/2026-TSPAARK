@@ -107,7 +107,6 @@ public class RatSoldier {
     private static int scoutingStartedTurn = -1;
 
     // attack condition thing
-    // private static int previousHealth = 20;
     private static RobotInfo attackTarget = null;
 
     // gather/collect/econ stuff
@@ -161,13 +160,13 @@ public class RatSoldier {
     // pre
 
     private static void runPre() throws GameActionException {
+        Comms.updateSoldier();
+
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
+
         tryPickupCheese();
-        // if (G.round == G.roundSpawned) {
-        // previousHealth = G.rc.getHealth();
-        // }
 
         // king spam will override everything (holy massive if statement)
         if (G.roundSpawned >= 1900 || G.round >= 1900 && (mode == Mode.EXPLORE || mode == Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= 4 * (2000 - G.round) && mode != Mode.COMBAT && mode != Mode.DEFEND))) {
@@ -932,7 +931,9 @@ public class RatSoldier {
 
     private static void runPost() throws GameActionException {
         tryPickupCheese();
-        // previousHealth = G.rc.getHealth();
+
+        Comms.broadcastCombatInfo();
+        Comms.spreadPOIInfo();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);

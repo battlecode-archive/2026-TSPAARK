@@ -39,7 +39,7 @@ public class Comms {
 
     }
 
-    public static void squeakCombatInfo() {
+    public static void broadcastCombatInfo() {
 
     }
     

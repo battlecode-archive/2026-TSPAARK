@@ -50,7 +50,6 @@ public class RatKirk {
     private static Mode mode = Mode.EXPLORE;
 
     // pre
-    private static int nextMineToWriteIndex = 0;
     private static int initialTrapsBuilt = 0;
     // defense stuff
     private static boolean isFleeing = false;
@@ -85,13 +84,9 @@ public class RatKirk {
     // pre
 
     private static void runPre() throws GameActionException {
+        Comms.updateKing();
         tryPickupCheese();
-        // will fix this later to actually fit all kings
-        // TODO: see Comms.java
-        if (G.roundSpawned == 1) {
-            int encodedLocation = Comms.packLocation8(G.me);
-            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
-        }
+        
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
@@ -110,40 +105,6 @@ public class RatKirk {
             }
         }
 
-        // Squeak Handling from Alfa
-        Message[] squeaks = G.rc.readSqueaks(-1);
-        for (Message squeak : squeaks) {
-            int message = squeak.getBytes();
-            int squeakType = message & 0b111;
-            if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
-                int mineData = message >>> 3;
-                MapLocation mineLocation = Comms.unpackLocation12(mineData);
-
-                boolean knownMine = false;
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    if (G.cheeseMines.get(i).equals(mineLocation)) {
-                        knownMine = true;
-                        break;
-                    }
-                }
-                if (!knownMine) {
-                    G.cheeseMines.add(mineLocation);
-                }
-            }
-        }
-
-        if (!G.cheeseMines.isEmpty()) {
-            if (nextMineToWriteIndex >= G.cheeseMines.size()) {
-                nextMineToWriteIndex = 0; // Wrap around
-            }
-            MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
-            nextMineToWriteIndex++;
-        } else {
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
-        }
-
         // Create lots of kings and spawn rats if possible after round 1900
         if (G.round == 1900) {
             G.rc.setTimelineMarker("King Spam", 255, 255, 0);
@@ -159,6 +120,9 @@ public class RatKirk {
                 // last ditch just put it on self and hope it works
                 G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, G.me.x);
                 G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, G.me.y);
+            } else {
+                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, newLoc.x);
+                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, newLoc.y);
             }
         }
         if (G.round >= 1900) {

@@ -910,6 +910,9 @@ public class RatSoldier {
 
     private static void runPost() throws GameActionException {
         tryPickupCheese();
+        
+        Comms.broadcastCombatInfo();
+        Comms.spreadPOIInfo();
         // previousHealth = G.rc.getHealth();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
