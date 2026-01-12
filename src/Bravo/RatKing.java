@@ -132,9 +132,11 @@ public class RatKing {
                 nextMineToWriteIndex = 0; // Wrap around
             }
             MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1);
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
             G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
             nextMineToWriteIndex++;
+        } else {
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
         }
 
         // Create lots of kings and spawn rats if possible after round 1900
@@ -404,9 +406,9 @@ public class RatKing {
     private static void runDefendCat() throws GameActionException {
         if (G.cats.length > 0) {
             MapLocation catLocation = G.cats.get(0).getLocation();
+            Direction dirAway = catLocation.directionTo(G.me);
 
-            // bugnav doesnt rely on mapInfo, just canMove
-            Motion.bugnavAway(catLocation);
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
@@ -489,7 +491,8 @@ public class RatKing {
             if (closestOpponent != null) {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
-                Motion.bugnavAway(opponentLocation);
+
+                Motion.move(opponentLocation.directionTo(G.me));
 
                 if (G.rc.isActionReady()) {
                     int allyBabyRatsCount = 0;

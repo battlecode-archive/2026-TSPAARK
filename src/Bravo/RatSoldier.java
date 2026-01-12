@@ -177,7 +177,7 @@ public class RatSoldier {
         // cheese mines get rotated through array each turn
         int mineX = G.rc.readSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X);
         int mineY = G.rc.readSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y);
-        if (mineX > 0) { // King adds 1 to avoid 0
+        if (mineX > 0) { // x range shifted by 1 so 0 is now "no position"
             MapLocation mineLocation = new MapLocation(mineX - 1, mineY);
             G.cheeseMines.add(mineLocation); // Add to known mines
             // Do NOT add to G.newCheeseMineQueue as it came from the king
