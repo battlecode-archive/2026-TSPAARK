@@ -261,7 +261,7 @@ public class RatSoldier {
             Direction dirToMe = cat.getLocation().directionTo(G.me);
             int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
             if (angle > 2 && angle < 6) { // cat is facing away
-                mode = Mode.COMBAT_CAT;
+//                mode = Mode.COMBAT_CAT;
             }
         }
     }
@@ -647,6 +647,34 @@ public class RatSoldier {
 
     private static void runReturnKing() throws GameActionException {}
 
+    private static void handleThrowAttack(MapLocation targetLoc, RobotInfo attackTarget) throws GameActionException {
+        int myHealth = G.rc.getHealth();
+        int oppHealth = attackTarget.getHealth();
+        if (oppHealth == myHealth) {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
+            }
+        } else if (oppHealth < myHealth) {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc);
+            }
+        } else if (oppHealth - 2 < myHealth) {
+            if (G.rc.canAttack(targetLoc, Math.max(2, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(2, oppHealth - 9 - myHealth));
+            }
+        } else if (G.rc.getRawCheese() >= 100 && oppHealth - 8 < myHealth) {
+            if (G.rc.canAttack(targetLoc, Math.max(50, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(50, oppHealth - 9 - myHealth));
+            }
+        } else {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
+            }
+        }
+
+//        G.indicatorString.append("THP:").append(G.rc.senseRobot(attackTarget.getID()).getHealth()).append(" ");
+    }
+
     private static void runCombat() throws GameActionException {
         // Defensive trap placement
         if (G.round < 100) {
@@ -696,7 +724,7 @@ public class RatSoldier {
 
         MapLocation[] positiveTargets;
 
-        if (G.rc.getHealth() > attackTarget.getHealth()) {
+        if (G.rc.getHealth() > attackTarget.getHealth() || G.rc.getHealth() > attackTarget.getHealth() - 12 && G.rc.isActionReady() || G.rc.getRawCheese() >= 100 && G.rc.isMovementReady() && G.rc.isActionReady() && (G.rc.getHealth() > attackTarget.getHealth() - 18)) {
             positiveTargets = new MapLocation[] {targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight()), targetLoc.add(counterDirection.opposite()),
                     targetLoc.add(counterDirection.opposite().rotateLeft()), targetLoc.add(counterDirection.opposite().rotateRight()), targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
                     targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())};
@@ -742,11 +770,23 @@ public class RatSoldier {
                             if (G.rc.canCarryRat(targetLoc)) {
                                 G.rc.carryRat(targetLoc);
                                 doThrowMicro();
+                            } else {
+                                handleThrowAttack(targetLoc, attackTarget);
+                                if (G.rc.canTurn()) {
+                                    Motion.turn(G.me.directionTo(targetLoc));
+                                }
                             }
                         }
-                    } else if (G.rc.canCarryRat(targetLoc)) {
-                        G.rc.carryRat(targetLoc);
-                        doThrowMicro();
+                    }  else {
+                        if (G.rc.canCarryRat(targetLoc)) {
+                            G.rc.carryRat(targetLoc);
+                            doThrowMicro();
+                        } else {
+                            handleThrowAttack(targetLoc, attackTarget);
+                            if (G.rc.canTurn()) {
+                                Motion.turn(G.me.directionTo(targetLoc));
+                            }
+                        }
                     }
                     
                 }
