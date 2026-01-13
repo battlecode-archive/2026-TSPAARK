@@ -32,7 +32,7 @@ public class Comms {
         public static final int KING_MINE_BROADCAST_START = 5;
         /**
          * Target location to create new king near.<br>
-         * - stride of 2: 1 bit flag, 6 bit location x / 6 bit location y
+         * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
         public static final int NEW_KING_LOCATION = 15;
     }
@@ -63,20 +63,26 @@ public class Comms {
 
         nearbyKingNuclei.clear();
         squeaks = G.rc.readSqueaks(-1);
+        int thisId = G.rc.getID(), roundCutoff = G.round - 1;
         for (Message squeak : squeaks) {
-            int message = squeak.getBytes();
-            switch (extractMessageType(message)) {
-                case MessageType.CAT -> {
-                    // idk
-                }
-                case MessageType.MINE -> {
-                    G.cheeseMines.add(unpackLocation12(extractMessageData(message)));
-                }
-                case MessageType.OPPONENT -> {
-                    // TODO: opponent grid
-                }
-                case MessageType.KING_NUCLEUS -> {
-                    nearbyKingNuclei.add(squeak.getSource());
+            if (squeak.getSenderID() != thisId && squeak.getRound() >= roundCutoff) {
+                int message = squeak.getBytes();
+                switch (extractMessageType(message)) {
+                    case MessageType.CAT -> {
+                        // idk
+                    }
+                    case MessageType.MINE -> {
+                        MapLocation loc = unpackLocation12(extractMessageData(message));
+                        if (G.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
+                            G.newCheeseMineQueue.offer(loc);
+                        }
+                    }
+                    case MessageType.OPPONENT -> {
+                        // TODO: opponent grid
+                    }
+                    case MessageType.KING_NUCLEUS -> {
+                        nearbyKingNuclei.add(squeak.getSource());
+                    }
                 }
             }
         }

@@ -117,6 +117,8 @@ public class RatSoldier {
     private static RobotInfo attackTarget = null;
 
     // gather/collect/econ stuff
+    public static final int ECON_RET_CHEESE_THRESH = 50;
+    public static final int ECON_RET_TURN_THRESH = 10;
     private static MapLocation gatherTargetMine = null;
     private static MapLocation lastVisitedMine = null;
     private static boolean econFinishedBy10Turns = false;
@@ -130,9 +132,11 @@ public class RatSoldier {
     // spam kings
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40;
     private static MapLocation newKingTarget = null;
+    private static MapLocation lastArrayNewKingTarget = null;
     private static boolean newKingTargetObstructed = false;
     private static boolean foundKingNucleus = false;
     private static boolean isKingNucleus = false;
+    private static int nucleusSearchCooldown = 0;
 
     public static void run() throws GameActionException {
         runPre();
@@ -291,15 +295,16 @@ public class RatSoldier {
     }
 
     private static void checkCombatCatConditions() throws GameActionException {
-        if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
-            RobotInfo cat = G.cats.get(0);
-            Direction catDir = cat.getDirection();
-            Direction dirToMe = cat.getLocation().directionTo(G.me);
-            int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-            if (angle > 2 && angle < 6) { // cat is facing away
-                mode = Mode.COMBAT_CAT;
-            }
-        }
+        // TODO: re-implement this mode? cats are too difficult to easily kite now
+        // if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
+        // RobotInfo cat = G.cats.get(0);
+        // Direction catDir = cat.getDirection();
+        // Direction dirToMe = cat.getLocation().directionTo(G.me);
+        // int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
+        // if (angle > 2 && angle < 6) { // cat is facing away
+        // mode = Mode.COMBAT_CAT;
+        // }
+        // }
     }
 
     private static void checkKingSpamConditions() throws GameActionException {
@@ -307,8 +312,30 @@ public class RatSoldier {
         int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX > 0) {
             // drop all explore but only do economy if cheese sufficient
-            if (mode == Mode.EXPLORE || mode == Mode.ALFA_EXPLORE || mode == Mode.RETURN_KING || (G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - G.round) && mode != Mode.COMBAT && mode != Mode.DEFEND)) {
-                mode = Mode.CREATE_KING;
+            // returning to king means slow rats + we need the cheese
+            switch (mode) {
+                case EXPLORE_CARDINAL:
+                case EXPLORE:
+                case SCOUT_CHEESE:
+                case ALFA_EXPLORE:
+                    // all of these cna be interrupted by create king call
+                    mode = Mode.CREATE_KING;
+                    break;
+                case ECON_MINE:
+                case ECON_COLLECT:
+                case COMBAT_CAT:
+                case BAIT_CAT:
+                    // these only get interrupted with sufficient cheese
+                    if (G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - G.round)) {
+                        mode = Mode.CREATE_KING;
+                    }
+                    break;
+                case RETURN_KING:
+                case COMBAT:
+                case DEFEND:
+                case CREATE_KING:
+                    // these can't be interrupted at all
+                    break;
             }
         }
     }
@@ -388,6 +415,8 @@ public class RatSoldier {
             mode = Mode.EXPLORE;
             return;
         }
+
+        Motion.treatDirtAsPassable = true;
     }
 
     private static void checkAlfaExplore() throws GameActionException {
@@ -453,13 +482,13 @@ public class RatSoldier {
 
     private static void checkEconCollect() throws GameActionException {
         if (collectStartedTurn != -1) { // if harvesting
-            if (G.rc.getRawCheese() >= 250) {
+            if (G.rc.getRawCheese() >= ECON_RET_CHEESE_THRESH) {
                 econFinishedBy10Turns = false;
                 mode = Mode.RETURN_KING;
                 resetGatherCollectState();
                 return;
             }
-            if (G.round - collectStartedTurn > 10) {
+            if (G.round - collectStartedTurn > ECON_RET_TURN_THRESH) {
                 econFinishedBy10Turns = true;
                 mode = Mode.RETURN_KING;
                 resetGatherCollectState();
@@ -475,6 +504,7 @@ public class RatSoldier {
             mode = Mode.ECON_MINE;
             checkEconMine();
         }
+
         Motion.treatDirtAsPassable = true;
     }
 
@@ -485,6 +515,8 @@ public class RatSoldier {
             checkExplore();
             return;
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkCombatCat() throws GameActionException {
@@ -492,6 +524,8 @@ public class RatSoldier {
             mode = Mode.EXPLORE;
             checkExplore();
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkBaitCat() throws GameActionException {
@@ -504,6 +538,8 @@ public class RatSoldier {
             baitCatMoveAwayCounter = 0;
             checkExplore();
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkDefend() throws GameActionException {}
@@ -514,11 +550,26 @@ public class RatSoldier {
         if (spamX == 0) {
             mode = Mode.EXPLORE;
             newKingTarget = null;
+            lastArrayNewKingTarget = null;
             newKingTargetObstructed = false;
             foundKingNucleus = false;
             isKingNucleus = false;
             return;
         }
+        int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
+        MapLocation target = new MapLocation(spamX & 0b111111, spamY);
+        if (newKingTarget == null || !target.equals(lastArrayNewKingTarget)) {
+            newKingTarget = target;
+            newKingTargetObstructed = false;
+            foundKingNucleus = false;
+            isKingNucleus = false;
+            nucleusSearchCooldown = 6; // prevent previous nuclei squeaks from being processed
+            G.indicatorString.append("LOC_RESET ");
+        }
+        lastArrayNewKingTarget = target;
+        nucleusSearchCooldown--;
+
+        Motion.treatDirtAsPassable = true;
     }
 
     // state machine execution
@@ -977,15 +1028,10 @@ public class RatSoldier {
     private static void runDefend() throws GameActionException {}
 
     private static void runCreateKing() throws GameActionException {
-        if (newKingTarget == null) {
-            int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
-            int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
-            newKingTarget = new MapLocation(spamX & 0b111111, spamY);
-        }
         // path to target first, and if obstructed, spread and greedily become king center
         // we might end up making a lot of kings accidentally but whatever
         // if however there's a nearby king nuclei we go there
-        if (!foundKingNucleus && !Comms.nearbyKingNuclei.isEmpty()) {
+        if (!foundKingNucleus && !Comms.nearbyKingNuclei.isEmpty() && nucleusSearchCooldown <= 0) {
             newKingTarget = G.getClosest(Comms.nearbyKingNuclei.getKeys());
             foundKingNucleus = true;
             G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(" ");
@@ -1005,10 +1051,12 @@ public class RatSoldier {
             }
             G.indicatorString.append("IS_NUCLEUS ");
             if (ENABLE_INDICATORS) {
-                G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), mode.r, mode.g, mode.b);
-                G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), mode.r, mode.g, mode.b);
-                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), mode.r, mode.g, mode.b);
-                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), mode.r, mode.g, mode.b);
+                G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                G.setIndicatorLineSafe(G.me, newKingTarget, 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), 255, 100, 0);
             }
         } else {
             // don't randomly create a king nucleus out in the middle of nowhere (and no redundant checks)
@@ -1020,9 +1068,9 @@ public class RatSoldier {
                         break;
                     }
                 }
-                System.out.println(Arrays.toString(G.allyRobots.arr));
+                RobotInfo r;
                 for (int i = G.allyRobots.size(); --i >= 0;) {
-                    if (G.allyRobots.get(i).getType() == UnitType.RAT_KING && G.allyRobots.get(i).getLocation().isAdjacentTo(newKingTarget)) {
+                    if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING && G.getChebyshevDistance(r.getLocation(), newKingTarget) <= 2) {
                         newKingTargetObstructed = true;
                         break;
                     }
@@ -1031,6 +1079,7 @@ public class RatSoldier {
             if (newKingTargetObstructed) {
                 // greedily grab locations (using all the bytecode in the world to do so)
                 Motion.spreadRandomly();
+                G.indicatorString.append("OBSTRUCTED ");
                 MapLocation seedLoc = getNewKingNucleusLocationCodegen();
                 if (seedLoc != null) {
                     newKingTarget = seedLoc;
@@ -1043,6 +1092,7 @@ public class RatSoldier {
                     G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
                     if (ENABLE_INDICATORS) {
                         G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me, newKingTarget, 255, 100, 0);
                         G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHWEST), newKingTarget.add(Direction.NORTHEAST), 255, 100, 0);
                         G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHEAST), newKingTarget.add(Direction.SOUTHEAST), 255, 100, 0);
                         G.setIndicatorLineSafe(newKingTarget.add(Direction.SOUTHEAST), newKingTarget.add(Direction.SOUTHWEST), 255, 100, 0);
@@ -1058,7 +1108,10 @@ public class RatSoldier {
                 }
                 Motion.lookbackPriorityTarget = newKingTarget;
                 if (numRats < 7) {
-                    Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
+                    if (!G.me.isAdjacentTo(newKingTarget) || !G.rc.canSenseRobotAtLocation(newKingTarget)) {
+                        // sit there once we're there (but also become nucleus if no nucleus)
+                        Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
+                    }
                     G.indicatorString.append("NUCLEUS_<7 ");
                 } else if (numRats > 7 && G.getChebyshevDistance(G.me, newKingTarget) <= 2) {
                     Motion.bugnavAway(newKingTarget, Motion.lookbackMicro);
@@ -1073,15 +1126,28 @@ public class RatSoldier {
                     isKingNucleus = true;
                     G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
                     if (ENABLE_INDICATORS) {
-                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), mode.r, mode.g, mode.b);
-                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), mode.r, mode.g, mode.b);
-                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), mode.r, mode.g, mode.b);
-                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), mode.r, mode.g, mode.b);
+                        G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), 255, 100, 0);
                     }
                 }
                 if (ENABLE_INDICATORS) {
                     G.setIndicatorLineSafe(G.me, newKingTarget, mode.r, mode.g, mode.b);
+                    G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
                 }
+            }
+        }
+        // just in case we have cheese
+        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
+            // very aggressively transfer cheese
+            if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
+                G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
+            }
+            // Squeak new mine locations
+            if (Comms.canSqueak() && !G.newCheeseMineQueue.isEmpty()) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.poll())));
             }
         }
     }
@@ -1358,15 +1424,15 @@ public class RatSoldier {
     private static MapLocation getNewKingNucleusLocationCodegen() throws GameActionException {
         // middle square is put first since getting is just get first
         ZLocationSet locs = new ZLocationSet();
-        locs.add(G.me.translate(1, 1));
-        locs.add(G.me.translate(0, 0));
-        locs.add(G.me.translate(1, 0));
-        locs.add(G.me.translate(2, 0));
-        locs.add(G.me.translate(2, 1));
-        locs.add(G.me.translate(2, 2));
-        locs.add(G.me.translate(1, 2));
-        locs.add(G.me.translate(0, 2));
-        locs.add(G.me.translate(0, 1));
+        locs.add(new MapLocation(1, 1));
+        locs.add(new MapLocation(0, 0));
+        locs.add(new MapLocation(1, 0));
+        locs.add(new MapLocation(2, 0));
+        locs.add(new MapLocation(2, 1));
+        locs.add(new MapLocation(2, 2));
+        locs.add(new MapLocation(1, 2));
+        locs.add(new MapLocation(0, 2));
+        locs.add(new MapLocation(0, 1));
         int i, w = G.mapWidth, m = G.me.y * w + G.me.x;
         if (((!G.rc.onTheMap(G.me.translate(-2, -2)) || (G.mapData[(i = m + -2 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && false)
                 || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || (G.mapData[(i = m + -2 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && false)
@@ -1405,14 +1471,38 @@ public class RatSoldier {
             ; // remove the last && false to stop "dead code" warnings
         if (locs.isEmpty())
             return null;
-        if (ENABLE_INDICATORS) {
-            for (MapLocation l : locs) {
-                G.setIndicatorDotSafe(G.me.translate(l.x - 3, l.y - 3), 255, 180, 0);
+        // non-codegen king exclusion (still expensive)
+        ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
+        RobotInfo r;
+        for (i = G.allyRobots.size(); --i >= 0;) {
+            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
+                // different relative
+                ratKings.add(r.getLocation().translate(-G.me.x + 1, -G.me.y + 1));
             }
         }
-        if (locs.contains(1, 1))
+        ZLocationSet filtered = locs;
+        if (!ratKings.isEmpty()) {
+            // expensive copy
+            filtered = new ZLocationSet();
+            filtered.union(locs);
+            for (MapLocation check : locs) {
+                for (i = ratKings.size(); --i >= 0;) {
+                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+                        filtered.remove(check);
+                    }
+                }
+            }
+        }
+        if (filtered.isEmpty())
+            return null;
+        if (ENABLE_INDICATORS) {
+            for (MapLocation l : filtered) {
+                G.setIndicatorDotSafe(G.me.translate(l.x - 1, l.y - 1), 255, 180, 0);
+            }
+        }
+        if (filtered.contains(1, 1))
             return G.me;
-        return (locs.get(ZRandom.randInt(locs.size())).translate(G.me.x - 1, G.me.y - 1));
+        return (filtered.get(ZRandom.randInt(filtered.size())).translate(G.me.x - 1, G.me.y - 1));
     }
     // etc
 

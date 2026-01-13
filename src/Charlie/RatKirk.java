@@ -155,7 +155,7 @@ public class RatKirk {
         if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && kingIndex == 0) {
             G.indicatorString.append("KING_SPAM ");
             // update location when new king is made
-            if (Comms.kingCount > lastNumKings) {
+            if (Comms.kingCount > lastNumKings && Comms.kingCount < 5) {
                 G.indicatorString.append("NEW_KING_LOCATION ");
                 G.rc.setTimelineMarker("New king location", 255, 180, 0);
                 // first try to place near king within vision radius so it won't be obstructed
@@ -170,14 +170,23 @@ public class RatKirk {
                     // last ditch just put it on self and hope it works
                     G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x | 0b1000000);
                     G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
-                    if (ENABLE_INDICATORS)
+                    if (ENABLE_INDICATORS) {
                         G.setIndicatorDotSafe(G.me, 255, 100, 0);
+                    }
                 } else {
                     G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
                     G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
-                    if (ENABLE_INDICATORS)
+                    if (ENABLE_INDICATORS) {
                         G.setIndicatorDotSafe(newLoc, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me, newLoc, 255, 100, 0);
+                    }
                 }
+            }
+            if (Comms.kingCount > lastNumKings && Comms.kingCount == 5) {
+                // ok thats enough
+                // i have no idea if this will work as intended this whole thing is jank
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
             }
             lastNumKings = Comms.kingCount;
         }
@@ -665,12 +674,36 @@ public class RatKirk {
             ; // remove the last && false to stop "dead code" warnings
         if (locs.isEmpty())
             return null;
+        // non-codegen king exclusion (this is like 4k bytecode lmao)
+        ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
+        RobotInfo r;
+        for (int i = G.allyRobots.size(); --i >= 0;) {
+            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
+                // oops relative
+                ratKings.add(r.getLocation().translate(-G.me.x + 3, -G.me.y + 3));
+            }
+        }
+        ZLocationSet filtered = locs;
+        if (!ratKings.isEmpty()) {
+            // expensive copy
+            filtered = new ZLocationSet();
+            filtered.union(locs);
+            for (MapLocation check : locs) {
+                for (int i = ratKings.size(); --i >= 0;) {
+                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+                        filtered.remove(check);
+                    }
+                }
+            }
+        }
+        if (filtered.isEmpty())
+            return null;
         if (ENABLE_INDICATORS) {
-            for (MapLocation l : locs) {
+            for (MapLocation l : filtered) {
                 G.setIndicatorDotSafe(G.me.translate(l.x - 3, l.y - 3), 255, 180, 0);
             }
         }
-        return (locs.get(ZRandom.randInt(locs.size())).translate(G.me.x - 3, G.me.y - 3));
+        return (filtered.get(ZRandom.randInt(filtered.size())).translate(G.me.x - 3, G.me.y - 3));
     }
 
     // spawning
