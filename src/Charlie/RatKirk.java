@@ -34,7 +34,7 @@ public class RatKirk {
          */
         REPOSITION(0, 0, 255, "REPO"); // blue
 
-        // NOTE: King spam indicators are orange (255, 180, 0)
+        // NOTE: New king location indicators are orange (255, 180, 0) and (255, 100, 0)
 
         public final int r, g, b;
         public final String shortname;
@@ -51,6 +51,9 @@ public class RatKirk {
 
     // pre
     private static int initialTrapsBuilt = 0;
+    // pre-comms
+    public static int kingIndex = -1;
+    private static int mineWriteIndex = 0;
     private static int lastNumKings = 0;
     public static final int KING_SPAM_START_ROUND = 1900;
     public static final int KING_SPAM_MIN_CHEESE = 100;
@@ -87,13 +90,16 @@ public class RatKirk {
     // pre
 
     private static void runPre() throws GameActionException {
-        Comms.updateKing();
+        // buh no cheese in client
+        G.indicatorString.append("CHEESE=").append(G.rc.getAllCheese()).append(" ");
 
-        tryPickupCheese();
+        runComms();
 
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
+
+        tryPickupCheese();
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -108,17 +114,53 @@ public class RatKirk {
                 }
             }
         }
+    }
+
+    private static void runComms() throws GameActionException {
+        // allocating kings to array
+        switch (G.round % 3) {
+            case 0 -> {
+                // kings allocate themselves
+                kingIndex = -1;
+                for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
+                    if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
+                        kingIndex = i;
+                        // add a bit to avoid 0
+                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me) | 0b100000000);
+                        break;
+                    }
+                }
+            }
+            // case 1 handled in updateTurn()
+            case 2 -> {
+                // king clears array
+                for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                    G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, 0);
+                }
+            }
+        }
+
+        // rotating cheese
+        if (!G.cheeseMines.isEmpty() && kingIndex >= 0) {
+            // 7th bit ensures >0
+            mineWriteIndex %= G.cheeseMines.size();
+            MapLocation loc = G.cheeseMines.get(mineWriteIndex++);
+            int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
+            G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
+            G.rc.writeSharedArray(wrIndex + 1, loc.y);
+        }
 
         // Create lots of kings and spawn rats if possible after round 1900
         // only do this if you're the first king (if that king dies a new king becomes the first king btw)
-        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && Comms.kingIndex == 0) {
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && kingIndex == 0) {
             G.indicatorString.append("KING_SPAM ");
             // update location when new king is made
-            if (lastNumKings > Comms.kingCount) {
-                G.rc.setTimelineMarker("King Spam", 255, 255, 0);
+            if (Comms.kingCount > lastNumKings) {
+                G.indicatorString.append("NEW_KING_LOCATION ");
+                G.rc.setTimelineMarker("New king location", 255, 180, 0);
                 // first try to place near king within vision radius so it won't be obstructed
                 // oh no the bytecode
-                MapLocation newLoc = createKingLocationCodegen();
+                MapLocation newLoc = getNewKingLocationCodegen();
                 G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
                 if (newLoc == null) {
                     newLoc = G.getClosest(G.cheeseMines.getKeys());
@@ -126,15 +168,19 @@ public class RatKirk {
                 if (newLoc == null) {
                     G.indicatorString.append("KING_SPAM_FAIL! ");
                     // last ditch just put it on self and hope it works
-                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, G.me.x | 0b1000000);
-                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, G.me.y);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x | 0b1000000);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
+                    if (ENABLE_INDICATORS)
+                        G.setIndicatorDotSafe(G.me, 255, 100, 0);
                 } else {
-                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, newLoc.x);
-                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, newLoc.y);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
+                    if (ENABLE_INDICATORS)
+                        G.setIndicatorDotSafe(newLoc, 255, 100, 0);
                 }
             }
+            lastNumKings = Comms.kingCount;
         }
-        lastNumKings = Comms.kingCount;
     }
 
     // state machine mode change
@@ -174,6 +220,8 @@ public class RatKirk {
     // state machine execution
 
     private static void runExplore() throws GameActionException {
+        // TODO: i have no idea why this is so complicated
+
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
             if (G.cheeseMines.isEmpty()) {
                 Motion.bugnavTowards(G.mapCenter);
@@ -521,19 +569,9 @@ public class RatKirk {
         }
     }
 
-    // pre stuff
+    // comms stage (mixed stuff)
 
-    private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
-            }
-        }
-    }
-
-    private static MapLocation createKingLocationCodegen() throws GameActionException {
+    private static MapLocation getNewKingLocationCodegen() throws GameActionException {
         ZLocationSet locs = new ZLocationSet();
         locs.add(1, 6);
         locs.add(2, 6);
@@ -649,4 +687,17 @@ public class RatKirk {
         }
         G.rc.buildRat(G.me.add(dir).add(dir));
     }
+
+    // etc
+
+    private static void tryPickupCheese() throws GameActionException {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+    }
+
 }

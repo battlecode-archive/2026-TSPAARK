@@ -130,6 +130,10 @@ public class G {
         return closest;
     }
 
+    public static MapLocation clampLocationToMap(MapLocation loc) {
+        return new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc.x)), Math.min(mapHeight - 1, Math.max(0, loc.y)));
+    }
+
     // global stuff things
 
     /** Run at start of game */
@@ -211,13 +215,12 @@ public class G {
     public static void updateMapData() {
         visibleMapInfos = rc.senseNearbyMapInfos();
         MapLocation loc;
-        MapLocation quantized;
         for (int i = visibleMapInfos.length; --i >= 0;) {
             loc = visibleMapInfos[i].getMapLocation();
             mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
             // also be updating cheese mines
-            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(quantized = Comms.quantizeToLocation8(loc))) {
-                newCheeseMineQueue.offer(quantized);
+            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
+                newCheeseMineQueue.offer(loc);
             }
         }
     }
@@ -330,9 +333,7 @@ public class G {
 
     public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
         if (loc1 != null && loc2 != null) {
-            loc1 = new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y)));
-            loc2 = new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y)));
-            rc.setIndicatorLine(loc1, loc2, r, g, b);
+            rc.setIndicatorLine(clampLocationToMap(loc1), clampLocationToMap(loc2), r, g, b);
         }
     }
 

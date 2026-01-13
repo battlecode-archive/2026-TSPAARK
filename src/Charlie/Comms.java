@@ -11,88 +11,100 @@ public class Comms {
         public static final int MINE = 1;
         /** Warn of opponent bots */
         public static final int OPPONENT = 2;
-        /** We can only have 4 types with the current system */
-        public static final int FOURTH_TYPE = 3;
+        /** Rats that mark themselves as the center of a new king spam this every round */
+        public static final int KING_NUCLEUS = 3;
     }
 
     public static class ArrayLocation {
-        // TODO: kings automatically allocate themselves a space through some rotating flag
-        // maybe do a %3 system where on 0 kings write their locations sequentially
-        // on 1 rat soldiers read
-        // on 2 the array is cleared to set up for another write
-        // rat kings dont move or spawn/die enough for the slowness to be a problem
+        /**
+         * King locations<br>
+         * - 1 bit flag, 8 bit location
+         */
         public static final int KING_LOCATION_START = 0;
+        /**
+         * Number of king locations and mine broadcasts
+         */
         public static final int KING_LOCATION_LENGTH = 5;
-        public static final int MINE_BROADCAST_X = 5;
-        public static final int MINE_BROADCAST_Y = 6;
-        public static final int KING_SPAM_X = 7;
-        public static final int KING_SPAM_Y = 8;
+        /**
+         * Rotating mine broadcasts.<br>
+         * - stride of 2: 1 bit flag, 6 bit location x / 6 bit location y
+         */
+        public static final int KING_MINE_BROADCAST_START = 5;
+        /**
+         * Target location to create new king near.<br>
+         * - stride of 2: 1 bit flag, 6 bit location x / 6 bit location y
+         */
+        public static final int NEW_KING_LOCATION = 15;
     }
 
     // global array helpers
 
-    public final static MapLocation[] kings = new MapLocation[5];
+    public final static MapLocation[] kings = new MapLocation[ArrayLocation.KING_LOCATION_LENGTH];
+    public static int kingCount = 0;
+    public static Message[] squeaks;
+    public final static ZLocationSet nearbyKingNuclei = new ZLocationSet();
 
-    public static void updateSoldier() throws GameActionException {
+    public static void updateTurn() throws GameActionException {
+        squeakCount = 0;
 
-    }
-
-    private static int mineWriteIndex = 0;
-    public static void updateKing() throws GameActionException {
-        // TODO: see Comms.java
-        if (G.roundSpawned == 1) {
-            int encodedLocation = Comms.packLocation8(G.me);
-            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
+        // read king locations every 3 rounds
+        if (G.round % 3 == 1) {
+            kingCount = 0;
+            for (int i = ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                int locInt = G.rc.readSharedArray(i + ArrayLocation.KING_LOCATION_START);
+                if (locInt > 0) {
+                    kings[i] = unpackLocation8(locInt);
+                    kingCount++;
+                } else {
+                    kings[i] = null;
+                }
+            }
         }
 
-        // squeaks still from Alfa
-        Message[] squeaks = G.rc.readSqueaks(-1);
+        nearbyKingNuclei.clear();
+        squeaks = G.rc.readSqueaks(-1);
         for (Message squeak : squeaks) {
             int message = squeak.getBytes();
-            int squeakType = message & 0b111;
-            if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
-                int mineData = message >>> 3;
-                MapLocation mineLocation = Comms.unpackLocation12(mineData);
-
-                boolean knownMine = false;
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    if (G.cheeseMines.get(i).equals(mineLocation)) {
-                        knownMine = true;
-                        break;
-                    }
+            switch (extractMessageType(message)) {
+                case MessageType.CAT -> {
+                    // idk
                 }
-                if (!knownMine) {
-                    G.cheeseMines.add(mineLocation);
+                case MessageType.MINE -> {
+                    G.cheeseMines.add(unpackLocation12(extractMessageData(message)));
+                }
+                case MessageType.OPPONENT -> {
+                    // TODO: opponent grid
+                }
+                case MessageType.KING_NUCLEUS -> {
+                    nearbyKingNuclei.add(squeak.getSource());
                 }
             }
         }
-
-        // rotating cheese mines!!!
-        if (!G.cheeseMines.isEmpty()) {
-            if (mineWriteIndex >= G.cheeseMines.size()) {
-                mineWriteIndex = 0; // Wrap around
-            }
-            MapLocation mineLocation = G.cheeseMines.get(mineWriteIndex);
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
-            mineWriteIndex++;
-        } else {
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
-        }
     }
 
-    // squeak infos
+    // squeak helpers (why is squeak count not part of the engine?)
 
-    public static int constructMessage(int type, int message) {
-        return message << 3 | type;
+    public static int squeakCount = 0;
+
+    public static boolean canSqueak() {
+        return squeakCount < GameConstants.MAX_MESSAGES_SENT_ROBOT;
     }
 
-    public static void spreadPOIInfo() {
-
+    public static boolean squeak(int message) {
+        squeakCount++;
+        return G.rc.squeak(message);
     }
 
-    public static void broadcastCombatInfo() {
+    public static int constructMessage(int type, int data) {
+        return data << 3 | type;
+    }
 
+    public static int extractMessageType(int message) {
+        return message & 0b111;
+    }
+
+    public static int extractMessageData(int message) {
+        return message >>> 3;
     }
 
     // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
@@ -105,7 +117,7 @@ public class Comms {
     /** Bitshift unpack a location from 8 bits, with 4x quantization and adjustment shift */
     public static MapLocation unpackLocation8(int n) {
         // location is shifted to be closer to the "center" of the 4x4 "tile" because packing is lossy
-        return new MapLocation((n & 0b1111) * 4 + 1, ((n >> 4) & 0b1111) * 4 + 1);
+        return new MapLocation((n & 0b1111) * 4 + 1, ((n >>> 4) & 0b1111) * 4 + 1);
     }
 
     /** Bitshift pack a location into 12 bits */
@@ -115,6 +127,11 @@ public class Comms {
 
     /** Bitshift unpack a location from 12 bits */
     public static MapLocation unpackLocation12(int n) {
-        return new MapLocation(n & 0b111111, (n >> 6) & 0b111111);
+        return new MapLocation(n & 0b111111, (n >>> 6) & 0b111111);
+    }
+
+    /** Helper for comparing locations with lossy compressed 8-bit locations */
+    public static MapLocation quantizeToLocation8(MapLocation loc) {
+        return new MapLocation((loc.x / 4) * 4, (loc.y / 4) * 4);
     }
 }
