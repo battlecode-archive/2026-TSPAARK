@@ -361,7 +361,6 @@ public class Motion {
             scores[destDir.rotateLeft().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
             scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
         }
-        // special spinning behavior if not moving
         int best = 8;
         for (int i = 9; --i >= 0;) {
             if (!canMoveSolidBots(G.ALL_DIRECTIONS[i]) && i != 8) {
@@ -384,7 +383,7 @@ public class Motion {
                 best = i;
             }
         }
-        // spinny center go weee
+        // special spinning behavior if not moving
         if (best == 8) {
             scores[17] = G.facing.rotateRight().rotateRight().ordinal();
         }

@@ -55,8 +55,8 @@ public class RatKirk {
     public static int kingIndex = -1;
     private static int mineWriteIndex = 0;
     private static int lastNumKings = 0;
-    public static final int KING_SPAM_START_ROUND = 1900;
-    public static final int KING_SPAM_MIN_CHEESE = 100;
+    public static final int KING_SPAM_START_ROUND = 1900; // OPTNET_PARAM
+    public static final int KING_SPAM_MIN_CHEESE = 100; // OPTNET_PARAM
     // defense stuff
     private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;

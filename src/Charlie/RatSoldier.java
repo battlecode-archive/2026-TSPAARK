@@ -1,6 +1,5 @@
 package Charlie;
 
-import java.util.Arrays;
 import battlecode.common.*;
 
 public class RatSoldier {
@@ -90,13 +89,14 @@ public class RatSoldier {
     public static MapLocation kingLocation;
 
     // pre
-    public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0;
+    public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0; // OPTNET_PARAM
 
     // cardinal explore
     private static Direction directionToExplore;
     private static MapLocation targetCardinalLocation;
 
     // normal explore
+    public static final int EXPL_PASS_DIRT_CHEESE_THRESH = 500; // OPTNET_PARAM
     private static Direction exploreDir = null;
     private static MapLocation exploreTarget = null;
     private static int turnStartedExploring = -1;
@@ -113,12 +113,16 @@ public class RatSoldier {
     private static MapLocation scoutingTarget = null;
     private static int scoutingStartedTurn = -1;
 
+    // return
+    public static final int RET_PASS_DIRT_CHEESE_THRESH = 100; // OPTNET_PARAM
+
     // attack condition thing
     private static RobotInfo attackTarget = null;
 
     // gather/collect/econ stuff
-    public static final int ECON_RET_CHEESE_THRESH = 50;
-    public static final int ECON_RET_TURN_THRESH = 10;
+    public static final int ECON_RET_CHEESE_THRESH = 50; // OPTNET_PARAM
+    public static final int ECON_RET_TURN_THRESH = 10; // OPTNET_PARAM
+    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 500; // OPTNET_PARAM
     private static MapLocation gatherTargetMine = null;
     private static MapLocation lastVisitedMine = null;
     private static boolean econFinishedBy10Turns = false;
@@ -130,7 +134,8 @@ public class RatSoldier {
     private static int lastCatSeenTurn = 0;
 
     // spam kings
-    public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40;
+    public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 400; // OPTNET_PARAM
+    public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
     private static MapLocation newKingTarget = null;
     private static MapLocation lastArrayNewKingTarget = null;
     private static boolean newKingTargetObstructed = false;
@@ -438,7 +443,7 @@ public class RatSoldier {
             mode = Mode.EXPLORE;
         }
 
-        Motion.treatDirtAsPassable = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > EXPL_PASS_DIRT_CHEESE_THRESH;
     }
 
     private static void checkEconMine() throws GameActionException {
@@ -477,7 +482,7 @@ public class RatSoldier {
             collectStartedTurn = G.round;
         }
 
-        Motion.treatDirtAsPassable = false;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
     }
 
     private static void checkEconCollect() throws GameActionException {
@@ -496,7 +501,7 @@ public class RatSoldier {
             }
         }
 
-        Motion.treatDirtAsPassable = false;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
     }
 
     private static void checkReturnKing() throws GameActionException {
@@ -505,7 +510,8 @@ public class RatSoldier {
             checkEconMine();
         }
 
-        Motion.treatDirtAsPassable = true;
+        // if the king has placed dirt around itself we don't want to get stuck
+        Motion.treatDirtAsPassable = G.me.distanceSquaredTo(kingLocation) <= 20 || G.rc.getAllCheese() > RET_PASS_DIRT_CHEESE_THRESH;
     }
 
     private static void checkCombat() throws GameActionException {
@@ -569,7 +575,7 @@ public class RatSoldier {
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;
 
-        Motion.treatDirtAsPassable = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > NEW_KING_PASS_DIRT_CHEESE_THRESH;
     }
 
     // state machine execution
