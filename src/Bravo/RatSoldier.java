@@ -431,7 +431,7 @@ public class RatSoldier {
 
     private static void checkEconCollect() throws GameActionException {
         if (collectStartedTurn != -1) { // if harvesting
-            if (G.rc.getRawCheese() >= 250) {
+            if (G.rc.getRawCheese() >= 40) {
                 econFinishedBy10Turns = false;
                 mode = Mode.RETURN_CARDINAL;
                 resetGatherCollectState();
