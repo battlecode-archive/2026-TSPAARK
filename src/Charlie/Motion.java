@@ -461,8 +461,8 @@ public class Motion {
             // prefer facing toward priority location, if set
             if (lookbackPriorityTarget != null) {
                 Direction priorityDir = G.me.directionTo(lookbackPriorityTarget);
-                turnScores[priorityDir.ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                 if (priorityDir != Direction.CENTER) {
+                    turnScores[priorityDir.ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                     turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                     turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                 }
