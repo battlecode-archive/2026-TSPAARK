@@ -415,6 +415,8 @@ public class RatSoldier {
             mode = Mode.EXPLORE;
             return;
         }
+
+        Motion.treatDirtAsPassable = true;
     }
 
     private static void checkAlfaExplore() throws GameActionException {
@@ -502,6 +504,7 @@ public class RatSoldier {
             mode = Mode.ECON_MINE;
             checkEconMine();
         }
+
         Motion.treatDirtAsPassable = true;
     }
 
@@ -512,6 +515,8 @@ public class RatSoldier {
             checkExplore();
             return;
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkCombatCat() throws GameActionException {
@@ -519,6 +524,8 @@ public class RatSoldier {
             mode = Mode.EXPLORE;
             checkExplore();
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkBaitCat() throws GameActionException {
@@ -531,6 +538,8 @@ public class RatSoldier {
             baitCatMoveAwayCounter = 0;
             checkExplore();
         }
+
+        Motion.treatDirtAsPassable = false;
     }
 
     private static void checkDefend() throws GameActionException {}
@@ -559,6 +568,8 @@ public class RatSoldier {
         }
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;
+
+        Motion.treatDirtAsPassable = true;
     }
 
     // state machine execution
