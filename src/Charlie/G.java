@@ -50,7 +50,9 @@ public class G {
     private static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
 
+    /** All known cheese mines (quantized to /4 due to comms transmission) */
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
+    /** New cheese mines that were just added, to be transferred to the nearest king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
     // simple utilities
@@ -209,12 +211,13 @@ public class G {
     public static void updateMapData() {
         visibleMapInfos = rc.senseNearbyMapInfos();
         MapLocation loc;
+        MapLocation quantized;
         for (int i = visibleMapInfos.length; --i >= 0;) {
             loc = visibleMapInfos[i].getMapLocation();
             mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
             // also be updating cheese mines
-            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
-                newCheeseMineQueue.offer(loc);
+            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(quantized = Comms.quantizeToLocation8(loc))) {
+                newCheeseMineQueue.offer(quantized);
             }
         }
     }

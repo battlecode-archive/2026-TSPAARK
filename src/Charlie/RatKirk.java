@@ -51,6 +51,9 @@ public class RatKirk {
 
     // pre
     private static int initialTrapsBuilt = 0;
+    private static int lastNumKings = 0;
+    public static final int KING_SPAM_START_ROUND = 1900;
+    public static final int KING_SPAM_MIN_CHEESE = 100;
     // defense stuff
     private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;
@@ -85,8 +88,9 @@ public class RatKirk {
 
     private static void runPre() throws GameActionException {
         Comms.updateKing();
+
         tryPickupCheese();
-        
+
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
@@ -106,28 +110,31 @@ public class RatKirk {
         }
 
         // Create lots of kings and spawn rats if possible after round 1900
-        if (G.round == 1900) {
-            G.rc.setTimelineMarker("King Spam", 255, 255, 0);
-            // first try to place near king within vision radius so it won't be obstructed
-            // oh no the bytecode
-            MapLocation newLoc = createKingLocationCodegen();
-            G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
-            if (newLoc == null) {
-                newLoc = G.getClosest(G.cheeseMines.getKeys());
-            }
-            if (newLoc == null) {
-                G.indicatorString.append("KING_SPAM_FAIL! ");
-                // last ditch just put it on self and hope it works
-                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, G.me.x);
-                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, G.me.y);
-            } else {
-                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, newLoc.x);
-                G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, newLoc.y);
-            }
-        }
-        if (G.round >= 1900) {
+        // only do this if you're the first king (if that king dies a new king becomes the first king btw)
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && Comms.kingIndex == 0) {
             G.indicatorString.append("KING_SPAM ");
+            // update location when new king is made
+            if (lastNumKings > Comms.kingCount) {
+                G.rc.setTimelineMarker("King Spam", 255, 255, 0);
+                // first try to place near king within vision radius so it won't be obstructed
+                // oh no the bytecode
+                MapLocation newLoc = createKingLocationCodegen();
+                G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
+                if (newLoc == null) {
+                    newLoc = G.getClosest(G.cheeseMines.getKeys());
+                }
+                if (newLoc == null) {
+                    G.indicatorString.append("KING_SPAM_FAIL! ");
+                    // last ditch just put it on self and hope it works
+                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, G.me.x | 0b1000000);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, G.me.y);
+                } else {
+                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_X, newLoc.x);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.KING_SPAM_Y, newLoc.y);
+                }
+            }
         }
+        lastNumKings = Comms.kingCount;
     }
 
     // state machine mode change
@@ -628,7 +635,7 @@ public class RatKirk {
         return (locs.get(ZRandom.randInt(locs.size())).translate(G.me.x - 3, G.me.y - 3));
     }
 
-    // spawning explore rats
+    // spawning
 
     private static boolean canSpawn(Direction dir) {
         return G.rc.canBuildRat(G.me.add(dir).add(dir));
