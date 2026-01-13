@@ -106,16 +106,9 @@ public class RatSoldier extends $Motion {
     }
 
     private static boolean guardTryThrow() throws GameActionException {
-        if (rc.getCarrying() == null) return false;
-        for (RobotInfo opp : opponentRobots) {
-            if (opp.getType() == UnitType.BABY_RAT && rc.getDirection() == me.directionTo(opp.getLocation())) {
-                rc.throwRat();
-                if (rc.canCarryRat(me.add(rc.getDirection()))) {
-                    rc.carryRat(me.add(rc.getDirection()));
-                    rc.throwRat();
-                }
-                return true;
-            }
+        if (rc.getCarrying() != null) {
+            doThrowMicro();
+            return true;
         }
         return false;
     }
@@ -208,6 +201,127 @@ public class RatSoldier extends $Motion {
         }
     }
 
+    private static void doThrowMicro() throws GameActionException {
+        // Ported from Bravo team. I will assume the rat is already being carried.
+
+        Direction bestDir = null;
+        int closestTargetDist = 6; // max search distance + 1
+        boolean opponentBonus = false;
+
+        for (Direction dir : DIRECTIONS) {
+            MapLocation oneStep = me.add(dir);
+
+            // Disqualify if the tile in that direction next to our unit is blocked
+            boolean isBlocked = false;
+            if (!rc.onTheMap(oneStep) || !rc.sensePassability(oneStep)) {
+                isBlocked = true;
+            }
+
+            if (!isBlocked) {
+                for (int i = 0; i < allyRobots.length; i++) {
+                    RobotInfo ri = allyRobots[i];
+                    if (ri.getLocation().equals(oneStep)) {
+                        isBlocked = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!isBlocked) {
+                for (int i = 0; i < opponentRobots.length; i++) {
+                    RobotInfo ri = opponentRobots[i];
+                    if (ri.getLocation().equals(oneStep) && rc.getCarrying().getID() != ri.getID()) {
+                        isBlocked = true;
+                        break;
+                    }
+                }
+            }
+
+            if (isBlocked)
+                continue;
+
+
+            boolean allyInTheWay = false;
+            for (int j = 0; j < allyRobots.length; j++) {
+                RobotInfo ri = allyRobots[j];
+                int dx = ri.getLocation().x - me.x;
+                int dy = ri.getLocation().y - me.y;
+                int dist = Math.max(Math.abs(dx), Math.abs(dy));
+                if (dist > 0 && dist <= 3) {
+                    // Check if it is in the same direction as dir
+                    if (dx * dir.dy == dy * dir.dx && Integer.signum(dx) == dir.dx && Integer.signum(dy) == dir.dy) {
+                        allyInTheWay = true;
+                        break;
+                    }
+                }
+            }
+            if (allyInTheWay) {
+                continue;
+            }
+
+            // Now find the closest wall/dirt in this valid direction
+            for (int i = 2; i <= 5; i++) {
+                MapLocation scanLoc = me.translate(dir.dx * i, dir.dy * i);
+                if (!rc.onTheMap(scanLoc)) {
+                    if (!opponentBonus) {
+                        if (i < closestTargetDist) {
+                            closestTargetDist = i;
+                            bestDir = dir;
+                        }
+                    }
+                    break; // Found the first wall/dirt, so stop scanning further in this direction
+                }
+
+                // Check for opponents
+                boolean currentHasOpponentBonus = false;
+                for (int j = 0; j < opponentRobots.length; j++) {
+                    RobotInfo robot = opponentRobots[j];
+                    if (robot.getLocation().equals(scanLoc)) {
+                        currentHasOpponentBonus = true;
+                        break;
+                    }
+                }
+                if (currentHasOpponentBonus) {
+                    if (!opponentBonus) {
+                        closestTargetDist = i;
+                        bestDir = dir;
+                        opponentBonus = true;
+                    } else {
+                        if (i < closestTargetDist) {
+                            closestTargetDist = i;
+                            bestDir = dir;
+                        }
+                    }
+                    break; // found opponent, so stop scan
+                }
+
+                if (rc.canSenseLocation(scanLoc)) {
+                    MapInfo info = rc.senseMapInfo(scanLoc);
+                    if (info.isWall() || info.isDirt()) {
+                        if (!opponentBonus) {
+                            if (i < closestTargetDist) {
+                                closestTargetDist = i;
+                                bestDir = dir;
+                            }
+                        }
+                        break; // Found the first wall/dirt, so stop scanning further in this direction
+                    }
+                }
+            }
+        }
+
+        if (bestDir != null) {
+            if (rc.getDirection() != bestDir && rc.canTurn()) {
+                rc.turn(bestDir);
+            }
+            if (rc.getDirection() == bestDir) {
+                if (rc.canThrowRat()) {
+                    rc.throwRat();
+                }
+            }
+        }
+    }
+
 
     // --- ATTACKER LOGIC ---
 
@@ -266,26 +380,8 @@ public class RatSoldier extends $Motion {
     }
 
     private static boolean tryThrowing() throws GameActionException {
-        if (rc.getCarrying() == null) return false;
-        if (rc.canTurn(getKingLocation().directionTo(me))) {
-            rc.turn(getKingLocation().directionTo(me));
-        }
-        if (rc.getDirection() != me.directionTo(getKingLocation()) && rc.getDirection() != me.directionTo(getKingLocation()).rotateRight() && rc.getDirection() != me.directionTo(getKingLocation()).rotateLeft()) {
-            if (rc.canThrowRat()) {
-                rc.throwRat();
-            } else if (rc.canMove(rc.getDirection().opposite())) {
-                rc.move(rc.getDirection().opposite());
-                if (rc.canThrowRat()) {
-                    rc.throwRat();
-                }
-            }
-
-            if (rc.canCarryRat(me.add(rc.getDirection()))) {
-                rc.carryRat(me.add(rc.getDirection()));
-                if (rc.canThrowRat()) {
-                    rc.throwRat();
-                }
-            }
+        if (rc.getCarrying() != null) {
+            doThrowMicro();
             return true;
         }
         return false;
