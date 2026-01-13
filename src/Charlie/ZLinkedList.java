@@ -129,9 +129,11 @@ public class ZLinkedList<T> implements Iterable<T> {
     }
 
     public class ZLinkedListIterator implements Iterator<T> {
-        public Node next;
+        public final ZLinkedList<T> list;
+        private Node next;
 
         public ZLinkedListIterator(ZLinkedList<T> list) {
+            this.list = list;
             next = list.first;
         }
 

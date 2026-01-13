@@ -50,8 +50,91 @@ public class G {
     private static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
 
+    /** All known cheese mines (quantized to /4 due to comms transmission) */
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
+    /** New cheese mines that were just added, to be transferred to the nearest king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
+
+    // simple utilities
+
+    public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
+        return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
+    }
+
+    public static int getManhattanDistance(MapLocation a, MapLocation b) {
+        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+    }
+
+    public static int getChebyshevDistance(MapLocation a, MapLocation b) {
+        return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    }
+
+    public static MapLocation getClosest(MapLocation[] a) {
+        return getClosest(a, G.me);
+    }
+
+    public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
+        if (a.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) < distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
+        if (a.length == 0 || b.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = b[0].distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            for (int j = b.length; --j >= 0;) {
+                MapLocation loc2 = b[i];
+                if (loc2.distanceSquaredTo(loc) < distance) {
+                    closest = loc;
+                    distance = loc2.distanceSquaredTo(loc);
+                    break;
+                }
+            }
+        }
+        return closest;
+    }
+
+    public static boolean isAdjacentDirection(Direction target, Direction dir) {
+        return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a) {
+        return getFarthest(a, G.me);
+    }
+
+    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
+        if (a.length == 0)
+            return null;
+        MapLocation closest = a[0];
+        int distance = me.distanceSquaredTo(a[0]);
+        for (int i = a.length; --i >= 0;) {
+            MapLocation loc = a[i];
+            if (me.distanceSquaredTo(loc) > distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    public static MapLocation clampLocationToMap(MapLocation loc) {
+        return new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc.x)), Math.min(mapHeight - 1, Math.max(0, loc.y)));
+    }
+
+    // global stuff things
 
     /** Run at start of game */
     public static void init(RobotController rc) throws GameActionException {
@@ -237,19 +320,21 @@ public class G {
 
     // safe indicators
     public static void setIndicatorDotSafe(MapLocation loc, int r, int b, int g) throws GameActionException {
-        if (rc.onTheMap(loc)) {
+        if (loc != null && rc.onTheMap(loc)) {
             rc.setIndicatorDot(loc, r, b, g);
         }
     }
 
     public static void setIndicatorLineSafe(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
-        if (rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
+        if (loc1 != null && loc2 != null && rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
             rc.setIndicatorLine(loc1, loc2, r, g, b);
         }
     }
 
     public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
-        rc.setIndicatorLine(new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc1.x)), Math.min(mapHeight - 1, Math.max(0, loc1.y))), new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc2.x)), Math.min(mapHeight - 1, Math.max(0, loc2.y))), r, g, b);
+        if (loc1 != null && loc2 != null) {
+            rc.setIndicatorLine(clampLocationToMap(loc1), clampLocationToMap(loc2), r, g, b);
+        }
     }
 
     // thing

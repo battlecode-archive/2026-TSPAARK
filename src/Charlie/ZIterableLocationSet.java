@@ -3,7 +3,10 @@ package Charlie;
 import java.util.Iterator;
 import battlecode.common.MapLocation;
 
-public class ZIterableLocationSet extends ZLocationSet implements Iterable<MapLocation> {
+/**
+ * StringBuilder location set with fast iteration. Fast contains/add/iteration with slow remove/indexing.
+ */
+public class ZIterableLocationSet extends ZLocationSet{
     public final ZLinkedList<MapLocation> list;
 
     public ZIterableLocationSet() {
@@ -11,14 +14,17 @@ public class ZIterableLocationSet extends ZLocationSet implements Iterable<MapLo
         list = new ZLinkedList<>();
     }
 
+    @Override
     public boolean add(MapLocation loc) {
         return super.add(loc) && list.add(loc);
     }
 
+    @Override
     public boolean add(int x, int y) {
         return super.add(x, y) && list.add(new MapLocation(x, y));
     }
 
+    @Override
     public boolean remove(MapLocation loc) {
         if (super.remove(loc)) {
             if (list.first.el.equals(loc)) {
@@ -47,6 +53,7 @@ public class ZIterableLocationSet extends ZLocationSet implements Iterable<MapLo
         return false;
     }
 
+    @Override
     public boolean remove(int x, int y) {
         if (super.remove(x, y)) {
             MapLocation loc = new MapLocation(x, y);
@@ -76,17 +83,20 @@ public class ZIterableLocationSet extends ZLocationSet implements Iterable<MapLo
         return false;
     }
 
+    @Override
     public void clear() {
         super.clear();
         list.clear();
     }
 
+    @Override
     public void union(ZLocationSet s) {
         for (int i = s.keys.length() - 2; i > 0; i -= 3) {
-            add((int) s.keys.charAt(i), (int) s.keys.charAt(i + 1));
+            add(s.keys.charAt(i), s.keys.charAt(i + 1));
         }
     }
 
+    @Override
     public MapLocation[] getKeys() {
         MapLocation[] locs = new MapLocation[list.length];
         ZLinkedList<MapLocation>.Node curr = list.first;

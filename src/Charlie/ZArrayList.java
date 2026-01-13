@@ -157,11 +157,13 @@ public class ZArrayList<T> implements Iterable<T> {
     }
 
     public class ZArrayListIterator implements Iterator<T> {
-        public T[] arr;
-        public int index = 0;
-        public int length = 0;
+        public final ZArrayList<T> list;
+        private final T[] arr;
+        private int index = 0;
+        private int length = 0;
 
         public ZArrayListIterator(ZArrayList<T> list) {
+            this.list = list;
             arr = list.arr;
             length = list.length;
         }

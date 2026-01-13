@@ -160,11 +160,13 @@ public class ZRingBuffer<T> implements Iterable<T> {
     }
 
     public class ZRingBufferIterator implements Iterator<T> {
-        public T[] arr;
-        public int index;
-        public int end;
+        public final ZRingBuffer<T> list;
+        public final T[] arr;
+        private int index;
+        private int end;
 
         public ZRingBufferIterator(ZRingBuffer<T> list) {
+            this.list = list;
             arr = list.arr;
             index = list.start;
             end = list.end;

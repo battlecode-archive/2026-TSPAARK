@@ -14,17 +14,13 @@ public class RobotPlayer {
                 try {
                     G.updateTurn();
                     G.indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
-                    // BOT CODE GOES HERE
-                    // BOT CODE GOES HERE
+                    Comms.updateTurn();
+                    G.indicatorString.append("COMMS=" + Clock.getBytecodeNum() + " ");
                     switch (rc.getType()) {
                         case RAT_KING -> RatKirk.run();
                         case BABY_RAT -> RatSoldier.run();
-                        default -> {
-                            // what
-                        }
+                        default -> {}
                     }
-                    // BOT CODE GOES HERE
-                    // BOT CODE GOES HERE
                     G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
                     rc.setIndicatorString(G.indicatorString.toString());
                     G.indicatorString = new StringBuilder();

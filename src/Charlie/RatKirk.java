@@ -3,7 +3,7 @@ package Charlie;
 import battlecode.common.*;
 
 public class RatKirk {
-    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_INDICATORS = true;
 
     /**
      * State machine of rat king. Documentation here!!!
@@ -34,6 +34,8 @@ public class RatKirk {
          */
         REPOSITION(0, 0, 255, "REPO"); // blue
 
+        // NOTE: New king location indicators are orange (255, 180, 0) and (255, 100, 0)
+
         public final int r, g, b;
         public final String shortname;
 
@@ -48,8 +50,13 @@ public class RatKirk {
     private static Mode mode = Mode.EXPLORE;
 
     // pre
-    private static int nextMineToWriteIndex = 0;
     private static int initialTrapsBuilt = 0;
+    // pre-comms
+    public static int kingIndex = -1;
+    private static int mineWriteIndex = 0;
+    private static int lastNumKings = 0;
+    public static final int KING_SPAM_START_ROUND = 1900;
+    public static final int KING_SPAM_MIN_CHEESE = 100;
     // defense stuff
     private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;
@@ -83,16 +90,16 @@ public class RatKirk {
     // pre
 
     private static void runPre() throws GameActionException {
-        tryPickupCheese();
-        // will fix this later to actually fit all kings
-        // TODO: see Comms.java
-        if (G.roundSpawned == 1) {
-            int encodedLocation = Comms.packLocation8(G.me);
-            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
-        }
+        // buh no cheese in client
+        G.indicatorString.append("CHEESE=").append(G.rc.getAllCheese()).append(" ");
+
+        runComms();
+
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
+
+        tryPickupCheese();
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -107,70 +114,72 @@ public class RatKirk {
                 }
             }
         }
+    }
 
-        // Squeak Handling from Alfa
-        Message[] squeaks = G.rc.readSqueaks(-1);
-        for (Message squeak : squeaks) {
-            int message = squeak.getBytes();
-            int squeakType = message & 0b111;
-            if (squeakType == Comms.MessageType.MINE) { // Cheese mine squeak
-                int mineData = message >>> 3;
-                MapLocation mineLocation = Comms.unpackLocation12(mineData);
-
-                boolean knownMine = false;
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    if (G.cheeseMines.get(i).equals(mineLocation)) {
-                        knownMine = true;
+    private static void runComms() throws GameActionException {
+        // allocating kings to array
+        switch (G.round % 3) {
+            case 0 -> {
+                // kings allocate themselves
+                kingIndex = -1;
+                for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
+                    if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
+                        kingIndex = i;
+                        // add a bit to avoid 0
+                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me) | 0b100000000);
                         break;
                     }
                 }
-                if (!knownMine) {
-                    G.cheeseMines.add(mineLocation);
+            }
+            // case 1 handled in updateTurn()
+            case 2 -> {
+                // king clears array
+                for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                    G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, 0);
                 }
             }
         }
 
-        if (!G.cheeseMines.isEmpty()) {
-            if (nextMineToWriteIndex >= G.cheeseMines.size()) {
-                nextMineToWriteIndex = 0; // Wrap around
-            }
-            MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
-            nextMineToWriteIndex++;
-        } else {
-            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
+        // rotating cheese
+        if (!G.cheeseMines.isEmpty() && kingIndex >= 0) {
+            // 7th bit ensures >0
+            mineWriteIndex %= G.cheeseMines.size();
+            MapLocation loc = G.cheeseMines.get(mineWriteIndex++);
+            int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
+            G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
+            G.rc.writeSharedArray(wrIndex + 1, loc.y);
         }
 
         // Create lots of kings and spawn rats if possible after round 1900
-        if (G.round == 1900) {
-            G.rc.setTimelineMarker("King Spam", 255, 255, 0);
-            // first try to place near king within vision radius so it won't be obstructed
-            MapLocation[] desiredLocs = new MapLocation[] {
-                    G.me.translate(-2, 3),
-                    G.me.translate(-1, 3),
-                    G.me.translate(0, 3),
-                    G.me.translate(1, 3),
-                    G.me.translate(2, 3),
-                    G.me.translate(3, -2),
-                    G.me.translate(3, -1),
-                    G.me.translate(3, 0),
-                    G.me.translate(3, 1),
-                    G.me.translate(3, 2),
-                    G.me.translate(-2, -3),
-                    G.me.translate(-1, -3),
-                    G.me.translate(0, -3),
-                    G.me.translate(1, -3),
-                    G.me.translate(2, -3),
-                    G.me.translate(-3, -2),
-                    G.me.translate(-3, -1),
-                    G.me.translate(-3, 0),
-                    G.me.translate(-3, 1),
-                    G.me.translate(-3, 2)
-            };
-        }
-        if (G.round >= 1900) {
+        // only do this if you're the first king (if that king dies a new king becomes the first king btw)
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && kingIndex == 0) {
             G.indicatorString.append("KING_SPAM ");
+            // update location when new king is made
+            if (Comms.kingCount > lastNumKings) {
+                G.indicatorString.append("NEW_KING_LOCATION ");
+                G.rc.setTimelineMarker("New king location", 255, 180, 0);
+                // first try to place near king within vision radius so it won't be obstructed
+                // oh no the bytecode
+                MapLocation newLoc = getNewKingLocationCodegen();
+                G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
+                if (newLoc == null) {
+                    newLoc = G.getClosest(G.cheeseMines.getKeys());
+                }
+                if (newLoc == null) {
+                    G.indicatorString.append("KING_SPAM_FAIL! ");
+                    // last ditch just put it on self and hope it works
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x | 0b1000000);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
+                    if (ENABLE_INDICATORS)
+                        G.setIndicatorDotSafe(G.me, 255, 100, 0);
+                } else {
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
+                    if (ENABLE_INDICATORS)
+                        G.setIndicatorDotSafe(newLoc, 255, 100, 0);
+                }
+            }
+            lastNumKings = Comms.kingCount;
         }
     }
 
@@ -211,6 +220,8 @@ public class RatKirk {
     // state machine execution
 
     private static void runExplore() throws GameActionException {
+        // TODO: i have no idea why this is so complicated
+
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
             if (G.cheeseMines.isEmpty()) {
                 Motion.bugnavTowards(G.mapCenter);
@@ -421,16 +432,6 @@ public class RatKirk {
             if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
                 ;
 
-            // if (G.rc.isMovementReady()) {
-            // if (G.rc.canMove(dirAway)) {
-            // G.rc.move(dirAway);
-            // } else if (G.rc.canMove(dirAway.rotateRight())) {
-            // G.rc.move(dirAway.rotateRight());
-            // } else if (G.rc.canMove(dirAway.rotateLeft())) {
-            // G.rc.move(dirAway.rotateLeft());
-            // }
-            // }
-
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
                 MapLocation bestTrapLoc = null;
@@ -515,13 +516,6 @@ public class RatKirk {
 
                 Motion.move(opponentLocation.directionTo(G.me));
 
-                // Direction dirAway = opponentLocation.directionTo(G.me);
-                // if (G.rc.isMovementReady()) {
-                // if (G.rc.canMove(dirAway)) {
-                // G.rc.move(dirAway);
-                // }
-                // }
-
                 if (G.rc.isActionReady()) {
                     int allyBabyRatsCount = 0;
                     for (int i = 0; i < G.allyRobots.size(); i++) {
@@ -575,20 +569,111 @@ public class RatKirk {
         }
     }
 
-    // pre stuff
+    // comms stage (mixed stuff)
 
-    private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
+    private static MapLocation getNewKingLocationCodegen() throws GameActionException {
+        ZLocationSet locs = new ZLocationSet();
+        locs.add(1, 6);
+        locs.add(2, 6);
+        locs.add(3, 6);
+        locs.add(4, 6);
+        locs.add(5, 6);
+        locs.add(6, 1);
+        locs.add(6, 2);
+        locs.add(6, 3);
+        locs.add(6, 4);
+        locs.add(6, 5);
+        locs.add(1, 0);
+        locs.add(2, 0);
+        locs.add(3, 0);
+        locs.add(4, 0);
+        locs.add(5, 0);
+        locs.add(0, 1);
+        locs.add(0, 2);
+        locs.add(0, 3);
+        locs.add(0, 4);
+        locs.add(0, 5);
+        int w = G.mapWidth, m = G.me.y * w + G.me.x;
+        if (((!G.rc.onTheMap(G.me.translate(-3, -4)) || G.mapData[m + -4 * w + -3].isWall()) && (locs.remove(1, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -4)) || G.mapData[m + -4 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -4)) || G.mapData[m + -4 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -4)) || G.mapData[m + -4 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -4)) || G.mapData[m + -4 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -4)) || G.mapData[m + -4 * w + 2].isWall()) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -4)) || G.mapData[m + -4 * w + 3].isWall()) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -3)) || G.mapData[m + -3 * w + -4].isWall()) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -3)) || G.mapData[m + -3 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -3)) || G.mapData[m + -3 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -3)) || G.mapData[m + -3 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -3)) || G.mapData[m + -3 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -3)) || G.mapData[m + -3 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -3)) || G.mapData[m + -3 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -3)) || G.mapData[m + -3 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -3)) || G.mapData[m + -3 * w + 4].isWall()) && (locs.remove(6, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -2)) || G.mapData[m + -2 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -2)) || G.mapData[m + -2 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -2)) || G.mapData[m + -2 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || G.mapData[m + -2 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -2)) || G.mapData[m + -2 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -2)) || G.mapData[m + -2 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -2)) || G.mapData[m + -2 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -2)) || G.mapData[m + -2 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -2)) || G.mapData[m + -2 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -1)) || G.mapData[m + -1 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -1)) || G.mapData[m + -1 * w + -3].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -1)) || G.mapData[m + -1 * w + -2].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -1)) || G.mapData[m + -1 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -1)) || G.mapData[m + -1 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -1)) || G.mapData[m + -1 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 0)) || G.mapData[m + -4].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 0)) || G.mapData[m + -3].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 0)) || G.mapData[m + -2].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 0)) || G.mapData[m + 2].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 0)) || G.mapData[m + 3].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 0)) || G.mapData[m + 4].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 1)) || G.mapData[m + 1 * w + -4].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 1)) || G.mapData[m + 1 * w + -3].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 1)) || G.mapData[m + 1 * w + -2].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 1)) || G.mapData[m + 1 * w + 2].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 1)) || G.mapData[m + 1 * w + 3].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 1)) || G.mapData[m + 1 * w + 4].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 2)) || G.mapData[m + 2 * w + -4].isWall()) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 2)) || G.mapData[m + 2 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 2)) || G.mapData[m + 2 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 2)) || G.mapData[m + 2 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 2)) || G.mapData[m + 2 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 2)) || G.mapData[m + 2 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 2)) || G.mapData[m + 2 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 2)) || G.mapData[m + 2 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 2)) || G.mapData[m + 2 * w + 4].isWall()) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 3)) || G.mapData[m + 3 * w + -4].isWall()) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 3)) || G.mapData[m + 3 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 3)) || G.mapData[m + 3 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 3)) || G.mapData[m + 3 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 3)) || G.mapData[m + 3 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 3)) || G.mapData[m + 3 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 3)) || G.mapData[m + 3 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 3)) || G.mapData[m + 3 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 3)) || G.mapData[m + 3 * w + 4].isWall()) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 4)) || G.mapData[m + 4 * w + -3].isWall()) && (locs.remove(1, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 4)) || G.mapData[m + 4 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 4)) || G.mapData[m + 4 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 4)) || G.mapData[m + 4 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 4)) || G.mapData[m + 4 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 4)) || G.mapData[m + 4 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 4)) || G.mapData[m + 4 * w + 3].isWall()) && (locs.remove(5, 6) || true)))
+            ; // remove the last && false to stop "dead code" warnings
+        if (locs.isEmpty())
+            return null;
+        if (ENABLE_INDICATORS) {
+            for (MapLocation l : locs) {
+                G.setIndicatorDotSafe(G.me.translate(l.x - 3, l.y - 3), 255, 180, 0);
             }
         }
+        return (locs.get(ZRandom.randInt(locs.size())).translate(G.me.x - 3, G.me.y - 3));
     }
 
-
-    // spawning explore rats
+    // spawning
 
     private static boolean canSpawn(Direction dir) {
         return G.rc.canBuildRat(G.me.add(dir).add(dir));
@@ -602,4 +687,17 @@ public class RatKirk {
         }
         G.rc.buildRat(G.me.add(dir).add(dir));
     }
+
+    // etc
+
+    private static void tryPickupCheese() throws GameActionException {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+    }
+
 }
