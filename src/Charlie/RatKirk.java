@@ -92,6 +92,12 @@ public class RatKirk {
     private static int lastNumKings = 0;
 
     private static void runPre() throws GameActionException {
+        if (Comms.kingCount > 1) {
+            bonusTargetRats = (Comms.kingCount - 1) * 8;
+        } else {
+            bonusTargetRats = 0;
+        }
+
         if (G.round <= G.roundSpawned + 1) {
             // This is our first turn as a king. Stop the spam.
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
@@ -196,6 +202,48 @@ public class RatKirk {
                 G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
             }
             lastNumKings = Comms.kingCount;
+        }
+
+        // Check for remote mine pairs to set up a new king
+        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
+            if (G.cheeseMines.size() >= 2) {
+                for (int i = 0; i < G.cheeseMines.size(); i++) {
+                    for (int j = i + 1; j < G.cheeseMines.size(); j++) {
+                        MapLocation mine1 = G.cheeseMines.get(i);
+                        MapLocation mine2 = G.cheeseMines.get(j);
+
+                        // Check if mines are close to each other
+                        if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                            boolean allKingsFar = true;
+                            // Check if both mines are far from ALL kings
+                            // Also check our own location
+                            if (G.getChebyshevDistance(mine1, G.me) <= 20 || G.getChebyshevDistance(mine2, G.me) <= 20) {
+                                allKingsFar = false;
+                            } else {
+                                for (int k = 0; k < Comms.kingCount; k++) {
+                                    MapLocation kingLoc = Comms.kings[k];
+                                    if (kingLoc != null) {
+                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 20 || G.getChebyshevDistance(mine2, kingLoc) <= 20) {
+                                            allKingsFar = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (allKingsFar) {
+                                // Found a good spot. Broadcast it for a new king.
+                                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, mine1.x);
+                                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, mine1.y);
+                                if (ENABLE_INDICATORS) {
+                                    G.setIndicatorDotSafe(mine1, 255, 100, 0);
+                                }
+                                return; // Found a pair, we are done
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
