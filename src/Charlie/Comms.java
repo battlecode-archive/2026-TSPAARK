@@ -3,7 +3,6 @@ package Charlie;
 import battlecode.common.*;
 
 public class Comms {
-
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;

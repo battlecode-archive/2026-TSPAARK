@@ -428,6 +428,8 @@ public class Motion {
     public static boolean lookbackStep = false;
     /** Setting this makes lookback prioritize looking toward this location */
     public static MapLocation lookbackPriorityTarget = null;
+    /** Setting this makes lookback ALWAYS look toward this location */
+    public static MapLocation lookbackRequiredTarget = null;
     /**
      * Lookback micro to increase viewing range. Returns turning instructions, and chaining should be
      * done carefully. May behave weird for small nav, it's meant for big movements.<br>
@@ -461,66 +463,78 @@ public class Motion {
                 }
             }
 
-            // turning scores done entirely in here
-            int[] turnScores = new int[8];
+            int turnDir;
 
-            // prefer facing sideways or backwards
-            turnScores[(facingDirOrdinal + 2) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
-            turnScores[(facingDirOrdinal + 6) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
-            turnScores[G.facing.opposite().ordinal()] += MICRO_LB_T_BACKWARD_WEIGHT;
+            // optional override for lookback target
+            if (lookbackRequiredTarget != null) {
+                turnDir = G.me.directionTo(lookbackRequiredTarget).ordinal();
 
-            // prefer facing toward or away from bug direction (toward is a bit useless tho)
-            if (d != Direction.CENTER) {
-                turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
-                turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
-            }
-            // prefer facing toward priority location, if set
-            if (lookbackPriorityTarget != null) {
-                Direction priorityDir = G.me.directionTo(lookbackPriorityTarget);
-                if (priorityDir != Direction.CENTER) {
-                    turnScores[priorityDir.ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
-                    turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
-                    turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                if (ENABLE_MICRO_INDICATORS) {
+                    G.indicatorString.append("LB_MICRO={[OVERRIDE:").append(turnDir).append("]} ");
+                }
+            } else {
+                // turning scores done entirely in here
+                int[] turnScores = new int[8];
+
+                // prefer facing sideways or backwards
+                turnScores[(facingDirOrdinal + 2) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
+                turnScores[(facingDirOrdinal + 6) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
+                turnScores[G.facing.opposite().ordinal()] += MICRO_LB_T_BACKWARD_WEIGHT;
+
+                // prefer facing toward or away from bug direction (toward is a bit useless tho)
+                if (d != Direction.CENTER) {
+                    turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
+                    turnScores[d.opposite().ordinal()] += MICRO_LB_T_BUG_AWAY_DIR_WEIGHT;
+                }
+                // prefer facing toward priority location, if set
+                if (lookbackPriorityTarget != null) {
+                    Direction priorityDir = G.me.directionTo(lookbackPriorityTarget);
+                    if (priorityDir != Direction.CENTER) {
+                        turnScores[priorityDir.ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                        turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                        turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
+                    }
+                }
+
+                // penalize overlap with current facing
+                turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
+                turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
+                turnScores[G.facing.rotateRight().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
+                // penalize overlap with previously seen directions
+                for (int i = 8; --i >= 0;) {
+                    int index = lastLookingDirs.lastIndexOf("" + i);
+                    if (index != -1 && lastLookingDirs.length() - index < MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE) {
+                        scores[i] -= MICRO_LB_T_HIST_OVERLAP_PENALTY;
+                    }
+                }
+
+                // get best turn
+                turnDir = 0;
+                int numBest = 1;
+                for (int i = 8; --i >= 0;) {
+                    if (turnScores[i] > turnScores[turnDir]) {
+                        turnDir = i;
+                        numBest = 1;
+                    } else if (turnScores[i] == turnScores[turnDir] && ZRandom.rand() % ++numBest == 0) {
+                        // multiple best directions
+                        turnDir = i;
+                    }
+                }
+
+                if (ENABLE_MICRO_INDICATORS) {
+                    G.indicatorString.append("LB_MICRO={[");
+                    for (int i = 8; --i >= 0;) {
+                        G.indicatorString.append(turnScores[i]).append(",");
+                    }
+                    G.indicatorString.append(":").append(turnDir).append("]} ");
                 }
             }
 
-            // penalize overlap with current facing
-            turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
-            turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
-            turnScores[G.facing.rotateRight().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
-            // penalize overlap with previously seen directions
-            for (int i = 8; --i >= 0;) {
-                int index = lastLookingDirs.lastIndexOf("" + i);
-                if (index != -1 && lastLookingDirs.length() - index < MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE) {
-                    scores[i] -= MICRO_LB_T_HIST_OVERLAP_PENALTY;
-                }
-            }
-
-            // get current best turn (optimization to avoid extra loop below)
-            int bestTurn = 0;
-            int numBest = 1;
-            for (int i = 8; --i >= 0;) {
-                if (turnScores[i] > turnScores[bestTurn]) {
-                    bestTurn = i;
-                    numBest = 1;
-                } else if (turnScores[i] == turnScores[bestTurn] && ZRandom.rand() % ++numBest == 0) {
-                    // multiple best directions
-                    bestTurn = i;
-                }
-            }
             // move-turn step will never move any direction other than forward
-            scores[facingDirOrdinal + 9] = bestTurn;
+            scores[facingDirOrdinal + 9] = turnDir;
 
             // turn instruction!!!
             scores[18] = 1;
-
-            if (ENABLE_MICRO_INDICATORS) {
-                G.indicatorString.append("LB_MICRO={[");
-                for (int i = 8; --i >= 0;) {
-                    G.indicatorString.append(turnScores[i]).append(",");
-                }
-                G.indicatorString.append(bestTurn).append("]} ");
-            }
         }
         // turn-move round just uses default micro (so can be chained without borks)
         return scores;
