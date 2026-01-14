@@ -39,10 +39,6 @@ public class RatSoldier {
          */
         RETURN_KING(255, 255, 0, "RET"), // yellow
         /**
-         * Special return to king mode for reporting large cheese finds.
-         */
-        RETURN_KING_SPECIAL(255, 165, 0, "RET_S"), // orange
-        /**
          * Return to king for reporting two new mines.
          */
         RETURN_KING_DUAL_MINE(255, 105, 180, "RET_DM"), // hot pink
@@ -127,7 +123,6 @@ public class RatSoldier {
     /* -------- COMMON -------- */
 
     public static MapLocation kingLocation;
-    public static MapLocation dual_mine_location_to_report = null;
     private static int newKingBroadcastX = 0;
     private static int newKingBroadcastY = 0;
     private static int lastOpponentSeenTurn = 0;
@@ -147,9 +142,7 @@ public class RatSoldier {
     private static void runPre() throws GameActionException {
         runComms();
 
-        newKingBroadcastX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
-        newKingBroadcastY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
-
+        checkReturnKingDualMineConditions();
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
@@ -180,28 +173,6 @@ public class RatSoldier {
             kingLocation = closest;
         }
 
-        if (G.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
-            for (int i = 0; i < G.newCheeseMineQueue.size(); i++) {
-                for (int j = i + 1; j < G.newCheeseMineQueue.size(); j++) {
-                    MapLocation mine1 = G.newCheeseMineQueue.get(i);
-                    MapLocation mine2 = G.newCheeseMineQueue.get(j);
-
-                    if (G.getChebyshevDistance(mine1, mine2) < 20) {
-                        int dist1 = G.getChebyshevDistance(mine1, kingLocation);
-                        int dist2 = G.getChebyshevDistance(mine2, kingLocation);
-
-                        if (dist1 >= 20 && dist2 >= 20) {
-                            if (mode != Mode.RETURN_KING_DUAL_MINE) {
-                                dual_mine_location_to_report = mine1; // report the first one
-                                mode = Mode.RETURN_KING_DUAL_MINE;
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         tryPickupCheese();
     }
 
@@ -216,6 +187,9 @@ public class RatSoldier {
                 // Do NOT add to G.newCheeseMineQueue as it came from the king
             }
         }
+
+        newKingBroadcastX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
+        newKingBroadcastY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
     }
 
     /* -------- CARDINAL EXPLORE -------- */
@@ -663,6 +637,34 @@ public class RatSoldier {
         }
     }
 
+    /* -------- DUAL MINE THING idk -------- */
+
+    public static MapLocation dualMineLocationToReport = null;
+
+    private static void checkReturnKingDualMineConditions() throws GameActionException {
+        if (G.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
+            for (int i = 0; i < G.newCheeseMineQueue.size(); i++) {
+                for (int j = i + 1; j < G.newCheeseMineQueue.size(); j++) {
+                    MapLocation mine1 = G.newCheeseMineQueue.get(i);
+                    MapLocation mine2 = G.newCheeseMineQueue.get(j);
+
+                    if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                        int dist1 = G.getChebyshevDistance(mine1, kingLocation);
+                        int dist2 = G.getChebyshevDistance(mine2, kingLocation);
+
+                        if (dist1 >= 20 && dist2 >= 20) {
+                            if (mode != Mode.RETURN_KING_DUAL_MINE) {
+                                dualMineLocationToReport = mine1; // report the first one
+                                mode = Mode.RETURN_KING_DUAL_MINE;
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private static void checkReturnKingDualMine() throws GameActionException {
         Motion.treatDirtAsPassable = true; // Allow digging through dirt when returning to king
         Motion.allowDigging = true;
@@ -676,23 +678,25 @@ public class RatSoldier {
                     MapLocation mine2 = G.newCheeseMineQueue.get(j);
 
                     if (G.getChebyshevDistance(mine1, mine2) < 20) {
-                        if (kingLocation == null) continue;
+                        if (kingLocation == null)
+                            continue;
                         int dist1 = G.getChebyshevDistance(mine1, kingLocation);
                         int dist2 = G.getChebyshevDistance(mine2, kingLocation);
 
                         if (dist1 >= 20 && dist2 >= 20) {
-                            dual_mine_location_to_report = mine1; // update to new valid target
+                            dualMineLocationToReport = mine1; // update to new valid target
                             found_pair = true;
                             break;
                         }
                     }
                 }
-                if(found_pair) break;
+                if (found_pair)
+                    break;
             }
         }
 
         if (!found_pair) {
-            dual_mine_location_to_report = null;
+            dualMineLocationToReport = null;
             mode = Mode.EXPLORE;
             checkExplore();
             return;
@@ -704,9 +708,9 @@ public class RatSoldier {
                 G.newCheeseMineQueue.removeEnd();
             }
             // At the king, squeak the location and revert to explore
-            if (Comms.canSqueak() && dual_mine_location_to_report != null) {
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.DUAL_MINE_LOCATION, Comms.packLocation12(dual_mine_location_to_report)));
-                dual_mine_location_to_report = null;
+            if (Comms.canSqueak() && dualMineLocationToReport != null) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.DUAL_MINE_LOCATION, Comms.packLocation12(dualMineLocationToReport)));
+                dualMineLocationToReport = null;
             }
             mode = Mode.EXPLORE;
             checkExplore();
@@ -1438,6 +1442,7 @@ public class RatSoldier {
                 case EXPLORE:
                 case SCOUT_CHEESE:
                 case ALFA_EXPLORE:
+                case RETURN_KING_DUAL_MINE:
                     // all of these cna be interrupted by create king call
                     mode = Mode.CREATE_KING;
                     break;

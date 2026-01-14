@@ -13,8 +13,7 @@ public class Comms {
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
         /** For rat soldiers to communicate large cheese finds to the king */
-        public static final int NEW_KING_LOCATION = 4;
-        public static final int DUAL_MINE_LOCATION = 5;
+        public static final int DUAL_MINE_LOCATION = 4;
     }
 
     public static class ArrayLocation {
@@ -37,7 +36,10 @@ public class Comms {
          * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
         public static final int NEW_KING_LOCATION = 15;
-        public static final int NEW_KING_SPAWN_IN_PROGRESS = 22;
+        /**
+         * Flag to indicate if spawning a second king was triggered (set and never resets)
+         */
+        public static final int NEW_KING_SPAWN_IN_PROGRESS = 17;
     }
 
     // global array helpers
@@ -115,15 +117,15 @@ public class Comms {
     }
 
     public static int constructMessage(int type, int data) {
-        return data << 3 | type;
+        return data << 4 | type;
     }
 
     public static int extractMessageType(int message) {
-        return message & 0b111;
+        return message & 0b1111;
     }
 
     public static int extractMessageData(int message) {
-        return message >>> 3;
+        return message >>> 4;
     }
 
     // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
