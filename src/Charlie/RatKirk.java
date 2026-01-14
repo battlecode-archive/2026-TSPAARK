@@ -104,21 +104,6 @@ public class RatKirk {
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
         }
 
-        // cheese rate is tracked over 20 turns to reduce randomness
-        switch (G.cheeseHistory.size()) {
-            case 0 -> {
-                G.cheeseRate = G.rc.getAllCheese();
-            }
-            case 20 -> {
-                G.cheeseRate = G.rc.getAllCheese() - G.cheeseHistory.poll();
-                G.cheeseHistory.offer(G.rc.getAllCheese());
-            }
-            default -> {
-                G.cheeseRate = G.rc.getAllCheese() - G.cheeseHistory.peekStart();
-                G.cheeseHistory.offer(G.rc.getAllCheese());
-            }
-        }
-
         runComms();
 
         if (!G.cats.isEmpty()) {
@@ -126,7 +111,6 @@ public class RatKirk {
         }
 
         tryPickupCheese();
-//        placeInitialTraps();
     }
 
     private static void runComms() throws GameActionException {
