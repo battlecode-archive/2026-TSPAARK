@@ -528,7 +528,7 @@ public class Motion {
 
     // movement - ALWAYS use these to ensure globals are updated
 
-    public static final int CANMOVE_BOT_PASSABLE_RATIO = 10;
+    public static final int MICRO_CANMOVE_BOT_PASS_RATIO = 10;
 
     public static boolean canMove(Direction dir) throws GameActionException {
         if (G.rc.canMove(dir)) {
@@ -538,7 +538,7 @@ public class Motion {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(loc) && G.rc.getType() != UnitType.RAT_KING && ZRandom.rand() % CANMOVE_BOT_PASSABLE_RATIO == 0) {
+        if (G.rc.canSenseRobotAtLocation(loc) && G.rc.getType() != UnitType.RAT_KING && ZRandom.rand() % MICRO_CANMOVE_BOT_PASS_RATIO == 0) {
             return true;
         }
         if ((treatDirtAsPassable || allowDigging) && G.rc.onTheMap(loc)) {
