@@ -197,17 +197,17 @@ public class RatKirk {
                         MapLocation mine2 = G.cheeseMines.get(j);
 
                         // Check if mines are close to each other
-                        if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                        if (G.getChebyshevDistance(mine1, mine2) < 30) {
                             boolean allKingsFar = true;
                             // Check if both mines are far from ALL kings
                             // Also check our own location
-                            if (G.getChebyshevDistance(mine1, G.me) <= 20 || G.getChebyshevDistance(mine2, G.me) <= 20) {
+                            if (G.getChebyshevDistance(mine1, G.me) <= 30 || G.getChebyshevDistance(mine2, G.me) <= 30) {
                                 allKingsFar = false;
                             } else {
                                 for (int k = 0; k < Comms.kingCount; k++) {
                                     MapLocation kingLoc = Comms.kings[k];
                                     if (kingLoc != null) {
-                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 20 || G.getChebyshevDistance(mine2, kingLoc) <= 20) {
+                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 30 || G.getChebyshevDistance(mine2, kingLoc) <= 30) {
                                             allKingsFar = false;
                                             break;
                                         }
