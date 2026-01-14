@@ -101,7 +101,7 @@ public class RatKirk {
         }
 
         tryPickupCheese();
-        placeInitialTraps();
+//        placeInitialTraps();
     }
 
     private static void runComms() throws GameActionException {
@@ -390,13 +390,9 @@ public class RatKirk {
                         Motion.bugnavTowards(targetCenter);
 
                         // Normal operation: spawn rats
-                        int targetSoldierCount;
-                        if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
-                            targetSoldierCount = 16;
-                        } else if (G.rc.getRawCheese() > 2000) {
-                            targetSoldierCount = 20;
-                        } else {
-                            targetSoldierCount = 16;
+                        int targetSoldierCount = 16;
+                        if (G.rc.getGlobalCheese() < 500) {
+                            targetSoldierCount = 8;
                         }
 
                         if (G.getNumSoldiers() < targetSoldierCount) {
@@ -469,13 +465,11 @@ public class RatKirk {
         }
 
         // Normal operation: spawn rats
-        int targetSoldierCount;
-        if (G.rc.getRoundNum() < 200 || G.rc.getRawCheese() > 500) {
-            targetSoldierCount = 16;
-        } else if (G.rc.getRawCheese() > 2000) {
+        int targetSoldierCount = 16;
+        if (G.rc.getRoundNum() < 50) {
             targetSoldierCount = 20;
-        } else {
-            targetSoldierCount = 16;
+        } else if (G.rc.getGlobalCheese() < 500) {
+            targetSoldierCount = 8;
         }
 
         if (G.getNumSoldiers() < targetSoldierCount) {

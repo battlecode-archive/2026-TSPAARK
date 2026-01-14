@@ -4,7 +4,7 @@ import battlecode.common.*;
 
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
 
     /**
      * State machine of rat soldier. Documentation here!!!
@@ -624,6 +624,10 @@ public class RatSoldier {
     private static RobotInfo attackTarget = null;
 
     private static void checkCombatConditions() throws GameActionException {
+        if (G.rc.getCarrying() != null) {
+            doThrowMicro();
+            return;
+        }
         if (G.opponentRobots.length > 0) {
             mode = Mode.COMBAT;
             // Find the closest enemy
@@ -702,14 +706,13 @@ public class RatSoldier {
         }
 
         Direction counterDirection = attackTarget.getDirection();
-        MapLocation[] negativeTargets = new MapLocation[] {
-                targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight())
-        };
+        MapLocation[] negativeTargets;
 
         MapLocation[] positiveTargets;
         // essentially "can i pick up this rat" with health comparison, accounting for bite w/ cheese
-        if (G.rc.getHealth() > attackTarget.getHealth() || (G.rc.getHealth() > attackTarget.getHealth() - 12 && G.rc.isActionReady())
-                || (G.rc.getRawCheese() >= 100 && G.rc.isMovementReady() && G.rc.isActionReady() && G.rc.getHealth() > attackTarget.getHealth() - 18)) {
+        if (G.rc.getHealth() > attackTarget.getHealth() || (G.rc.getHealth() > attackTarget.getHealth() + 10 && G.rc.isActionReady())
+                || (G.rc.getRawCheese() >= 100 && G.rc.isMovementReady() && G.rc.isActionReady() && G.rc.getHealth() > attackTarget.getHealth() + 10)) {
+            negativeTargets = new MapLocation[] {};
             positiveTargets = new MapLocation[] {
                     targetLoc.add(counterDirection),
                     targetLoc.add(counterDirection.rotateLeft()),
@@ -728,6 +731,9 @@ public class RatSoldier {
                     targetLoc.add(counterDirection.opposite().rotateLeft().rotateLeft()),
                     targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())
             };
+            negativeTargets = new MapLocation[] {
+                    targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight())
+            };
         }
 
         if (ENABLE_THROW_MICRO_INDICATORS) {
@@ -744,6 +750,7 @@ public class RatSoldier {
         for (MapLocation neg : negativeTargets) {
             if (G.me == neg) {
                 dangerFlag = true;
+                break;
             }
         }
 
@@ -799,7 +806,36 @@ public class RatSoldier {
             if (strafeLocationFound) {
                 Motion.bugnavTowards(targetLoc);
             } else if (dangerFlag) {
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
+                    MapLocation trapLoc = G.me;
+                    if (G.rc.canMove(G.me.directionTo(targetLoc).opposite())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite());
+                    } else if (G.rc.canMove(G.me.directionTo(targetLoc).opposite().rotateLeft())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite().rotateLeft());
+                    } else if (G.rc.canMove(G.me.directionTo(targetLoc).opposite().rotateRight())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite().rotateRight());
+                    }
+                    if (G.rc.canPlaceRatTrap(G.me.add(G.me.directionTo(targetLoc)))) {
+                        G.rc.placeRatTrap(G.me.add(G.me.directionTo(targetLoc)));
+                    } else {
+                        G.rc.placeRatTrap(trapLoc);
+                    }
+                } else {
+                    Motion.lookbackRequiredTarget = targetLoc;
+                    Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                    Motion.lookbackRequiredTarget = null;
+                }
+            } else {
 
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
+                    if (G.rc.canPlaceRatTrap(targetLoc.add(targetLoc.directionTo(G.me)))) {
+                        if (G.rc.canTurn(G.me.directionTo(targetLoc))) {
+                            G.rc.turn(G.me.directionTo(targetLoc));
+                        }
+                        G.rc.placeRatTrap(targetLoc.add(targetLoc.directionTo(G.me)));
+                        return;
+                    }
+                }
             }
         }
 
