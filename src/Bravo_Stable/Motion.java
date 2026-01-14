@@ -1,9 +1,6 @@
 package Bravo_Stable;
 
-import battlecode.common.Direction;
-import battlecode.common.MapInfo;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotInfo;
+import battlecode.common.*;
 
 public class Motion {
     public static final boolean ENABLE_MICRO_INDICATORS = false;
@@ -26,11 +23,11 @@ public class Motion {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
-    public static MapLocation getClosest(MapLocation[] a) throws Exception {
+    public static MapLocation getClosest(MapLocation[] a) {
         return getClosest(a, G.me);
     }
 
-    public static MapLocation getClosest(MapLocation[] a, MapLocation me) throws Exception {
+    public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
         /* Get closest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
@@ -44,7 +41,7 @@ public class Motion {
         return closest;
     }
 
-    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) throws Exception {
+    public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
         /* Get closest pair (Euclidean) */
         MapLocation closest = a[0];
         int distance = b[0].distanceSquaredTo(a[0]);
@@ -66,12 +63,12 @@ public class Motion {
         return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
     }
 
-    public static MapLocation getFarthest(MapLocation[] a) throws Exception {
+    public static MapLocation getFarthest(MapLocation[] a) {
         /* Get farthest MapLocation to this robot (Euclidean) */
         return getFarthest(a, G.me);
     }
 
-    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) throws Exception {
+    public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
         /* Get farthest MapLocation to me (Euclidean) */
         MapLocation closest = a[0];
         int distance = me.distanceSquaredTo(a[0]);
@@ -98,11 +95,11 @@ public class Motion {
     private static Direction lastRandomDir = Direction.CENTER;
     private static MapLocation lastRandomSpread;
 
-    public static void moveRandomly() throws Exception {
+    public static void moveRandomly() throws GameActionException {
         moveRandomly(defaultMicro);
     }
 
-    public static void moveRandomly(Micro m) throws Exception {
+    public static void moveRandomly(Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
             boolean stuck = true;
             for (int i = 8; --i >= 0;) {
@@ -125,11 +122,11 @@ public class Motion {
         }
     }
 
-    public static void spreadRandomly() throws Exception {
+    public static void spreadRandomly() throws GameActionException {
         spreadRandomly(defaultMicro);
     }
 
-    public static void spreadRandomly(Micro m) throws Exception {
+    public static void spreadRandomly(Micro m) throws GameActionException {
         boolean stuck = true;
         for (int i = G.DIRECTIONS.length; --i >= 0;) {
             if (G.rc.canMove(G.DIRECTIONS[i])) {
@@ -179,37 +176,31 @@ public class Motion {
 
     // IMPORTANT: bugnav takes around 1100 bytecode
 
-    private static int circleDirection = 1; // positive adds positive angle or something
-
     public static boolean treatDirtAsPassable = false;
 
-    public static void bugnavTowards(MapLocation dest) throws Exception {
-        // int a = Clock.getBytecodeNum();
+    public static void bugnavTowards(MapLocation dest) throws GameActionException {
         bugnavTowards(dest, defaultMicro);
-        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
-        // bugExecutionsTotal++;
-        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
     }
 
-    public static void bugnavTowards(MapLocation dest, Micro m) throws Exception {
+    public static void bugnavTowards(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
             microMove(m, d, dest);
         }
     }
 
-    public static void bugnavAway(MapLocation dest) throws Exception {
+    public static void bugnavAway(MapLocation dest) throws GameActionException {
         bugnavAway(dest, defaultMicro);
     }
 
-    public static void bugnavAway(MapLocation dest, Micro m) throws Exception {
+    public static void bugnavAway(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.AWAY, 0, 0);
             microMove(m, d, dest);
         }
     }
 
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws Exception {
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws GameActionException {
         // int a = Clock.getBytecodeNum();
         bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
         // bugBytecodeTotal += Clock.getBytecodeNum() - a;
@@ -217,47 +208,12 @@ public class Motion {
         // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
     }
 
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws Exception {
+    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
             microMove(m, d, dest);
         }
     }
-
-    public static Micro getPrioMicro(MapLocation prioTarget) {
-        return (Direction d, MapLocation dest) -> {
-            int[] scores = lookbackMicro.micro(d, dest);
-            if (prioTarget != null) {
-                for (int i = 0; i < 8; i++) {
-                    Direction dir = G.DIRECTIONS[i];
-                    scores[i] -= getChebyshevDistance(G.me.add(dir), prioTarget) / 2;
-                }
-            }
-            return scores;
-        };
-    }
-
-    public static Micro avoidanceMicro(MapLocation avoidTarget, MapLocation prioTarget) {
-        return (Direction d, MapLocation dest) -> {
-            int[] scores = getPrioMicro(prioTarget).micro(d, dest);
-            if (avoidTarget != null) {
-                for (int i = 0; i < 8; i++) {
-                    Direction dir = G.DIRECTIONS[i];
-                    scores[i] += Math.max(getChebyshevDistance(G.me.add(dir), avoidTarget), 4);
-                }
-            }
-            return scores;
-        };
-    }
-
-    public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, MapLocation prioTarget) throws Exception {
-        if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
-            microMove(getPrioMicro(prioTarget), d, dest);
-        }
-    }
-
-
 
     // the actual bugnav itself
     private static MapLocation bugnavTarget;
@@ -267,11 +223,12 @@ public class Motion {
     private static int maxDistanceFromTarget;
     private static int minCircleDistance;
     private static int maxCircleDistance;
+    private static int circleDirection = 1; // positive adds positive angle or something
     private static boolean obstacleOnRight;
     private static MapLocation currentObstacle;
     private static StringBuilder visitedList = new StringBuilder();
 
-    public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws Exception {
+    public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws GameActionException {
         boolean stuck = true;
         for (int i = 8; --i >= 0;) {
             if (G.rc.canMove(G.DIRECTIONS[i])) {
@@ -339,16 +296,12 @@ public class Motion {
 
         // what people think of when someone says "bug2"
         Direction targetDirection = bug2GetTargetDirection();
-        G.indicatorString.append("BUG_TGT_DIR=" + targetDirection + " ");
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
-                G.indicatorString.append("BUG_CAN_MOVE_TGT ");
                 return targetDirection;
             }
-            G.indicatorString.append("BUG_SET_WALL_FOLLOW ");
             bug2SetInitialWallFollow(targetDirection);
         }
-        G.indicatorString.append("BUG_FOLLOW_WALL ");
         return bug2FollowWall(true);
     }
 
@@ -360,7 +313,7 @@ public class Motion {
         visitedList = new StringBuilder();
     }
 
-    public static Direction bug2GetTargetDirection() throws Exception {
+    public static Direction bug2GetTargetDirection() throws GameActionException {
         if (G.me.equals(bugnavTarget)) {
             if (bugnavMode == BugMode.AROUND) {
                 return Direction.EAST;
@@ -393,7 +346,7 @@ public class Motion {
         }
     }
 
-    public static void bug2SetInitialWallFollow(Direction forward) throws Exception {
+    public static void bug2SetInitialWallFollow(Direction forward) throws GameActionException {
         Direction left = forward.rotateLeft();
         for (int i = 8; --i >= 0 && !canMoveSolidBots(left); left = left.rotateLeft());
 
@@ -423,7 +376,7 @@ public class Motion {
         }
     }
 
-    public static Direction bug2FollowWall(boolean canRotate) throws Exception {
+    public static Direction bug2FollowWall(boolean canRotate) throws GameActionException {
         // this actually moves currentObstacle to just ahead of the bot
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
@@ -634,11 +587,11 @@ public class Motion {
 
     public static final int CANMOVE_BOT_PASSABLE_RATIO = 10;
 
-    public static boolean canMove(Direction dir) throws Exception {
+    public static boolean canMove(Direction dir) throws GameActionException {
         return canMove(dir, treatDirtAsPassable);
     }
 
-    public static boolean canMove(Direction dir, boolean treatDirtAsPassable) throws Exception {
+    public static boolean canMove(Direction dir, boolean treatDirtAsPassable) throws GameActionException {
         if (G.rc.canMove(dir)) {
             return true;
         }
@@ -646,7 +599,7 @@ public class Motion {
         // previous years this would ease congestion by adding some randomness to the micro
         // bots would try to move through each other since micro weighting would fix the invalid movement
         // interaction is pretty complex but it worked
-        if (G.rc.canSenseRobotAtLocation(loc) && ZRandom.rand() % CANMOVE_BOT_PASSABLE_RATIO == 0) {
+        if (G.rc.canSenseRobotAtLocation(loc) && G.rc.getType() != UnitType.RAT_KING && ZRandom.rand() % CANMOVE_BOT_PASSABLE_RATIO == 0) {
             return true;
         }
         if (treatDirtAsPassable && G.rc.onTheMap(loc)) {
@@ -658,7 +611,7 @@ public class Motion {
         return false;
     }
 
-    public static boolean canMoveSolidBots(Direction dir) throws Exception {
+    public static boolean canMoveSolidBots(Direction dir) throws GameActionException {
         if (G.rc.canMove(dir)) {
             return true;
         }
@@ -671,7 +624,7 @@ public class Motion {
         return false;
     }
 
-    public static boolean microMove(Micro m, Direction d, MapLocation dest) throws Exception {
+    public static boolean microMove(Micro m, Direction d, MapLocation dest) throws GameActionException {
         int[] scores = m.micro(d, dest);
         int best = 0;
         int numBest = 1;
@@ -725,7 +678,7 @@ public class Motion {
         return false;
     }
 
-    public static boolean move(Direction dir) throws Exception {
+    public static boolean move(Direction dir) throws GameActionException {
         if (!G.rc.canMove(dir) && treatDirtAsPassable) {
             MapLocation dirtRemoveLoc = G.rc.adjacentLocation(dir);
             if (G.rc.canRemoveDirt(dirtRemoveLoc)) {
@@ -748,10 +701,12 @@ public class Motion {
         return false;
     }
 
-    public static boolean turn(Direction dir) throws Exception {
+    public static boolean turn(Direction dir) throws GameActionException {
         if (G.rc.canTurn(dir)) {
             G.rc.turn(dir);
-            G.updateInfos();
+            if (dir != G.facing) {
+                G.updateInfos();
+            }
             lastLookingDirs.append(dir.ordinal());
             return true;
         }

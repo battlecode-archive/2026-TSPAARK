@@ -3,38 +3,36 @@ package Bravo_Stable;
 import battlecode.common.*;
 
 public class RatKing {
-    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
 
     /**
      * State machine of rat king. Documentation here!!!
      */
     private enum Mode {
         /**
-         * Default state. Active when no cats or enemy rats are detected.
-         * - Spawns Baby Rats up to a limit (12 before round 200, 8 after).
-         * - Builds a 3-tile wide dirt wall if a cat was sighted in the last 50 rounds.
+         * Default state. Active when no cats or enemy rats are detected.<br>
+         * - Spawns Baby Rats up to a limit (12 before round 200, 8 after)<br>
+         * - Builds a 3-tile wide dirt wall if a cat was sighted in the last 50 rounds
          */
-        EXPLORE(0, 255, 0, "EXPL"),
+        EXPLORE(0, 255, 0, "EXPL"), // lime
         /**
-         * Active when any cat is visible.
-         * - Moves one step directly away from the nearest cat.
-         * - Places a Cat Trap (or Dirt if trap fails) 2 tiles towards the cat.
-         * - Returns to EXPLORE after 3 turns with no cats visible.
+         * Active when any cat is visible. - Moves one step directly away from the nearest cat.<br>
+         * - Places a Cat Trap (or Dirt if trap fails) 2 tiles towards the cat <br>
+         * - Returns to EXPLORE after 3 turns with no cats visible
          */
-        DEFEND_CAT(255, 0, 0, "DCAT"),
+        DEFEND_CAT(255, 0, 0, "D_CAT"), // red
         /**
-         * Active when enemy robots are visible, but no cats are.
-         * - Moves one step directly away from the nearest enemy robot.
-         * - If outnumbered, spawns a Baby Rat.
-         * - Otherwise, places a Rat Trap near the enemy.
-         * - Returns to EXPLORE when no enemies are visible.
+         * Active when enemy robots are visible, but no cats are.<br>
+         * - Moves one step directly away from the nearest enemy robot<br>
+         * - If outnumbered, spawns a Baby Rat<br>
+         * - Otherwise, places a Rat Trap near the enemy<br>
+         * - Returns to EXPLORE when no enemies are visible
          */
-        DEFEND_RAT(255, 0, 255, "DRAT"),
+        DEFEND_RAT(255, 0, 255, "D_RAT"), // magenta
         /**
-         * Moves the Rat King to a new location.
-         * (This mode is not currently used by the state machine).
+         * Moves the Rat King to a new location. (This mode is not currently used by the state machine).
          */
-        REPOSITION(0, 0, 255, "REPO");
+        REPOSITION(0, 0, 255, "REPO"); // blue
 
         public final int r, g, b;
         public final String shortname;
@@ -47,6 +45,7 @@ public class RatKing {
         }
     }
 
+    // im not bothering to organize this lol
     private static Mode mode = Mode.EXPLORE;
     private static boolean isFleeing = false;
     private static MapLocation originalLocation = null;
@@ -59,7 +58,7 @@ public class RatKing {
     private static boolean hasSeenCat = false;
     private static int mineCenterMovementStartRound = 0;
 
-    public static void run() throws Exception {
+    public static void run() throws GameActionException {
         runPre();
         G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
@@ -80,14 +79,17 @@ public class RatKing {
 
     // pre
 
-    private static void runPre() throws Exception {
+    private static void runPre() throws GameActionException {
         tryPickupCheese();
-        int encodedLocation = Comms.packLocation8(G.me);
-        G.rc.writeSharedArray(0, encodedLocation);
+        // will fix this later to actually fit all kings
+        // TODO: see Comms.java
+        if (G.roundSpawned == 1) {
+            int encodedLocation = Comms.packLocation8(G.me);
+            G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_START, encodedLocation);
+        }
         if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
-//        tryInitialExplore();
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -130,15 +132,40 @@ public class RatKing {
                 nextMineToWriteIndex = 0; // Wrap around
             }
             MapLocation mineLocation = G.cheeseMines.get(nextMineToWriteIndex);
-            G.rc.writeSharedArray(1, mineLocation.x + 1);
-            G.rc.writeSharedArray(2, mineLocation.y + 1);
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, mineLocation.x + 1); // +1 to show that it's there
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_Y, mineLocation.y);
             nextMineToWriteIndex++;
+        } else {
+            G.rc.writeSharedArray(Comms.ArrayLocation.MINE_BROADCAST_X, 0);
         }
+
+        // Create lots of kings and spawn rats if possible after round 1900
+        // if (G.round == 1900) {
+        //     G.rc.setTimelineMarker("King Spam", 255, 255, 0);
+        //     // first try to place near king
+        //     MapLocation[] optimalLocations1 = new MapLocation[] {
+        //         G.me.translate(3, 0),
+        //         G.me.translate(0, 3),
+        //         G.me.translate(-3, 0),
+        //         G.me.translate(0, -3),
+        //         G.me.translate(3, 3),
+        //         G.me.translate(-3, 3),
+        //         G.me.translate(-3, -3),
+        //         G.me.translate(-3, -3),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //         G.me.translate(0, 0),
+        //     };
+        // }
+        // if (G.round >= 1900) {
+        //     G.indicatorString.append("KING_SPAM ");
+        // }
     }
 
     // state machine mode change
 
-    private static void checkExplore() throws Exception {
+    private static void checkExplore() throws GameActionException {
         if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
             isFleeing = true;
@@ -150,7 +177,7 @@ public class RatKing {
         }
     }
 
-    private static void checkDefendCat() throws Exception {
+    private static void checkDefendCat() throws GameActionException {
         if (G.cats.length == 0) {
             turnsWithoutCat++;
             if (turnsWithoutCat >= 3) {
@@ -165,24 +192,24 @@ public class RatKing {
         }
     }
 
-    private static void checkDefendRat() throws Exception {
+    private static void checkDefendRat() throws GameActionException {
         if (G.opponentRobots.isEmpty()) { // If no opponent robots are visible
             mode = Mode.EXPLORE;
         }
     }
 
-    private static void checkReposition() throws Exception {}
+    private static void checkReposition() throws GameActionException {}
 
     // state machine execution
 
-    private static void runExplore() throws Exception {
+    private static void runExplore() throws GameActionException {
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
             if (G.cheeseMines.isEmpty()) {
                 Motion.bugnavTowards(G.mapCenter);
                 return; // Don't do other explore logic
             } else if (G.cheeseMines.size() > 1) {
                 java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
-                for (int i = 0; i< G.cheeseMines.size(); i++) {
+                for (int i = 0; i < G.cheeseMines.size(); i++) {
                     mines.add(G.cheeseMines.get(i));
                 }
 
@@ -291,11 +318,7 @@ public class RatKing {
                 Direction wallDir = lastCatDirection.rotateLeft().rotateLeft(); // Perpendicular
                 MapLocation centerWall = G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
 
-                MapLocation[] wallLocs = {
-                        centerWall.add(wallDir.opposite()),
-                        centerWall,
-                        centerWall.add(wallDir)
-                };
+                MapLocation[] wallLocs = {centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)};
 
                 for (MapLocation loc : wallLocs) {
                     if (G.rc.canPlaceDirt(loc)) {
@@ -357,7 +380,7 @@ public class RatKing {
                 }
             }
         }
-        
+
         // Move away from the center of the map
         if (!isFleeing && G.rc.getRoundNum() < 50) {
             Direction awayFromCenter = G.mapCenter.directionTo(G.me);
@@ -380,11 +403,13 @@ public class RatKing {
         }
     }
 
-    private static void runDefendCat() throws Exception {
+    private static void runDefendCat() throws GameActionException {
         if (G.cats.length > 0) {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
+            // if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            
             if (G.rc.isMovementReady()) {
                 if (G.rc.canMove(dirAway)) {
                     G.rc.move(dirAway);
@@ -455,7 +480,7 @@ public class RatKing {
         }
     }
 
-    private static void runDefendRat() throws Exception {
+    private static void runDefendRat() throws GameActionException {
         if (!G.opponentRobots.isEmpty()) {
             // Find the closest opponent robot
             RobotInfo closestOpponent = null;
@@ -476,6 +501,9 @@ public class RatKing {
             if (closestOpponent != null) {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
+
+                // Motion.move(opponentLocation.directionTo(G.me));
+
                 Direction dirAway = opponentLocation.directionTo(G.me);
                 if (G.rc.isMovementReady()) {
                     if (G.rc.canMove(dirAway)) {
@@ -492,10 +520,11 @@ public class RatKing {
                     }
 
                     // If outnumbered, spawn more rats (BABY_RATs)
-                    if (allyBabyRatsCount < G.opponentRobots.size() / 2) { // Comparing ally BABY_RATs to all opponent robots
+                    if (allyBabyRatsCount < G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
                         for (Direction dir : G.DIRECTIONS) {
                             MapLocation spawnLoc = G.me.add(dir).add(dir);
                             if (G.rc.canBuildRat(spawnLoc)) {
+//                                G.rc.turn(spawnLoc.directionTo(G.opponentRobots.get(0).getLocation()));
                                 G.rc.buildRat(spawnLoc);
                                 return; // Action taken
                             }
@@ -515,11 +544,36 @@ public class RatKing {
         }
     }
 
-    private static void runReposition() throws Exception {}
+    private static void runReposition() throws GameActionException {}
 
     // post
 
-    private static void tryPickupCheese() throws Exception {
+    private static void runPost() throws GameActionException {
+        // running explore again because king doesn't spawn bots when fleeing
+        // TODO: this is weird and spawning should be separate
+        runExplore();
+        // Set mode indicators AFTER moving
+        tryPickupCheese();
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+
+            // Mine Indicators from Alfa
+            for (int i = 0; i < G.cheeseMines.size(); i++) {
+                MapLocation mine = G.cheeseMines.get(i);
+                // Center dot (greenest)
+                G.setIndicatorDotSafe(mine, 0, 255, 0);
+    
+                // // Surrounding dots (paler green)
+                // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
+                // G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
+                // }
+            }
+        }
+    }
+
+    // pre stuff
+    
+    private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
                 if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
@@ -529,27 +583,6 @@ public class RatKing {
         }
     }
 
-    private static void runPost() throws Exception {
-
-        // Set mode indicators AFTER moving
-        runExplore();
-        if (G.ENABLE_INDICATORS)
-            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
-
-        // Mine Indicators from Alfa
-        for (int i = 0; i < G.cheeseMines.size(); i++) {
-            MapLocation mine = G.cheeseMines.get(i);
-            // Center dot (greenest)
-            G.setIndicatorDotSafe(mine, 0, 255, 0);
-
-            // // Surrounding dots (paler green)
-            // for (Direction dir : G.DIRECTIONS) { // DIRECTIONS is the 8 cardinal/intercardinal directions
-            //     G.setIndicatorDotSafe(mine.add(dir), 152, 251, 152);
-            // }
-        }
-
-        tryPickupCheese();
-    }
 
     // spawning explore rats
 
@@ -557,9 +590,11 @@ public class RatKing {
         return G.rc.canBuildRat(G.me.add(dir).add(dir));
     }
 
-    private static void spawn(Direction dir) throws Exception {
+    private static void spawn(Direction dir) throws GameActionException {
+        // no Motion.turn because no mapData update needed
         if (G.rc.canTurn()) {
             G.rc.turn(dir);
+            G.facing = dir;
         }
         G.rc.buildRat(G.me.add(dir).add(dir));
     }

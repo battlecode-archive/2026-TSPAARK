@@ -1,13 +1,10 @@
 package Bravo_Stable;
 
-import battlecode.common.Clock;
-import battlecode.common.GameActionException;
-import battlecode.common.MapLocation;
-import battlecode.common.RobotController;
+import battlecode.common.*;
 
 public class RobotPlayer {
 
-    public static void run(RobotController rc) throws Exception {
+    public static void run(RobotController rc) throws GameActionException {
         try {
             G.init(rc);
             // init bytecode count
@@ -51,6 +48,10 @@ public class RobotPlayer {
                 if (rc.getRoundNum() != r) {
                     System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
                     G.indicatorString.append("[!] BYTE=" + r + " ");
+                    rc.setIndicatorString(G.indicatorString.toString());
+                    G.indicatorString = new StringBuilder();
+                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    G.rc.setTimelineMarker("Bytecode!", 255, 0, 0);
                 }
                 Clock.yield();
             }

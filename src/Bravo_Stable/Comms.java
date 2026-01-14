@@ -1,19 +1,49 @@
 package Bravo_Stable;
 
-import battlecode.common.MapLocation;
+import battlecode.common.*;
 
 public class Comms {
 
     public static class MessageType {
+        /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
-        public static final byte MINE = 1;
-        public static final byte SYMMETRY = 2;
-        public static final byte OPP_KING = 3;
+        /** Transfer POIs for mines */
+        public static final int MINE = 1;
+        /** Warn of opponent bots */
+        public static final int OPPONENT = 2;
+        /** We can only have 4 types with the current system */
+        public static final int FOURTH_TYPE = 3;
     }
+
+    public static class ArrayLocation {
+        // TODO: kings automatically allocate themselves a space through some rotating flag
+        // maybe do a %3 system where on 0 kings write their locations sequentially
+        // on 1 rat soldiers read
+        // on 2 the array is cleared to set up for another write
+        // rat kings dont move or spawn/die enough for the slowness to be a problem
+        public static final int KING_LOCATION_START = 0;
+        public static final int KING_LOCATION_LENGTH = 5;
+        public static final int MINE_BROADCAST_X = 5;
+        public static final int MINE_BROADCAST_Y = 6;
+        public static final int KING_SPAM_X = 7;
+        public static final int KING_SPAM_Y = 8;
+    }
+
+    // squeak infos
 
     public static int constructMessage(int type, int message) {
         return message << 3 | type;
     }
+
+    public static void spreadPOIInfo() {
+
+    }
+
+    public static void broadcastCombatInfo() {
+
+    }
+    
+    // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */
     public static int packLocation8(MapLocation loc) {

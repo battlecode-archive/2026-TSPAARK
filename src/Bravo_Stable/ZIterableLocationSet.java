@@ -1,51 +1,26 @@
 package Bravo_Stable;
 
+import java.util.Iterator;
 import battlecode.common.MapLocation;
 
-import java.util.Iterator;
-
-public class ZIterableLocationSet implements Iterable<MapLocation> {
-    public StringBuilder keys;
+public class ZIterableLocationSet extends ZLocationSet implements Iterable<MapLocation> {
     public final ZLinkedList<MapLocation> list;
 
     public ZIterableLocationSet() {
-        keys = new StringBuilder();
+        super();
         list = new ZLinkedList<>();
     }
 
-    public boolean isEmpty() {
-        return list.size() == 0;
-    }
-
-    public int size() {
-        return list.length;
-    }
-
     public boolean add(MapLocation loc) {
-        String key = "^" + (char) (loc.x) + (char) (loc.y);
-        if (keys.indexOf(key) == -1) {
-            keys.append(key);
-            list.add(loc);
-            return true;
-        }
-        return false;
+        return super.add(loc) && list.add(loc);
     }
 
     public boolean add(int x, int y) {
-        String key = "^" + (char) x + (char) y;
-        if (keys.indexOf(key) == -1) {
-            keys.append(key);
-            list.add(new MapLocation(x, y));
-            return true;
-        }
-        return false;
+        return super.add(x, y) && list.add(new MapLocation(x, y));
     }
 
     public boolean remove(MapLocation loc) {
-        String key = "^" + (char) (loc.x) + (char) (loc.y);
-        int index;
-        if ((index = keys.indexOf(key)) >= 0) {
-            keys.delete(index, index + 3);
+        if (super.remove(loc)) {
             if (list.first.el.equals(loc)) {
                 list.first = list.first.next;
                 if (list.first == null) {
@@ -73,10 +48,7 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
     }
 
     public boolean remove(int x, int y) {
-        String key = "^" + (char) x + (char) y;
-        int index;
-        if ((index = keys.indexOf(key)) >= 0) {
-            keys.delete(index, index + 3);
+        if (super.remove(x, y)) {
             MapLocation loc = new MapLocation(x, y);
             if (list.first.el.equals(loc)) {
                 list.first = list.first.next;
@@ -104,16 +76,8 @@ public class ZIterableLocationSet implements Iterable<MapLocation> {
         return false;
     }
 
-    public boolean contains(MapLocation loc) {
-        return keys.indexOf("^" + (char) (loc.x) + (char) (loc.y)) >= 0;
-    }
-
-    public boolean contains(int x, int y) {
-        return keys.indexOf("^" + (char) x + (char) y) >= 0;
-    }
-
     public void clear() {
-        keys = new StringBuilder();
+        super.clear();
         list.clear();
     }
 
