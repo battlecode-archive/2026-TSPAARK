@@ -1,5 +1,9 @@
 package Charlie_Stable;
 
+import Charlie.ZArrayList;
+import Charlie.ZIndexableLocationSet;
+import Charlie.ZRandom;
+import Charlie.ZRingBuffer;
 import battlecode.common.*;
 
 public class G {

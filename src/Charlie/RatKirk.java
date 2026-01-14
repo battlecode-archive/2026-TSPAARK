@@ -586,8 +586,8 @@ public class RatKirk {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
-            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
-                ;
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            else {}
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap

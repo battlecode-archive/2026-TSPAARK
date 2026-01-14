@@ -1,9 +1,10 @@
 package Charlie_Stable;
 
+import Charlie.G;
+import Charlie.ZLocationSet;
 import battlecode.common.*;
 
 public class Comms {
-
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
@@ -48,10 +49,10 @@ public class Comms {
         squeakCount = 0;
 
         // read king locations every 3 rounds
-        if (G.round % 3 == 1) {
+        if (Charlie.G.round % 3 == 1) {
             kingCount = 0;
             for (int i = ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-                int locInt = G.rc.readSharedArray(i + ArrayLocation.KING_LOCATION_START);
+                int locInt = Charlie.G.rc.readSharedArray(i + ArrayLocation.KING_LOCATION_START);
                 if (locInt > 0) {
                     kings[i] = unpackLocation8(locInt);
                     kingCount++;
@@ -62,8 +63,8 @@ public class Comms {
         }
 
         nearbyKingNuclei.clear();
-        squeaks = G.rc.readSqueaks(-1);
-        int thisId = G.rc.getID(), roundCutoff = G.round - 1;
+        squeaks = Charlie.G.rc.readSqueaks(-1);
+        int thisId = Charlie.G.rc.getID(), roundCutoff = Charlie.G.round - 1;
         for (Message squeak : squeaks) {
             if (squeak.getSenderID() != thisId && squeak.getRound() >= roundCutoff) {
                 int message = squeak.getBytes();
@@ -73,8 +74,8 @@ public class Comms {
                     }
                     case MessageType.MINE -> {
                         MapLocation loc = unpackLocation12(extractMessageData(message));
-                        if (G.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
-                            G.newCheeseMineQueue.offer(loc);
+                        if (Charlie.G.cheeseMines.add(loc) && Charlie.G.rc.getType() == UnitType.BABY_RAT) {
+                            Charlie.G.newCheeseMineQueue.offer(loc);
                         }
                     }
                     case MessageType.OPPONENT -> {
