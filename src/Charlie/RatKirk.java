@@ -95,9 +95,19 @@ public class RatKirk {
 
     private static void runPre() throws GameActionException {
         // cheese rate is tracked over 20 turns to reduce randomness
-        int lastCheese = cheeseHistory.size() == 20 ? cheeseHistory.poll() : cheeseHistory.peekStart();
-        cheeseHistory.offer(G.rc.getAllCheese());
-        cheeseRate = G.rc.getAllCheese() - lastCheese;
+        switch (cheeseHistory.size()) {
+            case 0 -> {
+                cheeseRate = G.rc.getAllCheese();
+            }
+            case 20 -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+            default -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+        }
 
         runComms();
 
