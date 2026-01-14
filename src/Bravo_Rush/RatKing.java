@@ -105,6 +105,9 @@ public class RatKing {
         // Write King's location to shared array
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_LOCATION_SHARED_ARRAY_IDX, G.intFromMapLocation(G.me, 4)); // Use accuracy 4 for king location
 
+        G.indicatorString.append(" H:").append(G.isHSYM)
+                         .append(" V:").append(G.isVSYM)
+                         .append(" R:").append(G.isRSYM);
 
         // Initial Trap Building from Alfa
         if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
@@ -344,7 +347,7 @@ public class RatKing {
             }
         }
 
-        if (G.rc.getRoundNum() < 100) {
+        if (G.rc.getRoundNum() < 35) {
             if (G.rc.isActionReady()) {
                 int currentRatCost = G.rc.getCurrentRatCost();
                 int currentCheese = G.rc.getGlobalCheese();
@@ -382,7 +385,7 @@ public class RatKing {
                                 G.nextSymmetryToSpawn = (spawnedSymmetryId + 1) % 3;
     
                                 // Squeak the assignment to the new soldier
-                                int message = (Comms.MessageType.KING_ASSIGNED_SYMMETRY_COMM_CODE << 5) | spawnedSymmetryId;
+                                int message = (spawnedSymmetryId << 5) | Comms.MessageType.KING_ASSIGNED_SYMMETRY_COMM_CODE;
                                 G.rc.squeak(message);
                                 G.rc.setIndicatorString("Spawned rat for symm: " + spawnedSymmetryId);
     
@@ -448,7 +451,7 @@ public class RatKing {
 
         // Move away from the center of the map
         if (!isFleeing && G.rc.getRoundNum() < 50) {
-            Direction awayFromCenter = G.mapCenter.directionTo(G.me);
+            Direction awayFromCenter = G.mapCenter.directionTo(G.me).opposite();
             MapLocation target = G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
 
             // Check for dirt in the way
@@ -462,7 +465,7 @@ public class RatKing {
                 }
             }
 
-            if (G.rc.isMovementReady()) {
+            if (G.rc.isMovementReady() && G.round > 100) {
                 Motion.bugnavTowards(target);
             }
         }

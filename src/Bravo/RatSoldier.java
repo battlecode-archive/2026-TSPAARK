@@ -677,6 +677,24 @@ public class RatSoldier {
 
     private static void runCombat() throws GameActionException {
         // Defensive trap placement
+        if (attackTarget != null && attackTarget.type == UnitType.RAT_KING) {
+
+            if (G.rc.canTurn(G.me.directionTo(attackTarget.getLocation()))) {
+                G.rc.turn(G.me.directionTo(attackTarget.getLocation()));
+            }
+            MapLocation loc = attackTarget.getLocation();
+            for (Direction direction : G.ALL_DIRECTIONS) {
+                MapLocation targetLoc = loc.add(direction);
+                if (attackTarget.getHealth() < 200) {
+                    if (G.rc.canAttack(targetLoc, 2)) {
+                        G.rc.attack(targetLoc, 2);
+                    } else {
+                        G.rc.attack(targetLoc);
+                    }
+                }
+            }
+
+        }
         if (G.round < 100) {
             MapLocation kingLoc = getKingLocation();
             if (kingLoc != null) {
@@ -801,6 +819,19 @@ public class RatSoldier {
             G.rc.attack(targetLoc);
         } else {
             Motion.bugnavTowards(targetLoc);
+            if (attackTarget.type == UnitType.RAT_KING) {
+                MapLocation loc = attackTarget.getLocation();
+                for (Direction direction : G.ALL_DIRECTIONS) {
+                    targetLoc = loc.add(direction);
+                    if (attackTarget.getHealth() < 200) {
+                        if (G.rc.canAttack(targetLoc, 2)) {
+                            G.rc.attack(targetLoc, 2);
+                        } else {
+                            G.rc.attack(targetLoc);
+                        }
+                    }
+                }
+            }
             if (G.rc.canAttack(targetLoc)) {
                 G.rc.attack(targetLoc);
             }
