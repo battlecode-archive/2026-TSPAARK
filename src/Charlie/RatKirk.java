@@ -99,17 +99,17 @@ public class RatKirk {
         }
 
         // cheese rate is tracked over 20 turns to reduce randomness
-        switch (cheeseHistory.size()) {
+        switch (G.cheeseHistory.size()) {
             case 0 -> {
-                cheeseRate = G.rc.getAllCheese();
+                G.cheeseRate = G.rc.getAllCheese();
             }
             case 20 -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                G.cheeseRate = G.rc.getAllCheese() - G.cheeseHistory.poll();
+                G.cheeseHistory.offer(G.rc.getAllCheese());
             }
             default -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                G.cheeseRate = G.rc.getAllCheese() - G.cheeseHistory.peekStart();
+                G.cheeseHistory.offer(G.rc.getAllCheese());
             }
         }
 
