@@ -114,7 +114,7 @@ public class RatSoldier {
         runPost();
     }
 
-    /** -------- COMMON -------- */
+    /* -------- COMMON -------- */
 
     public static MapLocation kingLocation;
 
@@ -128,7 +128,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- PRE -------- */
+    /* -------- PRE -------- */
 
     public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0; // OPTNET_PARAM
 
@@ -181,7 +181,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- CARDINAL EXPLORE -------- */
+    /* -------- CARDINAL EXPLORE -------- */
 
     private static Direction directionToExplore;
     private static MapLocation targetCardinalLocation;
@@ -240,7 +240,7 @@ public class RatSoldier {
         G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
     }
 
-    /** -------- EXPLORE -------- */
+    /* -------- EXPLORE -------- */
 
     public static final int EXPL_PASS_DIRT_CHEESE_THRESH = 500; // OPTNET_PARAM
     private static Direction exploreDir = null;
@@ -390,7 +390,7 @@ public class RatSoldier {
         return false;
     }
 
-    /** -------- CHEESE SCOUTING -------- */
+    /* -------- CHEESE SCOUTING -------- */
 
     private static MapLocation scoutingTarget = null;
     private static int scoutingStartedTurn = -1;
@@ -420,7 +420,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- ALFA EXPLORE -------- */
+    /* -------- ALFA EXPLORE -------- */
 
     // TODO: rewrite explore, current one is ass
 
@@ -476,7 +476,7 @@ public class RatSoldier {
         alfaExploreTarget = new MapLocation(randomX, randomY);
     }
 
-    /** -------- ECONOMY (MINE + COLLECT) -------- */
+    /* -------- ECONOMY (MINE + COLLECT) -------- */
 
     public static final int ECON_PASS_DIRT_CHEESE_THRESH = 5000; // OPTNET_PARAM
     public static final int ECON_RET_CHEESE_THRESH = 50; // OPTNET_PARAM
@@ -579,7 +579,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- RETURN TO KING -------- */
+    /* -------- RETURN TO KING -------- */
 
     public static final int RET_PASS_DIRT_CHEESE_THRESH = 1000; // OPTNET_PARAM
 
@@ -619,7 +619,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- COMBAT (RATS) -------- */
+    /* -------- COMBAT (RATS) -------- */
 
     private static RobotInfo attackTarget = null;
 
@@ -998,7 +998,7 @@ public class RatSoldier {
         // ");
     }
 
-    /** -------- COMBAT (CATS) -------- */
+    /* -------- COMBAT (CATS) -------- */
 
     private static void checkCombatCatConditions() throws GameActionException {
         // TODO: re-implement this mode? cats are too difficult to kite now
@@ -1083,7 +1083,7 @@ public class RatSoldier {
         }
     }
 
-    /** -------- CAT BAITING -------- */
+    /* -------- CAT BAITING -------- */
 
     private static int baitCatMoveAwayCounter = 0;
     private static MapLocation lastCatLocation = null;
@@ -1265,7 +1265,7 @@ public class RatSoldier {
         return line;
     }
 
-    /** -------- KING CREATION -------- */
+    /* -------- KING CREATION -------- */
 
     public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
@@ -1546,7 +1546,9 @@ public class RatSoldier {
         return (filtered.get(ZRandom.randInt(filtered.size())).translate(G.me.x - 1, G.me.y - 1));
     }
 
-    /** -------- POST -------- */
+    /* -------- POST -------- */
+
+    private static int mineSqueakIndex = 0;
 
     private static void runPost() throws GameActionException {
         tryPickupCheese();
@@ -1559,10 +1561,6 @@ public class RatSoldier {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
         }
     }
-
-    /** -------- MORE COMMS STUFF -------- */
-
-    private static int mineSqueakIndex = 0;
 
     public static void broadcastCombatInfo() {}
 
