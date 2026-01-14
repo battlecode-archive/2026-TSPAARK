@@ -58,6 +58,10 @@ public class G {
     /** New cheese mines that were just added, to be transferred to the nearest king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
+    // cheese location tracker
+    public static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
+    public static int cheeseRate = 0;
+
     // simple utilities
 
     public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
@@ -191,6 +195,20 @@ public class G {
             catLocationString.append(visibleCats[i].location.toString());
         }
         updateMapData();
+        // cheese rate is tracked over 20 turns to reduce randomness
+        switch (cheeseHistory.size()) {
+            case 0 -> {
+                cheeseRate = G.rc.getAllCheese();
+            }
+            case 20 -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+            default -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+        }
     }
 
     /** Updates globals during a turn */
@@ -379,5 +397,28 @@ public class G {
             numSoldiers -= Math.min(round / 100, 8);
         }
         return numSoldiers;
+    }
+
+    // um
+    public static void buildSomeFuckingSplashers() throws GameActionException {
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 0, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 180, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 180, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 180, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 200, 200);
+        for (int i = 5; --i >= 0;) {
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 0, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 0);
+        }
     }
 }

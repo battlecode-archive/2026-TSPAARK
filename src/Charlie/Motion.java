@@ -107,6 +107,8 @@ public class Motion {
 
     // IMPORTANT: bugnav takes around 1100 bytecode
 
+    // our bugnav is actually tangent bug despite being called bug2
+
     /**
      * Allows the bot to dig when asked to move onto a dirt tile.<br>
      * Does not affect movement micro (micro will penalize digging)
@@ -481,7 +483,6 @@ public class Motion {
                 if (lastMoveDir == dirDest) {
                     scores[facingDirOrdinal] += MICRO_LB_M_FACING_DEST_DIR_BONUS;
                 }
-
                 // if micro won't move foward then we must reset to turn-move
                 int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
                 for (int i = 9; --i >= 0;) {
@@ -501,7 +502,6 @@ public class Motion {
             // optional override for lookback target
             if (lookbackRequiredTarget != null) {
                 turnDir = G.me.directionTo(lookbackRequiredTarget).ordinal();
-
                 if (ENABLE_MICRO_INDICATORS) {
                     G.indicatorString.append("LB_MICRO={[OVERRIDE:").append(turnDir).append("]} ");
                 }
@@ -513,7 +513,6 @@ public class Motion {
                 turnScores[(facingDirOrdinal + 2) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
                 turnScores[(facingDirOrdinal + 6) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
                 turnScores[G.facing.opposite().ordinal()] += MICRO_LB_T_BACKWARD_WEIGHT;
-
                 // prefer facing toward or away from bug direction (toward is a bit useless tho)
                 if (d != Direction.CENTER) {
                     turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
@@ -527,8 +526,10 @@ public class Motion {
                         turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                         turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                     }
+                    if (ENABLE_MICRO_INDICATORS) {
+                        G.indicatorString.append("LB_MICRO_P_DIR=").append(priorityDir).append(" ");
+                    }
                 }
-
                 // penalize overlap with current facing
                 turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
                 turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
@@ -570,7 +571,6 @@ public class Motion {
                 // special lookback - defaultMicro always sets center to highest weight if can't move
                 scores[17] = turnDir;
             }
-
             // turn instruction!!!
             scores[18] = 1;
         }

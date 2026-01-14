@@ -90,9 +90,6 @@ public class RatKirk {
     private static int kingIndex = -1;
     private static int mineWriteIndex = 0;
     private static int lastNumKings = 0;
-    private static int initialTrapsBuilt = 0;
-    private static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
-    private static int cheeseRate = 0;
 
     private static void runPre() throws GameActionException {
         if (G.round <= G.roundSpawned + 1) {
@@ -162,7 +159,7 @@ public class RatKirk {
 
         // Create lots of kings and spawn rats if possible after round 1900
         // only do this if you're the first king (if that king dies a new king becomes the first king btw)
-        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0) {
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && G.cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0) {
             G.indicatorString.append("KING_SPAM ");
             // update location when new king is made
             if (Comms.kingCount > lastNumKings && Comms.kingCount < 5) {
@@ -199,22 +196,6 @@ public class RatKirk {
                 G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
             }
             lastNumKings = Comms.kingCount;
-        }
-    }
-
-    private static void placeInitialTraps() throws GameActionException {
-        // from Alfa
-        if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
-            if (G.rc.isActionReady()) {
-                for (Direction dir : G.DIRECTIONS) {
-                    MapLocation trapLoc = G.me.add(dir).add(dir);
-                    if (G.rc.canPlaceCatTrap(trapLoc)) {
-                        G.rc.placeCatTrap(trapLoc);
-                        initialTrapsBuilt++;
-                        break;
-                    }
-                }
-            }
         }
     }
 

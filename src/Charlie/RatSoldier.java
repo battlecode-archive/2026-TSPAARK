@@ -25,7 +25,7 @@ public class RatSoldier {
         /**
          * Fallback exploration logic from Alfa
          */
-        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // dark green
+        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // green
         /**
          * Go to a cheese mine
          */
@@ -144,8 +144,6 @@ public class RatSoldier {
 
     /* -------- PRE -------- */
 
-    public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0; // OPTNET_PARAM
-
     private static void runPre() throws GameActionException {
         runComms();
 
@@ -155,7 +153,7 @@ public class RatSoldier {
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
-        checkKingSpamConditions();
+        checkCreateKingConditions();
 
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
@@ -1416,6 +1414,8 @@ public class RatSoldier {
 
     /* -------- KING CREATION -------- */
 
+    public static final int NEW_KING_DROP_CHEESE_RATE = 20; // OPTNET_PARAM
+    public static final int NEW_KING_DROP_DIST = 225; // OPTNET_PARAM
     public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
     private static MapLocation newKingTarget = null;
@@ -1425,11 +1425,36 @@ public class RatSoldier {
     private static boolean isKingNucleus = false;
     private static int nucleusSearchCooldown = 0;
 
-    private static void checkKingSpamConditions() throws GameActionException {
+    private static void checkCreateKingConditions() throws GameActionException {
         // this can be triggered at any point
-        if (newKingBroadcastX > 0) {
-            if (mode != Mode.COMBAT && mode != Mode.CREATE_KING) {
-                mode = Mode.CREATE_KING;
+        int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
+        if (spamX > 0) {
+            int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
+            MapLocation target = new MapLocation(spamX & 0b111111, spamY);
+            // drop all explore but only do economy if cheese sufficient
+            // returning to king means slow rats + we need the cheese
+            switch (mode) {
+                case EXPLORE_CARDINAL:
+                case EXPLORE:
+                case SCOUT_CHEESE:
+                case ALFA_EXPLORE:
+                    // all of these cna be interrupted by create king call
+                    mode = Mode.CREATE_KING;
+                    break;
+                case ECON_MINE:
+                case COMBAT_CAT:
+                case BAIT_CAT:
+                    // these only get interrupted with sufficient cheese
+                    if (G.cheeseRate >= NEW_KING_DROP_CHEESE_RATE || G.me.distanceSquaredTo(target) <= NEW_KING_DROP_DIST) {
+                        mode = Mode.CREATE_KING;
+                    }
+                    break;
+                case ECON_COLLECT:
+                case RETURN_KING:
+                case COMBAT:
+                case CREATE_KING:
+                    // these can't be interrupted at all
+                    break;
             }
         }
     }
