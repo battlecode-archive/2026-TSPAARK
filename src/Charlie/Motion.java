@@ -3,7 +3,7 @@ package Charlie;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_MICRO_INDICATORS = true;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -103,6 +103,15 @@ public class Motion {
 
     // IMPORTANT: bugnav takes around 1100 bytecode
 
+    /**
+     * Allows the bot to dig when asked to move onto a dirt tile.<br>
+     * Does not affect movement micro (micro will penalize digging)
+     */
+    public static boolean allowDigging = false;
+    /**
+     * Makes bugnav treat dirt the same as air - <b>however does NOT allow the bot to dig!</b><br>
+     * In movement micro, penalties for dirt are decreased.
+     */
     public static boolean treatDirtAsPassable = false;
 
     public static void bugnavTowards(MapLocation dest) throws GameActionException {
@@ -340,6 +349,7 @@ public class Motion {
     private static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
     private static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
     private static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
+    private static final int MICRO_DIRT_PENALTY = 20; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
@@ -362,6 +372,7 @@ public class Motion {
             scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
         }
         int best = 8;
+        MapInfo info;
         for (int i = 9; --i >= 0;) {
             if (!canMoveSolidBots(G.ALL_DIRECTIONS[i]) && i != 8) {
                 scores[i] = -1000;
@@ -371,6 +382,12 @@ public class Motion {
                 // divide by 8 to get turns
                 if (index != -1 && (lastVisitedLocs.length() - index) / 8 < MICRO_REVISIT_SEARCH_SIZE) {
                     scores[i] -= MICRO_REVISIT_PENALTY;
+                }
+                // discourage digging, move to a clear tile in a similar direction to save cheese
+                // dirt penalty should be large enough to lower this weight to basically nothing
+                if ((info = G.getMapDataRelative(G.ALL_DIRECTIONS[i])) != null && info.isDirt()) {
+                    // no off-the-map guard, must be able to move to this spot to get here
+                    scores[i] -= MICRO_DIRT_PENALTY;
                 }
             }
             // default micro just faces in the direction of movement
@@ -514,10 +531,6 @@ public class Motion {
     public static final int CANMOVE_BOT_PASSABLE_RATIO = 10;
 
     public static boolean canMove(Direction dir) throws GameActionException {
-        return canMove(dir, treatDirtAsPassable);
-    }
-
-    public static boolean canMove(Direction dir, boolean treatDirtAsPassable) throws GameActionException {
         if (G.rc.canMove(dir)) {
             return true;
         }
@@ -528,7 +541,7 @@ public class Motion {
         if (G.rc.canSenseRobotAtLocation(loc) && G.rc.getType() != UnitType.RAT_KING && ZRandom.rand() % CANMOVE_BOT_PASSABLE_RATIO == 0) {
             return true;
         }
-        if (treatDirtAsPassable && G.rc.onTheMap(loc)) {
+        if ((treatDirtAsPassable || allowDigging) && G.rc.onTheMap(loc)) {
             MapInfo info = G.getMapData(loc);
             if (info != null && info.isDirt()) {
                 return true;
@@ -541,7 +554,7 @@ public class Motion {
         if (G.rc.canMove(dir)) {
             return true;
         }
-        if (treatDirtAsPassable && G.rc.onTheMap(G.rc.adjacentLocation(dir))) {
+        if ((treatDirtAsPassable || allowDigging) && G.rc.onTheMap(G.rc.adjacentLocation(dir))) {
             MapInfo info = G.getMapDataRelative(dir);
             if (info != null && info.isDirt()) {
                 return true;
@@ -605,7 +618,7 @@ public class Motion {
     }
 
     public static boolean move(Direction dir) throws GameActionException {
-        if (!G.rc.canMove(dir) && treatDirtAsPassable) {
+        if (!G.rc.canMove(dir) && allowDigging) {
             MapLocation dirtRemoveLoc = G.rc.adjacentLocation(dir);
             if (G.rc.canRemoveDirt(dirtRemoveLoc)) {
                 G.rc.removeDirt(dirtRemoveLoc);

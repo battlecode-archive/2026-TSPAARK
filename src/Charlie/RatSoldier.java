@@ -114,7 +114,7 @@ public class RatSoldier {
     private static int scoutingStartedTurn = -1;
 
     // return
-    public static final int RET_PASS_DIRT_CHEESE_THRESH = 100; // OPTNET_PARAM
+    public static final int RET_PASS_DIRT_CHEESE_THRESH = 1000; // OPTNET_PARAM
 
     // attack condition thing
     private static RobotInfo attackTarget = null;
@@ -122,7 +122,7 @@ public class RatSoldier {
     // gather/collect/econ stuff
     public static final int ECON_RET_CHEESE_THRESH = 50; // OPTNET_PARAM
     public static final int ECON_RET_TURN_THRESH = 10; // OPTNET_PARAM
-    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 500; // OPTNET_PARAM
+    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 5000; // OPTNET_PARAM
     private static MapLocation gatherTargetMine = null;
     private static MapLocation lastVisitedMine = null;
     private static boolean econFinishedBy10Turns = false;
@@ -134,7 +134,7 @@ public class RatSoldier {
     private static int lastCatSeenTurn = 0;
 
     // spam kings
-    public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 400; // OPTNET_PARAM
+    public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
     private static MapLocation newKingTarget = null;
     private static MapLocation lastArrayNewKingTarget = null;
@@ -383,6 +383,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void checkExplore() throws GameActionException {
@@ -405,6 +406,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void checkScoutCheese() throws GameActionException {
@@ -422,6 +424,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void checkAlfaExplore() throws GameActionException {
@@ -444,6 +447,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > EXPL_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void checkEconMine() throws GameActionException {
@@ -483,6 +487,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void checkEconCollect() throws GameActionException {
@@ -502,6 +507,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void checkReturnKing() throws GameActionException {
@@ -512,6 +518,7 @@ public class RatSoldier {
 
         // if the king has placed dirt around itself we don't want to get stuck
         Motion.treatDirtAsPassable = G.me.distanceSquaredTo(kingLocation) <= 20 || G.rc.getAllCheese() > RET_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void checkCombat() throws GameActionException {
@@ -523,6 +530,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void checkCombatCat() throws GameActionException {
@@ -532,6 +540,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void checkBaitCat() throws GameActionException {
@@ -546,6 +555,7 @@ public class RatSoldier {
         }
 
         Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void checkDefend() throws GameActionException {}
@@ -576,6 +586,7 @@ public class RatSoldier {
         nucleusSearchCooldown--;
 
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > NEW_KING_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     // state machine execution
