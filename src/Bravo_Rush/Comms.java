@@ -15,6 +15,8 @@ public class Comms {
         public static final int KING_ASSIGNED_SYMMETRY_COMM_CODE = 3;
         /** Soldier to others: my symmetry knowledge */
         public static final int SOLDIER_SYMMETRY_STATE_COMM_CODE = 4;
+        /** General broadcast of enemy king location to trigger swarm */
+        public static final int ENEMY_KING_LOCATION_COMM_CODE = 5;
     }
 
     public static class ArrayLocation {

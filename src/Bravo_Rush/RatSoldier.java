@@ -70,7 +70,11 @@ public class RatSoldier {
          * - Rats avoid moving within the 3x3 range normally (micro), but will move into the 3x3 range if
          * there's <7 rats + if somehow there's >7 they will move out
          */
-        SPAM_KING(0, 0, 255, "KING"); // blue
+        SPAM_KING(0, 0, 255, "KING"), // blue
+        /**
+         * Rush attack mode for early game.
+         */
+        RUSH_ATTACK(255, 100, 0, "RUSH");
 
         public final int r, g, b;
         public final String shortname;
@@ -121,10 +125,19 @@ public class RatSoldier {
     private static MapLocation lastCatLocation = null;
     private static int lastCatSeenTurn = 0;
 
+    // Rush attack variables
+    private static boolean myIsHSYM = true, myIsVSYM = true, myIsRSYM = true;
+    private static int targetSymmetryId = -1;
+    private static MapLocation currentTargetLocation;
+    private static MapLocation mySpawnLocation;
+    private static MapLocation enemyKingLocation;
+    private static int enemyKingSightingTurn = -1;
+
     public static void run() throws GameActionException {
         runPre();
         G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
+            case RUSH_ATTACK -> checkRushAttack();
             case EXPLORE_CARDINAL -> checkExploreCardinal();
             case RETURN_CARDINAL -> checkReturnCardinal();
             case EXPLORE -> checkExplore();
@@ -141,6 +154,7 @@ public class RatSoldier {
         }
         G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
+            case RUSH_ATTACK -> runRushAttack();
             case EXPLORE_CARDINAL -> runExploreCardinal();
             case RETURN_CARDINAL -> runReturnCardinal();
             case EXPLORE -> runExplore();
@@ -161,10 +175,31 @@ public class RatSoldier {
     // pre
 
     private static void runPre() throws GameActionException {
+        if (G.roundSpawned < 35) {
+            mode = Mode.RUSH_ATTACK;
+        }
+
+        if (mySpawnLocation == null) {
+            mySpawnLocation = G.me;
+            if (G.roundSpawned >= 35) {
+                // Not a rush unit, do normal init
+            } else {
+                // a rush unit, init rush variables
+                int initialSymmetryBits = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_STATE_SHARED_ARRAY_IDX);
+                myIsRSYM = (initialSymmetryBits & (1 << 2)) != 0;
+                myIsVSYM = (initialSymmetryBits & (1 << 1)) != 0;
+                myIsHSYM = (initialSymmetryBits & (1 << 0)) != 0;
+            }
+        }
+
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
         tryPickupCheese();
+
+        G.indicatorString.append(" H:").append(myIsHSYM)
+                         .append(" V:").append(myIsVSYM)
+                         .append(" R:").append(myIsRSYM);
         // if (G.round == G.roundSpawned) {
         // previousHealth = G.rc.getHealth();
         // }
@@ -233,27 +268,31 @@ public class RatSoldier {
     private static void checkCombatConditions() throws GameActionException {
         if (G.opponentRobots.length > 0) {
             mode = Mode.COMBAT;
-            // Find the closest enemy
-            int minPlayerDistSq = Integer.MAX_VALUE;
-            RobotInfo closestEnemy = null;
-            for (int i = -1; ++i < G.opponentRobots.length;) {
+            RobotInfo kingTarget = null;
+            for (int i = 0; i < G.opponentRobots.length; i++) {
                 RobotInfo enemy = G.opponentRobots.get(i);
-                int distSq = Motion.getChebyshevDistance(G.me, enemy.getLocation());
-                if (closestEnemy.type == UnitType.RAT_KING) {
-                    distSq -= 1;
+                if (enemy.type == UnitType.RAT_KING) {
+                    kingTarget = enemy;
+                    break;
                 }
-                if (distSq < minPlayerDistSq) {
-                    minPlayerDistSq = distSq;
-                    closestEnemy = enemy;
-                } else if (distSq == minPlayerDistSq) {
-                    // Tie-breaker: distance to king
-                    MapLocation kingLoc = getKingLocation();
-                    if (enemy.getLocation().distanceSquaredTo(kingLoc) > closestEnemy.getLocation().distanceSquaredTo(kingLoc)) {
+            }
+
+            if (kingTarget != null) {
+                attackTarget = kingTarget;
+            } else {
+                // Find the closest enemy
+                int minPlayerDistSq = Integer.MAX_VALUE;
+                RobotInfo closestEnemy = null;
+                for (int i = 0; i < G.opponentRobots.length; i++) {
+                    RobotInfo enemy = G.opponentRobots.get(i);
+                    int distSq = G.me.distanceSquaredTo(enemy.getLocation());
+                    if (distSq < minPlayerDistSq) {
+                        minPlayerDistSq = distSq;
                         closestEnemy = enemy;
                     }
                 }
+                attackTarget = closestEnemy;
             }
-            attackTarget = closestEnemy;
         }
     }
 
@@ -330,8 +369,6 @@ public class RatSoldier {
                 checkEconMine();
             }
         }
-
-        Motion.treatDirtAsPassable = true;
     }
 
     private static void checkExplore() throws GameActionException {
@@ -485,8 +522,240 @@ public class RatSoldier {
         // yeah we ain't leaving
     }
 
-    // state machine execution
+    private static void checkRushAttack() throws GameActionException {
+        // Switch to combat if enemies are visible
+        if (G.opponentRobots.length > 0) {
+            mode = Mode.COMBAT;
+            return;
+        }
 
+        if (G.round > G.roundSpawned + 100 && enemyKingLocation == null) {
+            mode = Mode.EXPLORE;
+        }
+    }
+
+    // state machine execution
+    private static void runRushAttack() throws GameActionException {
+        // --- Communications and State Updates ---
+        Message[] squeaks = G.rc.readSqueaks(-1);
+        handleComms(squeaks);
+
+        // --- High Priority: Swarm Logic ---
+        if (enemyKingLocation != null) {
+            currentTargetLocation = enemyKingLocation;
+        } else {
+            // --- Normal Symmetry Logic (if not swarming) ---
+            G.rc.setIndicatorString("Symmetry Rush to " + currentTargetLocation);
+            if (G.opponentRobots.length > 0) {
+                if (G.rc.canPlaceRatTrap(G.me.add(G.rc.getDirection()))) {
+                    G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
+                }
+            }
+            G.scout();
+            G.updateSymm();
+            boolean currentTargetSymmetryValid = isTargetSymmetryValid();
+            if (!currentTargetSymmetryValid || currentTargetLocation == null) {
+                findNewTarget(); 
+            }
+            // Invalidate symmetry upon arrival at an empty target
+            invalidateSymmetryIfTargetEmpty();
+        }
+
+        // --- Prioritized Broadcasting ---
+        if (enemyKingLocation != null) {
+            broadcastEnemyKingLocation();
+        } else {
+            broadcastSymmetryState();
+        }
+
+        // --- Movement ---
+        if (currentTargetLocation != null && G.rc.isMovementReady()) {
+            G.rc.setIndicatorLine(G.me, currentTargetLocation, 255, 255, 0);
+            Motion.bugnavTowards(currentTargetLocation, Motion.lookbackMicro);
+        }
+    }
+
+    private static boolean tryThrowing() throws GameActionException {
+        if (G.rc.getCarrying() != null) {
+            doThrowMicro();
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean tryAttackingKing() throws GameActionException {
+        for (RobotInfo opp : G.opponentRobots) {
+            if (opp.getType() == UnitType.RAT_KING) {
+                if (G.rc.canAttack(opp.getLocation(), Math.max(2, G.rc.getRawCheese()))) {
+                    G.rc.attack(opp.getLocation(), Math.max(2, G.rc.getRawCheese()));
+                    return true;
+                }
+                for (Direction dir : G.ALL_DIRECTIONS) {
+                    MapLocation adjacentLoc = opp.getLocation().add(dir);
+                    if (G.rc.canAttack(adjacentLoc)) {
+                        G.rc.attack(adjacentLoc);
+                        return true;
+                    }
+                }
+            }
+        }
+        for (RobotInfo opp : G.opponentRobots) {
+            if (G.rc.canAttack(opp.getLocation(), Math.max(2, G.rc.getRawCheese()))) {
+                G.rc.attack(opp.getLocation(), Math.max(2, G.rc.getRawCheese()));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean tryCarryingSoldier() throws GameActionException {
+        for (RobotInfo opp : G.opponentRobots) {
+            if (opp.getType() == UnitType.BABY_RAT && G.rc.canCarryRat(opp.getLocation())) {
+                G.rc.carryRat(opp.getLocation());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void invalidateSymmetryIfTargetEmpty() throws GameActionException {
+        if (currentTargetLocation != null && G.me.distanceSquaredTo(currentTargetLocation) <= 2) { // Arrived
+            if (G.opponentRobots.length == 0) { // No enemies in sight
+                int numSymmetries = (myIsRSYM ? 1 : 0) + (myIsVSYM ? 1 : 0) + (myIsHSYM ? 1 : 0);
+                if (numSymmetries >= 1) {
+                    boolean invalidated = false;
+                    if (targetSymmetryId == 0 && myIsRSYM) {
+                        myIsRSYM = false;
+                        invalidated = true;
+                    } else if (targetSymmetryId == 1 && myIsVSYM) {
+                        myIsVSYM = false;
+                        invalidated = true;
+                    } else if (targetSymmetryId == 2 && myIsHSYM) {
+                        myIsHSYM = false;
+                        invalidated = true;
+                    }
+                    if (invalidated) findNewTarget();
+                }
+            }
+        }
+    }
+
+    private static boolean handleComms(Message[] squeaks) throws GameActionException {
+        boolean oldRSYM = myIsRSYM, oldVSYM = myIsVSYM, oldHSYM = myIsHSYM;
+        for (Message squeak : squeaks) {
+            int message = squeak.getBytes();
+            int msgType = message & 0b11111;
+            int data = message >>> 5;
+            
+            if (msgType == Comms.MessageType.KING_ASSIGNED_SYMMETRY_COMM_CODE) {
+                targetSymmetryId = data;
+            } else if (msgType == Comms.MessageType.SOLDIER_SYMMETRY_STATE_COMM_CODE) {
+                int receivedSymmetryBits = data;
+                myIsRSYM = myIsRSYM && (receivedSymmetryBits & (1 << 2)) != 0;
+                myIsVSYM = myIsVSYM && (receivedSymmetryBits & (1 << 1)) != 0;
+                myIsHSYM = myIsHSYM && (receivedSymmetryBits & (1 << 0)) != 0;
+            } else if (msgType == Comms.MessageType.ENEMY_KING_LOCATION_COMM_CODE) {
+                int receivedTurn = data & 0x7FF;
+                if (receivedTurn > enemyKingSightingTurn) {
+                    enemyKingSightingTurn = receivedTurn;
+                    enemyKingLocation = G.mapLocationFromInt(data >>> 11, 1);
+                }
+            }
+        }
+        myIsHSYM = myIsHSYM && G.isHSYM;
+        myIsVSYM = myIsVSYM && G.isVSYM;
+        myIsRSYM = myIsRSYM && G.isRSYM;
+        for (RobotInfo opp : G.opponentRobots) {
+            if (opp.getType() == UnitType.RAT_KING) {
+                enemyKingSightingTurn = G.rc.getRoundNum();
+                enemyKingLocation = opp.getLocation();
+            }
+        }
+        return oldRSYM != myIsRSYM || oldVSYM != myIsVSYM || oldHSYM != myIsHSYM;
+    }
+
+    private static void broadcastEnemyKingLocation() throws GameActionException {
+        int loc = G.intFromMapLocation(enemyKingLocation, 1);
+        int data = (loc << 11) | (enemyKingSightingTurn & 0x7FF);
+        int message = (data << 5) | Comms.MessageType.ENEMY_KING_LOCATION_COMM_CODE;
+        G.rc.squeak(message);
+    }
+    
+    private static void broadcastSymmetryState() throws GameActionException {
+        int data = ((myIsRSYM ? 4:0) | (myIsVSYM ? 2:0) | (myIsHSYM ? 1:0));
+        int message = (data << 5) | Comms.MessageType.SOLDIER_SYMMETRY_STATE_COMM_CODE;
+        G.rc.squeak(message);
+    }
+    
+    private static boolean isTargetSymmetryValid() {
+        if (targetSymmetryId == -1) return false;
+        if (targetSymmetryId == 0) return myIsRSYM;
+        if (targetSymmetryId == 1) return myIsVSYM;
+        if (targetSymmetryId == 2) return myIsHSYM;
+        return false;
+    }
+
+    private static void findNewTarget() throws GameActionException {
+        MapLocation kingLocation = getKingLocation();
+        if (kingLocation == null || kingLocation.equals(G.me)) {
+            currentTargetLocation = null;
+            return;
+        }
+
+        java.util.ArrayList<Integer> bestSymmetryIds = new java.util.ArrayList<>();
+        float minAngleDiff = Float.MAX_VALUE; // Use float for angular diff
+
+        if (myIsRSYM) {
+            MapLocation rSymLoc = G.getRSym(kingLocation);
+            float angleToTarget = (float) Math.atan2(rSymLoc.y - kingLocation.y, rSymLoc.x - kingLocation.x);
+            float angleToMe = (float) Math.atan2(G.me.y - kingLocation.y, G.me.x - kingLocation.x);
+            float angleDiff = Math.abs(angleToMe - angleToTarget);
+            if (angleDiff > Math.PI) angleDiff = (float)(2 * Math.PI - angleDiff);
+
+            if (angleDiff < minAngleDiff) {
+                minAngleDiff = angleDiff;
+                bestSymmetryIds.clear();
+                bestSymmetryIds.add(0);
+            } else if (angleDiff == minAngleDiff) bestSymmetryIds.add(0);
+        }
+        if (myIsVSYM) {
+            MapLocation vSymLoc = G.getVSym(kingLocation);
+            float angleToTarget = (float) Math.atan2(vSymLoc.y - kingLocation.y, vSymLoc.x - kingLocation.x);
+            float angleToMe = (float) Math.atan2(G.me.y - kingLocation.y, G.me.x - kingLocation.x);
+            float angleDiff = Math.abs(angleToMe - angleToTarget);
+            if (angleDiff > Math.PI) angleDiff = (float)(2 * Math.PI - angleDiff);
+            
+            if (angleDiff < minAngleDiff) {
+                minAngleDiff = angleDiff;
+                bestSymmetryIds.clear();
+                bestSymmetryIds.add(1);
+            } else if (angleDiff == minAngleDiff) bestSymmetryIds.add(1);
+        }
+        if (myIsHSYM) {
+            MapLocation hSymLoc = G.getHSym(kingLocation);
+            float angleToTarget = (float) Math.atan2(hSymLoc.y - kingLocation.y, hSymLoc.x - kingLocation.x);
+            float angleToMe = (float) Math.atan2(G.me.y - kingLocation.y, G.me.x - kingLocation.x);
+            float angleDiff = Math.abs(angleToMe - angleToTarget);
+            if (angleDiff > Math.PI) angleDiff = (float)(2 * Math.PI - angleDiff);
+
+            if (angleDiff < minAngleDiff) {
+                minAngleDiff = angleDiff;
+                bestSymmetryIds.clear();
+                bestSymmetryIds.add(2);
+            } else if (angleDiff == minAngleDiff) bestSymmetryIds.add(2);
+        }
+        if (bestSymmetryIds.isEmpty()) {
+            mode = Mode.EXPLORE;
+            targetSymmetryId = -1;
+            currentTargetLocation = null;
+        } else {
+            targetSymmetryId = bestSymmetryIds.get(ZRandom.rand() % bestSymmetryIds.size());
+            if (targetSymmetryId == 0) currentTargetLocation = G.getRSym(kingLocation);
+            else if (targetSymmetryId == 1) currentTargetLocation = G.getVSym(kingLocation);
+            else if (targetSymmetryId == 2) currentTargetLocation = G.getHSym(kingLocation);
+        }
+    }
+    
     private static void runExploreCardinal() throws GameActionException {
 
         // Move in the direction opposite to the king.
@@ -494,7 +763,7 @@ public class RatSoldier {
         // Direction directionToExplore = kingLoc.directionTo(G.me);
         if (directionToExplore == null || targetCardinalLocation == null) {
             directionToExplore = G.rc.getDirection();
-            targetCardinalLocation = Motion.translateByStepsCount(G.me, directionToExplore, 100);
+            targetCardinalLocation = Motion.translateByStepsCount(G.me, directionToExplore, ZRandom.rand() % (G.mapHeight + G.mapWidth) / 2);
         }
 
         Motion.bugnavTowards(targetCardinalLocation, Motion.lookbackMicro);
@@ -679,8 +948,22 @@ public class RatSoldier {
     }
 
     private static void runCombat() throws GameActionException {
+        if (attackTarget != null && attackTarget.getType() == UnitType.RAT_KING) {
+            if (G.rc.canAttack(attackTarget.getLocation())) {
+                G.rc.attack(attackTarget.getLocation(), Math.max(2, G.rc.getRawCheese()));
+                return;
+            }
+            for (Direction dir : G.ALL_DIRECTIONS) {
+                MapLocation adjacentLoc = attackTarget.getLocation().add(dir);
+                if (G.rc.canAttack(adjacentLoc)) {
+                    G.rc.attack(adjacentLoc);
+                    return;
+                }
+            }
+        }
+
         // Defensive trap placement
-        if (G.round < 100) {
+        if (G.round < 35) {
             MapLocation kingLoc = getKingLocation();
             if (kingLoc != null) {
                 int opponentsNearKing = 0;
@@ -952,6 +1235,13 @@ public class RatSoldier {
     // post
 
     private static void runPost() throws GameActionException {
+        if (G.roundSpawned < 35) {
+            if (enemyKingLocation != null) {
+                broadcastEnemyKingLocation();
+            } else {
+                broadcastSymmetryState();
+            }
+        }
         tryPickupCheese();
         
         Comms.broadcastCombatInfo();
@@ -1225,6 +1515,10 @@ public class RatSoldier {
                 G.indicatorString.append(robot.getLocation()).append(" ");
                 return robot.getLocation();
             }
+        }
+        int encodedLocation = G.rc.readSharedArray(Comms.ArrayLocation.KING_LOCATION_SHARED_ARRAY_IDX);
+        if (encodedLocation != 0) {
+            return G.mapLocationFromInt(encodedLocation, 4);
         }
 
         // if no king is nearby, get the location from the shared array

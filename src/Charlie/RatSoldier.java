@@ -277,6 +277,9 @@ public class RatSoldier {
     }
 
     private static void checkCombatConditions() throws GameActionException {
+        if (G.rc.getCarrying() != null) {
+            return;
+        }
         if (G.opponentRobots.length > 0) {
             mode = Mode.COMBAT;
             // Find the closest enemy
@@ -848,6 +851,13 @@ public class RatSoldier {
             }
         }
 
+        boolean dangerFlag = false;
+        for (MapLocation neg : negativeTargets) {
+            if (G.me == neg) {
+                dangerFlag = true;
+            }
+        }
+
         // CASE 1: WE CAN MOVE THIS TURN
         boolean turnAvailable = false;
         boolean strafeLocationFound = false;
@@ -899,6 +909,8 @@ public class RatSoldier {
 
             if (strafeLocationFound) {
                 Motion.bugnavTowards(targetLoc);
+            } else if (dangerFlag) {
+
             }
         }
 
