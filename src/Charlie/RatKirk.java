@@ -44,6 +44,7 @@ public class RatKirk {
     }
 
     private static Mode mode = Mode.EXPLORE;
+    public static int bonusTargetRats = 0;
 
     public static void run() throws GameActionException {
         runPre();
@@ -94,6 +95,12 @@ public class RatKirk {
     private static int cheeseRate = 0;
 
     private static void runPre() throws GameActionException {
+        if (G.round <= G.roundSpawned + 1) {
+            // This is our first turn as a king. Stop the spam.
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
+        }
+
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
@@ -339,6 +346,8 @@ public class RatKirk {
 
     /* -------- EXPLORE -------- */
 
+    private static int numInitialRatsSpawned = 0;
+    private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static int mineCenterMovementStartRound = 0;
     // TODO: make spawning its own thing so we dont runExplore() a ton and bytecode
     private static Direction spawnDirection = Direction.NORTH;
@@ -353,6 +362,22 @@ public class RatKirk {
     }
 
     private static void runExplore() throws GameActionException {
+        // Spawn 4 cardinal rats at the beginning of a new king's life
+        if (G.round < G.roundSpawned + 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
+            for (int i = 0; i < 4; i++) {
+                if (!initialCardinalRatsSpawned[i]) {
+                    Direction spawnDir = G.CARDINAL_DIRECTIONS[i];
+                    MapLocation spawnLoc = G.me.add(spawnDir).add(spawnDir);
+                    if (G.rc.canBuildRat(spawnLoc)) {
+                        G.rc.buildRat(spawnLoc);
+                        initialCardinalRatsSpawned[i] = true;
+                        numInitialRatsSpawned++;
+                        return; // Action consumed
+                    }
+                }
+            }
+        }
+
         // TODO: i have no idea why this is so complicated
 
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
@@ -409,6 +434,8 @@ public class RatKirk {
                         if (G.rc.getGlobalCheese() < 500) {
                             targetSoldierCount = 8;
                         }
+                        targetSoldierCount += bonusTargetRats;
+                        G.rc.writeSharedArray(11, targetSoldierCount);
 
                         if (G.getNumSoldiers() < targetSoldierCount) {
                             if (G.rc.isActionReady()) {
@@ -486,6 +513,8 @@ public class RatKirk {
         } else if (G.rc.getGlobalCheese() < 500) {
             targetSoldierCount = 8;
         }
+        targetSoldierCount += bonusTargetRats;
+        G.rc.writeSharedArray(11, targetSoldierCount);
 
         if (G.getNumSoldiers() < targetSoldierCount) {
             if (G.rc.isActionReady()) {
@@ -593,13 +622,14 @@ public class RatKirk {
                 Direction bestDirection = Direction.CENTER;
                 for (Direction dir : checks) {
                     int dirt = 0;
-                    if (G.getMapData(G.me.add(dir)).isDirt()) {
+                    MapLocation shiftedMe = G.me.add(dir);
+                    if (G.getMapData(shiftedMe.add(dir)).isDirt()) {
                         dirt++;
                     }
-                    if (G.getMapData(G.me.add(dir.rotateLeft())).isDirt()) {
+                    if (G.getMapData(shiftedMe.add(dir.rotateLeft())).isDirt()) {
                         dirt++;
                     }
-                    if (G.getMapData(G.me.add(dir.rotateRight())).isDirt()) {
+                    if (G.getMapData(shiftedMe.add(dir.rotateRight())).isDirt()) {
                         dirt++;
                     }
                     if (dirt < minDirt) {
@@ -607,15 +637,13 @@ public class RatKirk {
                         bestDirection = dir;
                     }
                 }
-
-                for (Direction dir : checks) {
-                    if (G.rc.canRemoveDirt(G.me.add(dir))) {
-                        G.rc.removeDirt(G.me.add(dir));
-                    } else if (G.getMapData(G.me.add(dir.rotateLeft())).isDirt()) {
-                        G.rc.removeDirt(G.me.add(dir.rotateLeft()));
-                    } else if (G.getMapData(G.me.add(dir.rotateRight())).isDirt()) {
-                        G.rc.removeDirt(G.me.add(dir.rotateRight()));
-                    }
+                MapLocation shiftedMe = G.me.add(bestDirection);
+                if (G.rc.canRemoveDirt(shiftedMe.add(bestDirection))) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection));
+                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateLeft())).isDirt()) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateLeft()));
+                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateRight())).isDirt()) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateRight()));
                 }
             }
 

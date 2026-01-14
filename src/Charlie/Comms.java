@@ -12,6 +12,9 @@ public class Comms {
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
+        /** For rat soldiers to communicate large cheese finds to the king */
+        public static final int NEW_KING_LOCATION = 4;
+        public static final int DUAL_MINE_LOCATION = 5;
     }
 
     public static class ArrayLocation {
@@ -34,6 +37,7 @@ public class Comms {
          * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
         public static final int NEW_KING_LOCATION = 15;
+        public static final int NEW_KING_SPAWN_IN_PROGRESS = 22;
     }
 
     // global array helpers
@@ -81,6 +85,16 @@ public class Comms {
                     }
                     case MessageType.KING_NUCLEUS -> {
                         nearbyKingNuclei.add(squeak.getSource());
+                    }
+                    case MessageType.DUAL_MINE_LOCATION -> {
+                        if (G.rc.getType() == UnitType.RAT_KING) {
+                            if (G.rc.readSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS) == 0) {
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS, 1);
+                                MapLocation loc = unpackLocation12(extractMessageData(message));
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION, loc.x);
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION + 1, loc.y);
+                            }
+                        }
                     }
                 }
             }

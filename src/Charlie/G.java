@@ -7,6 +7,7 @@ public class G {
     public static RobotController rc;
     public static Team team;
     public static Team opponentTeam;
+    public static UnitType myType;
     public static int roundSpawned;
     public static int mapWidth;
     public static int mapHeight;
@@ -49,6 +50,8 @@ public class G {
     private static StringBuilder allyRobotLocationString;
     private static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
+
+    public static int target_rats = 16;
 
     /** All known cheese mines (quantized to /4 due to comms transmission) */
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
@@ -146,6 +149,7 @@ public class G {
         mapArea = mapWidth * mapHeight;
         team = rc.getTeam();
         opponentTeam = team.opponent();
+        myType = rc.getType();
         roundSpawned = rc.getRoundNum();
         me = rc.getLocation();
         facing = rc.getDirection();
@@ -155,6 +159,13 @@ public class G {
 
     /** Resets globals for the start of a new turn */
     public static void updateTurn() throws GameActionException {
+        UnitType newType = rc.getType();
+        if (newType != myType) {
+            myType = newType;
+            if (myType == UnitType.RAT_KING) {
+                roundSpawned = round;
+            }
+        }
         me = rc.getLocation();
         facing = rc.getDirection();
         round = rc.getRoundNum();
