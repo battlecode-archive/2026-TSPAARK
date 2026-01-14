@@ -300,7 +300,7 @@ public class RatSoldier {
     }
 
     private static void checkCombatCatConditions() throws GameActionException {
-        // TODO: re-implement this mode? cats are too difficult to easily kite now
+        // TODO: re-implement this mode? cats are too difficult to kite now
         // if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
         // RobotInfo cat = G.cats.get(0);
         // Direction catDir = cat.getDirection();
@@ -471,8 +471,8 @@ public class RatSoldier {
                 return;
             }
 
+            // pick a different mine as the last one was slow
             if (lastVisitedMine != null && !econFinishedBy10Turns) {
-                // must pick a different mine
                 do {
                     gatherTargetMine = availableMines.get(ZRandom.rand() % availableMines.size());
                 } while (gatherTargetMine.equals(lastVisitedMine) && availableMines.size() > 1);
@@ -815,8 +815,9 @@ public class RatSoldier {
         };
 
         MapLocation[] positiveTargets;
-
-        if (G.rc.getHealth() > attackTarget.getHealth()) {
+        // essentially "can i pick up this rat" with health comparison, accounting for bite w/ cheese
+        if (G.rc.getHealth() > attackTarget.getHealth() || (G.rc.getHealth() > attackTarget.getHealth() - 12 && G.rc.isActionReady())
+                || (G.rc.getRawCheese() >= 100 && G.rc.isMovementReady() && G.rc.isActionReady() && G.rc.getHealth() > attackTarget.getHealth() - 18)) {
             positiveTargets = new MapLocation[] {
                     targetLoc.add(counterDirection),
                     targetLoc.add(counterDirection.rotateLeft()),
@@ -874,12 +875,25 @@ public class RatSoldier {
                             if (G.rc.canCarryRat(targetLoc)) {
                                 G.rc.carryRat(targetLoc);
                                 doThrowMicro();
+                            } else {
+                                doThrowAttack(targetLoc, attackTarget);
+                                if (G.rc.canTurn()) {
+                                    Motion.turn(G.me.directionTo(targetLoc));
+                                }
                             }
                         }
-                    } else if (G.rc.canCarryRat(targetLoc)) {
-                        G.rc.carryRat(targetLoc);
-                        doThrowMicro();
+                    }  else {
+                        if (G.rc.canCarryRat(targetLoc)) {
+                            G.rc.carryRat(targetLoc);
+                            doThrowMicro();
+                        } else {
+                            doThrowAttack(targetLoc, attackTarget);
+                            if (G.rc.canTurn()) {
+                                Motion.turn(G.me.directionTo(targetLoc));
+                            }
+                        }
                     }
+                    
                 }
             }
 
@@ -1434,6 +1448,34 @@ public class RatSoldier {
                 G.rc.throwRat();
             }
         }
+    }
+
+    private static void doThrowAttack(MapLocation targetLoc, RobotInfo attackTarget) throws GameActionException {
+        int myHealth = G.rc.getHealth();
+        int oppHealth = attackTarget.getHealth();
+        if (oppHealth == myHealth) {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
+            }
+        } else if (oppHealth < myHealth) {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc);
+            }
+        } else if (oppHealth - 2 < myHealth) {
+            if (G.rc.canAttack(targetLoc, Math.max(2, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(2, oppHealth - 9 - myHealth));
+            }
+        } else if (G.rc.getRawCheese() >= 100 && oppHealth - 8 < myHealth) {
+            if (G.rc.canAttack(targetLoc, Math.max(50, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(50, oppHealth - 9 - myHealth));
+            }
+        } else {
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
+            }
+        }
+
+//        G.indicatorString.append("THP:").append(G.rc.senseRobot(attackTarget.getID()).getHealth()).append(" ");
     }
 
     // king spam

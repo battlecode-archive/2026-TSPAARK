@@ -534,7 +534,7 @@ public class RatKirk {
                     }
 
                     // If outnumbered, spawn more rats (BABY_RATs)
-                    if (allyBabyRatsCount < G.opponentRobots.size() / 2) { // Comparing ally BABY_RATs to all opponent robots
+                    if (allyBabyRatsCount < G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
                         for (Direction dir : G.DIRECTIONS) {
                             MapLocation spawnLoc = G.me.add(dir).add(dir);
                             if (G.rc.canBuildRat(spawnLoc)) {
