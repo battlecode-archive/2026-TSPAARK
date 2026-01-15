@@ -25,7 +25,7 @@ public class RatSoldier {
         /**
          * Fallback exploration logic from Alfa
          */
-        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // dark green
+        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // green
         /**
          * Go to a cheese mine
          */
@@ -138,7 +138,7 @@ public class RatSoldier {
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
-        checkKingSpamConditions();
+        checkCreateKingConditions();
 
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
@@ -1321,7 +1321,7 @@ public class RatSoldier {
     private static boolean isKingNucleus = false;
     private static int nucleusSearchCooldown = 0;
 
-    private static void checkKingSpamConditions() throws GameActionException {
+    private static void checkCreateKingConditions() throws GameActionException {
         // this can be triggered at any point
         int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX > 0) {
@@ -1336,7 +1336,6 @@ public class RatSoldier {
                     mode = Mode.CREATE_KING;
                     break;
                 case ECON_MINE:
-                case ECON_COLLECT:
                 case COMBAT_CAT:
                 case BAIT_CAT:
                     // these only get interrupted with sufficient cheese
@@ -1344,6 +1343,7 @@ public class RatSoldier {
                         mode = Mode.CREATE_KING;
                     }
                     break;
+                case ECON_COLLECT:
                 case RETURN_KING:
                 case COMBAT:
                 case CREATE_KING:
