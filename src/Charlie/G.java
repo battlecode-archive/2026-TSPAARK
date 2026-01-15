@@ -369,4 +369,27 @@ public class G {
         }
         return numSoldiers;
     }
+
+    // um
+    public static void buildSomeFuckingSplashers() throws GameActionException {
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 0, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 180, 255);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 180, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 180, 0);
+        G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 200, 200);
+        for (int i = 5; --i >= 0;) {
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 0, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 0);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 255);
+            G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 0);
+        }
+    }
 }

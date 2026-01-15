@@ -19,7 +19,8 @@ public class RobotPlayer {
                     switch (rc.getType()) {
                         case RAT_KING -> RatKirk.run();
                         case BABY_RAT -> RatSoldier.run();
-                        default -> {}
+                        default -> {
+                        }
                     }
                     G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
                     rc.setIndicatorString(G.indicatorString.toString());
