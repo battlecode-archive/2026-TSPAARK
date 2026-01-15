@@ -1,20 +1,17 @@
 package Charlie_Stable;
 
 import java.util.Iterator;
-
-import Charlie.ZLinkedList;
-import Charlie.ZLocationSet;
 import battlecode.common.MapLocation;
 
 /**
  * StringBuilder location set with fast iteration. Fast contains/add/iteration with slow remove/indexing.
  */
-public class ZIterableLocationSet extends Charlie.ZLocationSet {
-    public final Charlie.ZLinkedList<MapLocation> list;
+public class ZIterableLocationSet extends ZLocationSet{
+    public final ZLinkedList<MapLocation> list;
 
     public ZIterableLocationSet() {
         super();
-        list = new Charlie.ZLinkedList<>();
+        list = new ZLinkedList<>();
     }
 
     @Override
@@ -37,8 +34,8 @@ public class ZIterableLocationSet extends Charlie.ZLocationSet {
                 }
                 return true;
             }
-            Charlie.ZLinkedList<MapLocation>.Node curr = list.first.next;
-            Charlie.ZLinkedList<MapLocation>.Node prev = list.first;
+            ZLinkedList<MapLocation>.Node curr = list.first.next;
+            ZLinkedList<MapLocation>.Node prev = list.first;
             while (curr != null) {
                 if (curr.el.equals(loc)) {
                     prev.next = curr.next;
@@ -67,8 +64,8 @@ public class ZIterableLocationSet extends Charlie.ZLocationSet {
                 }
                 return true;
             }
-            Charlie.ZLinkedList<MapLocation>.Node curr = list.first.next;
-            Charlie.ZLinkedList<MapLocation>.Node prev = list.first;
+            ZLinkedList<MapLocation>.Node curr = list.first.next;
+            ZLinkedList<MapLocation>.Node prev = list.first;
             while (curr != null) {
                 if (curr.el.equals(loc)) {
                     prev.next = curr.next;

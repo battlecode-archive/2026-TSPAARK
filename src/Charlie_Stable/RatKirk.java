@@ -1,8 +1,5 @@
 package Charlie_Stable;
 
-import Charlie.Comms;
-import Charlie.G;
-import Charlie.Motion;
 import battlecode.common.*;
 
 public class RatKirk {
@@ -50,13 +47,13 @@ public class RatKirk {
 
     public static void run() throws GameActionException {
         runPre();
-        Charlie.G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE -> checkExplore();
             case DEFEND_CAT -> checkDefendCat();
             case DEFEND_RAT -> checkDefendRat();
         }
-        Charlie.G.indicatorString.append(mode.shortname).append(" ");
+        G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE -> runExplore();
             case DEFEND_CAT -> runDefendCat();
@@ -75,10 +72,10 @@ public class RatKirk {
     private static boolean hasSeenCat = false;
 
     private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : Charlie.G.visibleMapInfos) {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
-                if (Charlie.G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    Charlie.G.rc.pickUpCheese(mapInfo.getMapLocation());
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
                 }
             }
         }
@@ -100,21 +97,21 @@ public class RatKirk {
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
-                cheeseRate = Charlie.G.rc.getAllCheese();
+                cheeseRate = G.rc.getAllCheese();
             }
             case 20 -> {
-                cheeseRate = Charlie.G.rc.getAllCheese() - cheeseHistory.poll();
-                cheeseHistory.offer(Charlie.G.rc.getAllCheese());
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
+                cheeseHistory.offer(G.rc.getAllCheese());
             }
             default -> {
-                cheeseRate = Charlie.G.rc.getAllCheese() - cheeseHistory.peekStart();
-                cheeseHistory.offer(Charlie.G.rc.getAllCheese());
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
+                cheeseHistory.offer(G.rc.getAllCheese());
             }
         }
 
         runComms();
 
-        if (!Charlie.G.cats.isEmpty()) {
+        if (!G.cats.isEmpty()) {
             hasSeenCat = true;
         }
 
@@ -124,15 +121,15 @@ public class RatKirk {
 
     private static void runComms() throws GameActionException {
         // allocating kings to array
-        switch (Charlie.G.round % 3) {
+        switch (G.round % 3) {
             case 0 -> {
                 // kings allocate themselves
                 kingIndex = -1;
-                for (int i = -1; ++i < Charlie.Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
-                    if (Charlie.G.rc.readSharedArray(i + Charlie.Comms.ArrayLocation.KING_LOCATION_START) == 0) {
+                for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
+                    if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
                         kingIndex = i;
                         // add a bit to avoid 0
-                        Charlie.G.rc.writeSharedArray(i + Charlie.Comms.ArrayLocation.KING_LOCATION_START, Charlie.Comms.packLocation8(Charlie.G.me) | 0b100000000);
+                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me) | 0b100000000);
                         break;
                     }
                 }
@@ -140,59 +137,59 @@ public class RatKirk {
             // case 1 handled in updateTurn()
             case 2 -> {
                 // king clears array
-                for (int i = Charlie.Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-                    Charlie.G.rc.writeSharedArray(i + Charlie.Comms.ArrayLocation.KING_LOCATION_START, 0);
+                for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                    G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, 0);
                 }
             }
         }
 
         // rotating cheese
-        if (!Charlie.G.cheeseMines.isEmpty() && kingIndex >= 0) {
+        if (!G.cheeseMines.isEmpty() && kingIndex >= 0) {
             // 7th bit ensures >0
-            mineWriteIndex %= Charlie.G.cheeseMines.size();
-            MapLocation loc = Charlie.G.cheeseMines.get(mineWriteIndex++);
-            int wrIndex = Charlie.Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
-            Charlie.G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
-            Charlie.G.rc.writeSharedArray(wrIndex + 1, loc.y);
+            mineWriteIndex %= G.cheeseMines.size();
+            MapLocation loc = G.cheeseMines.get(mineWriteIndex++);
+            int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
+            G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
+            G.rc.writeSharedArray(wrIndex + 1, loc.y);
         }
 
         // Create lots of kings and spawn rats if possible after round 1900
         // only do this if you're the first king (if that king dies a new king becomes the first king btw)
-        if (Charlie.G.round >= KING_SPAM_START_ROUND && Charlie.G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0) {
-            Charlie.G.indicatorString.append("KING_SPAM ");
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0) {
+            G.indicatorString.append("KING_SPAM ");
             // update location when new king is made
-            if (Charlie.Comms.kingCount > lastNumKings && Charlie.Comms.kingCount < 5) {
-                Charlie.G.indicatorString.append("NEW_KING_LOCATION ");
-                Charlie.G.rc.setTimelineMarker("New king location", 255, 180, 0);
+            if (Comms.kingCount > lastNumKings && Comms.kingCount < 5) {
+                G.indicatorString.append("NEW_KING_LOCATION ");
+                G.rc.setTimelineMarker("New king location", 255, 180, 0);
                 // first try to place near king within vision radius so it won't be obstructed
                 // oh no the bytecode
                 MapLocation newLoc = getNewKingLocationCodegen();
-                Charlie.G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
+                G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
                 if (newLoc == null) {
-                    newLoc = Charlie.G.getClosest(Charlie.G.cheeseMines.getKeys());
+                    newLoc = G.getClosest(G.cheeseMines.getKeys());
                 }
                 if (newLoc == null) {
-                    Charlie.G.indicatorString.append("KING_SPAM_FAIL! ");
+                    G.indicatorString.append("KING_SPAM_FAIL! ");
                     // last ditch just put it on self and hope it works
-                    Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION, Charlie.G.me.x | 0b1000000);
-                    Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION + 1, Charlie.G.me.y);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x | 0b1000000);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
                     if (ENABLE_INDICATORS) {
-                        Charlie.G.setIndicatorDotSafe(Charlie.G.me, 255, 100, 0);
+                        G.setIndicatorDotSafe(G.me, 255, 100, 0);
                     }
                 } else {
-                    Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
-                    Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
+                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
                     if (ENABLE_INDICATORS) {
-                        Charlie.G.setIndicatorDotSafe(newLoc, 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me, newLoc, 255, 100, 0);
+                        G.setIndicatorDotSafe(newLoc, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me, newLoc, 255, 100, 0);
                     }
                 }
             }
-            if (Charlie.Comms.kingCount > lastNumKings && Charlie.Comms.kingCount == 5) {
+            if (Comms.kingCount > lastNumKings && Comms.kingCount == 5) {
                 // ok thats enough
                 // i have no idea if this will work as intended this whole thing is jank
-                Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION, 0);
-                Charlie.G.rc.writeSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
             }
             lastNumKings = Comms.kingCount;
         }
@@ -200,12 +197,12 @@ public class RatKirk {
 
     private static void placeInitialTraps() throws GameActionException {
         // from Alfa
-        if (initialTrapsBuilt < 8 && Charlie.G.rc.getRoundNum() < 50 && Charlie.G.rc.getRoundNum() % 2 == 1 && Charlie.G.rc.getRoundNum() > 5) {
-            if (Charlie.G.rc.isActionReady()) {
-                for (Direction dir : Charlie.G.DIRECTIONS) {
-                    MapLocation trapLoc = Charlie.G.me.add(dir).add(dir);
-                    if (Charlie.G.rc.canPlaceCatTrap(trapLoc)) {
-                        Charlie.G.rc.placeCatTrap(trapLoc);
+        if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
+            if (G.rc.isActionReady()) {
+                for (Direction dir : G.DIRECTIONS) {
+                    MapLocation trapLoc = G.me.add(dir).add(dir);
+                    if (G.rc.canPlaceCatTrap(trapLoc)) {
+                        G.rc.placeCatTrap(trapLoc);
                         initialTrapsBuilt++;
                         break;
                     }
@@ -236,85 +233,85 @@ public class RatKirk {
         locs.add(0, 3);
         locs.add(0, 4);
         locs.add(0, 5);
-        int w = Charlie.G.mapWidth, m = Charlie.G.me.y * w + Charlie.G.me.x;
-        if (((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, -4)) || Charlie.G.mapData[m + -4 * w + -3].isWall()) && (locs.remove(1, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -4)) || Charlie.G.mapData[m + -4 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, -4)) || Charlie.G.mapData[m + -4 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, -4)) || Charlie.G.mapData[m + -4 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, -4)) || Charlie.G.mapData[m + -4 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -4)) || Charlie.G.mapData[m + -4 * w + 2].isWall()) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, -4)) || Charlie.G.mapData[m + -4 * w + 3].isWall()) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, -3)) || Charlie.G.mapData[m + -3 * w + -4].isWall()) && (locs.remove(0, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, -3)) || Charlie.G.mapData[m + -3 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -3)) || Charlie.G.mapData[m + -3 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, -3)) || Charlie.G.mapData[m + -3 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, -3)) || Charlie.G.mapData[m + -3 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, -3)) || Charlie.G.mapData[m + -3 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -3)) || Charlie.G.mapData[m + -3 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, -3)) || Charlie.G.mapData[m + -3 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, -3)) || Charlie.G.mapData[m + -3 * w + 4].isWall()) && (locs.remove(6, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, -2)) || Charlie.G.mapData[m + -2 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, -2)) || Charlie.G.mapData[m + -2 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -2)) || Charlie.G.mapData[m + -2 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, -2)) || Charlie.G.mapData[m + -2 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, -2)) || Charlie.G.mapData[m + -2 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, -2)) || Charlie.G.mapData[m + -2 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -2)) || Charlie.G.mapData[m + -2 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, -2)) || Charlie.G.mapData[m + -2 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, -2)) || Charlie.G.mapData[m + -2 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, -1)) || Charlie.G.mapData[m + -1 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, -1)) || Charlie.G.mapData[m + -1 * w + -3].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -1)) || Charlie.G.mapData[m + -1 * w + -2].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -1)) || Charlie.G.mapData[m + -1 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, -1)) || Charlie.G.mapData[m + -1 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, -1)) || Charlie.G.mapData[m + -1 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, 0)) || Charlie.G.mapData[m + -4].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, 0)) || Charlie.G.mapData[m + -3].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 0)) || Charlie.G.mapData[m + -2].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 0)) || Charlie.G.mapData[m + 2].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, 0)) || Charlie.G.mapData[m + 3].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, 0)) || Charlie.G.mapData[m + 4].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, 1)) || Charlie.G.mapData[m + 1 * w + -4].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, 1)) || Charlie.G.mapData[m + 1 * w + -3].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 1)) || Charlie.G.mapData[m + 1 * w + -2].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 1)) || Charlie.G.mapData[m + 1 * w + 2].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, 1)) || Charlie.G.mapData[m + 1 * w + 3].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, 1)) || Charlie.G.mapData[m + 1 * w + 4].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, 2)) || Charlie.G.mapData[m + 2 * w + -4].isWall()) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, 2)) || Charlie.G.mapData[m + 2 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 2)) || Charlie.G.mapData[m + 2 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 2)) || Charlie.G.mapData[m + 2 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 2)) || Charlie.G.mapData[m + 2 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 2)) || Charlie.G.mapData[m + 2 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 2)) || Charlie.G.mapData[m + 2 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, 2)) || Charlie.G.mapData[m + 2 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, 2)) || Charlie.G.mapData[m + 2 * w + 4].isWall()) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-4, 3)) || Charlie.G.mapData[m + 3 * w + -4].isWall()) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, 3)) || Charlie.G.mapData[m + 3 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 3)) || Charlie.G.mapData[m + 3 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 3)) || Charlie.G.mapData[m + 3 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 3)) || Charlie.G.mapData[m + 3 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 3)) || Charlie.G.mapData[m + 3 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 3)) || Charlie.G.mapData[m + 3 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, 3)) || Charlie.G.mapData[m + 3 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(4, 3)) || Charlie.G.mapData[m + 3 * w + 4].isWall()) && (locs.remove(6, 5) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-3, 4)) || Charlie.G.mapData[m + 4 * w + -3].isWall()) && (locs.remove(1, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 4)) || Charlie.G.mapData[m + 4 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 4)) || Charlie.G.mapData[m + 4 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 4)) || Charlie.G.mapData[m + 4 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 4)) || Charlie.G.mapData[m + 4 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 4)) || Charlie.G.mapData[m + 4 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(3, 4)) || Charlie.G.mapData[m + 4 * w + 3].isWall()) && (locs.remove(5, 6) || true)))
+        int w = G.mapWidth, m = G.me.y * w + G.me.x;
+        if (((!G.rc.onTheMap(G.me.translate(-3, -4)) || G.mapData[m + -4 * w + -3].isWall()) && (locs.remove(1, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -4)) || G.mapData[m + -4 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -4)) || G.mapData[m + -4 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -4)) || G.mapData[m + -4 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -4)) || G.mapData[m + -4 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -4)) || G.mapData[m + -4 * w + 2].isWall()) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -4)) || G.mapData[m + -4 * w + 3].isWall()) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -3)) || G.mapData[m + -3 * w + -4].isWall()) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -3)) || G.mapData[m + -3 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -3)) || G.mapData[m + -3 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -3)) || G.mapData[m + -3 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -3)) || G.mapData[m + -3 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -3)) || G.mapData[m + -3 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -3)) || G.mapData[m + -3 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -3)) || G.mapData[m + -3 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -3)) || G.mapData[m + -3 * w + 4].isWall()) && (locs.remove(6, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -2)) || G.mapData[m + -2 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -2)) || G.mapData[m + -2 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -2)) || G.mapData[m + -2 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || G.mapData[m + -2 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -2)) || G.mapData[m + -2 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -2)) || G.mapData[m + -2 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -2)) || G.mapData[m + -2 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -2)) || G.mapData[m + -2 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(5, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -2)) || G.mapData[m + -2 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, -1)) || G.mapData[m + -1 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, -1)) || G.mapData[m + -1 * w + -3].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -1)) || G.mapData[m + -1 * w + -2].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -1)) || G.mapData[m + -1 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, -1)) || G.mapData[m + -1 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, -1)) || G.mapData[m + -1 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 0)) || G.mapData[m + -4].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 0)) || G.mapData[m + -3].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 0)) || G.mapData[m + -2].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 0)) || G.mapData[m + 2].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 0)) || G.mapData[m + 3].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 0)) || G.mapData[m + 4].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 1)) || G.mapData[m + 1 * w + -4].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 1)) || G.mapData[m + 1 * w + -3].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 1)) || G.mapData[m + 1 * w + -2].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 1)) || G.mapData[m + 1 * w + 2].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 1)) || G.mapData[m + 1 * w + 3].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 1)) || G.mapData[m + 1 * w + 4].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 2)) || G.mapData[m + 2 * w + -4].isWall()) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 2)) || G.mapData[m + 2 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 2)) || G.mapData[m + 2 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 2)) || G.mapData[m + 2 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 2)) || G.mapData[m + 2 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 2)) || G.mapData[m + 2 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 2)) || G.mapData[m + 2 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 2)) || G.mapData[m + 2 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 2)) || G.mapData[m + 2 * w + 4].isWall()) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-4, 3)) || G.mapData[m + 3 * w + -4].isWall()) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 3)) || G.mapData[m + 3 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 3)) || G.mapData[m + 3 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 3)) || G.mapData[m + 3 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 3)) || G.mapData[m + 3 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 3)) || G.mapData[m + 3 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 3)) || G.mapData[m + 3 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 3)) || G.mapData[m + 3 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(4, 3)) || G.mapData[m + 3 * w + 4].isWall()) && (locs.remove(6, 5) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-3, 4)) || G.mapData[m + 4 * w + -3].isWall()) && (locs.remove(1, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 4)) || G.mapData[m + 4 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 4)) || G.mapData[m + 4 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 4)) || G.mapData[m + 4 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 4)) || G.mapData[m + 4 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 4)) || G.mapData[m + 4 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(3, 4)) || G.mapData[m + 4 * w + 3].isWall()) && (locs.remove(5, 6) || true)))
             ; // remove the last && false to stop "dead code" warnings
         if (locs.isEmpty())
             return null;
         // non-codegen king exclusion (this is like 4k bytecode lmao)
         ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
         RobotInfo r;
-        for (int i = Charlie.G.allyRobots.size(); --i >= 0;) {
-            if ((r = Charlie.G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
+        for (int i = G.allyRobots.size(); --i >= 0;) {
+            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
                 // oops relative
-                ratKings.add(r.getLocation().translate(-Charlie.G.me.x + 3, -Charlie.G.me.y + 3));
+                ratKings.add(r.getLocation().translate(-G.me.x + 3, -G.me.y + 3));
             }
         }
         ZLocationSet filtered = locs;
@@ -324,7 +321,7 @@ public class RatKirk {
             filtered.union(locs);
             for (MapLocation check : locs) {
                 for (int i = ratKings.size(); --i >= 0;) {
-                    if (Charlie.G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
                         filtered.remove(check);
                     }
                 }
@@ -334,10 +331,10 @@ public class RatKirk {
             return null;
         if (ENABLE_INDICATORS) {
             for (MapLocation l : filtered) {
-                Charlie.G.setIndicatorDotSafe(Charlie.G.me.translate(l.x - 3, l.y - 3), 255, 180, 0);
+                G.setIndicatorDotSafe(G.me.translate(l.x - 3, l.y - 3), 255, 180, 0);
             }
         }
-        return (filtered.get(ZRandom.randInt(filtered.size())).translate(Charlie.G.me.x - 3, Charlie.G.me.y - 3));
+        return (filtered.get(ZRandom.randInt(filtered.size())).translate(G.me.x - 3, G.me.y - 3));
     }
 
     /* -------- EXPLORE -------- */
@@ -347,10 +344,10 @@ public class RatKirk {
     private static Direction spawnDirection = Direction.NORTH;
 
     private static void checkExplore() throws GameActionException {
-        if (Charlie.G.cats.length > 0) {
+        if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
             isFleeing = true;
-        } else if (!Charlie.G.opponentRobots.isEmpty()) {
+        } else if (!G.opponentRobots.isEmpty()) {
             mode = Mode.DEFEND_RAT;
         }
     }
@@ -358,14 +355,14 @@ public class RatKirk {
     private static void runExplore() throws GameActionException {
         // TODO: i have no idea why this is so complicated
 
-        if (!hasSeenCat && Charlie.G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
-            if (Charlie.G.cheeseMines.isEmpty()) {
-                Charlie.Motion.bugnavTowards(Charlie.G.mapCenter);
+        if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
+            if (G.cheeseMines.isEmpty()) {
+                Motion.bugnavTowards(G.mapCenter);
                 return; // Don't do other explore logic
-            } else if (Charlie.G.cheeseMines.size() > 1) {
+            } else if (G.cheeseMines.size() > 1) {
                 java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
-                for (int i = 0; i < Charlie.G.cheeseMines.size(); i++) {
-                    mines.add(Charlie.G.cheeseMines.get(i));
+                for (int i = 0; i < G.cheeseMines.size(); i++) {
+                    mines.add(G.cheeseMines.get(i));
                 }
 
                 int avgX = 0;
@@ -396,26 +393,26 @@ public class RatKirk {
                     }
                     MapLocation targetCenter = new MapLocation(avgX / mines.size(), avgY / mines.size());
 
-                    int targetDist = (Charlie.G.mapHeight + Charlie.G.mapWidth) / 4;
-                    if (mineCenterMovementStartRound > 0 && Charlie.G.round - mineCenterMovementStartRound > 50) {
+                    int targetDist = (G.mapHeight + G.mapWidth) / 4;
+                    if (mineCenterMovementStartRound > 0 && G.round - mineCenterMovementStartRound > 50) {
                         targetDist /= 2;
                     }
 
-                    if (Charlie.G.me.distanceSquaredTo(targetCenter) > targetDist * targetDist) {
+                    if (G.me.distanceSquaredTo(targetCenter) > targetDist * targetDist) {
                         if (mineCenterMovementStartRound == 0) {
-                            mineCenterMovementStartRound = Charlie.G.round;
+                            mineCenterMovementStartRound = G.round;
                         }
-                        Charlie.Motion.bugnavTowards(targetCenter);
+                        Motion.bugnavTowards(targetCenter);
 
                         // Normal operation: spawn rats
                         int targetSoldierCount = 16;
-                        if (Charlie.G.rc.getGlobalCheese() < 500) {
+                        if (G.rc.getGlobalCheese() < 500) {
                             targetSoldierCount = 8;
                         }
 
-                        if (Charlie.G.getNumSoldiers() < targetSoldierCount) {
-                            if (Charlie.G.rc.isActionReady()) {
-                                if (Charlie.G.rc.getRoundNum() <= 20) {
+                        if (G.getNumSoldiers() < targetSoldierCount) {
+                            if (G.rc.isActionReady()) {
+                                if (G.rc.getRoundNum() <= 20) {
                                     // Early game spawning: use rotating spawnDirection
                                     if (canSpawn(spawnDirection)) {
                                         spawn(spawnDirection);
@@ -427,18 +424,18 @@ public class RatKirk {
                                     for (int x = -2; x <= 2; x++) {
                                         for (int y = -2; y <= 2; y++) {
                                             if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
-                                                spawnRing.add(new MapLocation(Charlie.G.me.x + x, Charlie.G.me.y + y));
+                                                spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
                                             }
                                         }
                                     }
 
                                     MapLocation bestLoc = null;
                                     int bestDist = 9999;
-                                    Direction dirToCenter = Charlie.G.me.directionTo(Charlie.G.mapCenter);
+                                    Direction dirToCenter = G.me.directionTo(G.mapCenter);
 
                                     for (MapLocation loc : spawnRing) {
-                                        if (Charlie.G.rc.canBuildRat(loc)) {
-                                            Direction dirToLoc = Charlie.G.me.directionTo(loc);
+                                        if (G.rc.canBuildRat(loc)) {
+                                            Direction dirToLoc = G.me.directionTo(loc);
                                             int dist = Math.abs(dirToLoc.ordinal() - dirToCenter.ordinal());
                                             dist = Math.min(dist, 8 - dist); // angular distance
                                             if (dist < bestDist) {
@@ -449,7 +446,7 @@ public class RatKirk {
                                     }
 
                                     if (bestLoc != null) {
-                                        Charlie.G.rc.buildRat(bestLoc);
+                                        G.rc.buildRat(bestLoc);
                                     }
                                 }
                             }
@@ -464,18 +461,18 @@ public class RatKirk {
         if (!isFleeing) {
             // Not fleeing anymore, or never was.
             // At home base
-            if (lastCatDirection != null && Charlie.G.rc.getRoundNum() - lastCatSightingTurn <= 50) {
+            if (lastCatDirection != null && G.rc.getRoundNum() - lastCatSightingTurn <= 50) {
                 // Build a dirt wall
                 Direction wallDir = lastCatDirection.rotateLeft().rotateLeft(); // Perpendicular
-                MapLocation centerWall = Charlie.G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
+                MapLocation centerWall = G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
 
                 MapLocation[] wallLocs = {
                         centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)
                 };
 
                 for (MapLocation loc : wallLocs) {
-                    if (Charlie.G.rc.canPlaceDirt(loc)) {
-                        Charlie.G.rc.placeDirt(loc);
+                    if (G.rc.canPlaceDirt(loc)) {
+                        G.rc.placeDirt(loc);
                         break;
                     }
                 }
@@ -484,15 +481,15 @@ public class RatKirk {
 
         // Normal operation: spawn rats
         int targetSoldierCount = 16;
-        if (Charlie.G.rc.getRoundNum() < 50) {
+        if (G.rc.getRoundNum() < 50) {
             targetSoldierCount = 20;
-        } else if (Charlie.G.rc.getGlobalCheese() < 500) {
+        } else if (G.rc.getGlobalCheese() < 500) {
             targetSoldierCount = 8;
         }
 
-        if (Charlie.G.getNumSoldiers() < targetSoldierCount) {
-            if (Charlie.G.rc.isActionReady()) {
-                if (Charlie.G.rc.getRoundNum() <= 20) {
+        if (G.getNumSoldiers() < targetSoldierCount) {
+            if (G.rc.isActionReady()) {
+                if (G.rc.getRoundNum() <= 20) {
                     // Early game spawning: use rotating spawnDirection
                     if (canSpawn(spawnDirection)) {
                         spawn(spawnDirection);
@@ -504,18 +501,18 @@ public class RatKirk {
                     for (int x = -2; x <= 2; x++) {
                         for (int y = -2; y <= 2; y++) {
                             if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
-                                spawnRing.add(new MapLocation(Charlie.G.me.x + x, Charlie.G.me.y + y));
+                                spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
                             }
                         }
                     }
 
                     MapLocation bestLoc = null;
                     int bestDist = 9999;
-                    Direction dirToCenter = Charlie.G.me.directionTo(Charlie.G.mapCenter);
+                    Direction dirToCenter = G.me.directionTo(G.mapCenter);
 
                     for (MapLocation loc : spawnRing) {
-                        if (Charlie.G.rc.canBuildRat(loc)) {
-                            Direction dirToLoc = Charlie.G.me.directionTo(loc);
+                        if (G.rc.canBuildRat(loc)) {
+                            Direction dirToLoc = G.me.directionTo(loc);
                             int dist = Math.abs(dirToLoc.ordinal() - dirToCenter.ordinal());
                             dist = Math.min(dist, 8 - dist); // angular distance
                             if (dist < bestDist) {
@@ -526,51 +523,51 @@ public class RatKirk {
                     }
 
                     if (bestLoc != null) {
-                        Charlie.G.rc.buildRat(bestLoc);
+                        G.rc.buildRat(bestLoc);
                     }
                 }
             }
         }
 
         // Move away from the center of the map
-        if (!isFleeing && Charlie.G.rc.getRoundNum() < 50) {
-            Direction awayFromCenter = Charlie.G.mapCenter.directionTo(Charlie.G.me);
-            MapLocation target = Charlie.G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
+        if (!isFleeing && G.rc.getRoundNum() < 50) {
+            Direction awayFromCenter = G.mapCenter.directionTo(G.me);
+            MapLocation target = G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
 
             // Check for dirt in the way
-            MapLocation nextLoc = Charlie.G.me.add(awayFromCenter);
-            if (Charlie.G.rc.canSenseLocation(nextLoc)) {
-                MapInfo info = Charlie.G.getMapData(nextLoc);
+            MapLocation nextLoc = G.me.add(awayFromCenter);
+            if (G.rc.canSenseLocation(nextLoc)) {
+                MapInfo info = G.getMapData(nextLoc);
                 if (info != null && info.isDirt()) {
-                    if (Charlie.G.rc.isActionReady() && Charlie.G.rc.canRemoveDirt(nextLoc)) {
-                        Charlie.G.rc.removeDirt(nextLoc);
+                    if (G.rc.isActionReady() && G.rc.canRemoveDirt(nextLoc)) {
+                        G.rc.removeDirt(nextLoc);
                     }
                 }
             }
 
-            if (Charlie.G.rc.isMovementReady()) {
-                Charlie.Motion.bugnavTowards(target);
+            if (G.rc.isMovementReady()) {
+                Motion.bugnavTowards(target);
             }
         }
     }
 
     private static boolean canSpawn(Direction dir) {
-        return Charlie.G.rc.canBuildRat(Charlie.G.me.add(dir).add(dir));
+        return G.rc.canBuildRat(G.me.add(dir).add(dir));
     }
 
     private static void spawn(Direction dir) throws GameActionException {
         // no Motion.turn because no mapData update needed
-        if (Charlie.G.rc.canTurn()) {
-            Charlie.G.rc.turn(dir);
-            Charlie.G.facing = dir;
+        if (G.rc.canTurn()) {
+            G.rc.turn(dir);
+            G.facing = dir;
         }
-        Charlie.G.rc.buildRat(Charlie.G.me.add(dir).add(dir));
+        G.rc.buildRat(G.me.add(dir).add(dir));
     }
 
     /* -------- DEFEND (CAT) -------- */
 
     private static void checkDefendCat() throws GameActionException {
-        if (Charlie.G.cats.length == 0) {
+        if (G.cats.length == 0) {
             turnsWithoutCat++;
             if (turnsWithoutCat >= 3) {
                 isFleeing = false;
@@ -579,20 +576,20 @@ public class RatKirk {
         } else {
             hasSeenCat = true;
             turnsWithoutCat = 0;
-            lastCatSightingTurn = Charlie.G.rc.getRoundNum();
-            lastCatDirection = Charlie.G.me.directionTo(Charlie.G.cats.get(0).getLocation());
+            lastCatSightingTurn = G.rc.getRoundNum();
+            lastCatDirection = G.me.directionTo(G.cats.get(0).getLocation());
         }
     }
 
     private static void runDefendCat() throws GameActionException {
-        if (Charlie.G.cats.length > 0) {
-            MapLocation catLocation = Charlie.G.cats.get(0).getLocation();
-            Direction dirAway = catLocation.directionTo(Charlie.G.me);
+        if (G.cats.length > 0) {
+            MapLocation catLocation = G.cats.get(0).getLocation();
+            Direction dirAway = catLocation.directionTo(G.me);
 
-            if (Charlie.Motion.move(dirAway) || Charlie.Motion.move(dirAway.rotateRight()) || Charlie.Motion.move(dirAway.rotateLeft()))
-                ;
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            else {}
 
-            if (Charlie.G.rc.isActionReady()) {
+            if (G.rc.isActionReady()) {
                 // New logic for placing trap
                 MapLocation bestTrapLoc = null;
                 int minScore = Integer.MAX_VALUE;
@@ -602,7 +599,7 @@ public class RatKirk {
                 int k = 0;
                 for (int dx = -1; dx <= 1; dx++) {
                     for (int dy = -1; dy <= 1; dy++) {
-                        kingBody[k++] = new MapLocation(Charlie.G.me.x + dx, Charlie.G.me.y + dy);
+                        kingBody[k++] = new MapLocation(G.me.x + dx, G.me.y + dy);
                     }
                 }
 
@@ -614,10 +611,10 @@ public class RatKirk {
                 catBody[3] = new MapLocation(catLocation.x + 1, catLocation.y + 1);
 
                 // Ring of tiles around the king (radius 2)
-                for (Direction dir : Charlie.G.DIRECTIONS) {
-                    MapLocation ringLoc = Charlie.G.me.add(dir).add(dir);
+                for (Direction dir : G.DIRECTIONS) {
+                    MapLocation ringLoc = G.me.add(dir).add(dir);
 
-                    if (Charlie.G.rc.canPlaceCatTrap(ringLoc) || Charlie.G.rc.canPlaceDirt(ringLoc)) {
+                    if (G.rc.canPlaceCatTrap(ringLoc) || G.rc.canPlaceDirt(ringLoc)) {
                         int score = 0;
 
                         // Min distance to king's body
@@ -642,10 +639,10 @@ public class RatKirk {
                 }
 
                 if (bestTrapLoc != null) {
-                    if (Charlie.G.rc.canPlaceCatTrap(bestTrapLoc)) {
-                        Charlie.G.rc.placeCatTrap(bestTrapLoc);
-                    } else if (Charlie.G.rc.canPlaceDirt(bestTrapLoc)) {
-                        Charlie.G.rc.placeDirt(bestTrapLoc);
+                    if (G.rc.canPlaceCatTrap(bestTrapLoc)) {
+                        G.rc.placeCatTrap(bestTrapLoc);
+                    } else if (G.rc.canPlaceDirt(bestTrapLoc)) {
+                        G.rc.placeDirt(bestTrapLoc);
                     }
                 }
             }
@@ -655,59 +652,59 @@ public class RatKirk {
     /* -------- DEFEND (RAT) -------- */
 
     private static void checkDefendRat() throws GameActionException {
-        if (Charlie.G.opponentRobots.isEmpty()) { // If no opponent robots are visible
+        if (G.opponentRobots.isEmpty()) { // If no opponent robots are visible
             mode = Mode.EXPLORE;
         }
     }
 
     private static void runDefendRat() throws GameActionException {
-        if (!Charlie.G.opponentRobots.isEmpty()) {
+        if (!G.opponentRobots.isEmpty()) {
             // Find the closest opponent robot
             RobotInfo closestOpponent = null;
             int closestDistSq = Integer.MAX_VALUE;
-            for (int i = 0; i < Charlie.G.opponentRobots.size(); i++) {
-                RobotInfo robot = Charlie.G.opponentRobots.get(i);
-                int distSq = Charlie.G.me.distanceSquaredTo(robot.getLocation());
+            for (int i = 0; i < G.opponentRobots.size(); i++) {
+                RobotInfo robot = G.opponentRobots.get(i);
+                int distSq = G.me.distanceSquaredTo(robot.getLocation());
                 if (distSq < closestDistSq) {
                     closestDistSq = distSq;
                     closestOpponent = robot;
                 }
             }
 
-            if (closestOpponent != null && Charlie.G.rc.canAttack(closestOpponent.getLocation()) && Charlie.G.allyRobots.size() >= Charlie.G.opponentRobots.size() - 2) {
-                Charlie.G.rc.attack(closestOpponent.getLocation());
+            if (closestOpponent != null && G.rc.canAttack(closestOpponent.getLocation()) && G.allyRobots.size() >= G.opponentRobots.size() - 2) {
+                G.rc.attack(closestOpponent.getLocation());
             }
 
             if (closestOpponent != null) {
                 // Move away from the opponent
                 MapLocation opponentLocation = closestOpponent.getLocation();
 
-                Motion.move(opponentLocation.directionTo(Charlie.G.me));
+                Motion.move(opponentLocation.directionTo(G.me));
 
-                if (Charlie.G.rc.isActionReady()) {
+                if (G.rc.isActionReady()) {
                     int allyBabyRatsCount = 0;
-                    for (int i = 0; i < Charlie.G.allyRobots.size(); i++) {
-                        if (Charlie.G.allyRobots.get(i).getType() == UnitType.BABY_RAT) {
+                    for (int i = 0; i < G.allyRobots.size(); i++) {
+                        if (G.allyRobots.get(i).getType() == UnitType.BABY_RAT) {
                             allyBabyRatsCount++;
                         }
                     }
 
                     // If outnumbered, spawn more rats (BABY_RATs)
-                    if (allyBabyRatsCount < Charlie.G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
-                        for (Direction dir : Charlie.G.DIRECTIONS) {
-                            MapLocation spawnLoc = Charlie.G.me.add(dir).add(dir);
-                            if (Charlie.G.rc.canBuildRat(spawnLoc)) {
-                                Charlie.G.rc.buildRat(spawnLoc);
+                    if (allyBabyRatsCount < G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
+                        for (Direction dir : G.DIRECTIONS) {
+                            MapLocation spawnLoc = G.me.add(dir).add(dir);
+                            if (G.rc.canBuildRat(spawnLoc)) {
+                                G.rc.buildRat(spawnLoc);
                                 return; // Action taken
                             }
                         }
                     }
 
                     // Place rat traps near the opponent robot
-                    for (Direction dir : Charlie.G.DIRECTIONS) {
+                    for (Direction dir : G.DIRECTIONS) {
                         MapLocation trapLoc = opponentLocation.add(dir);
-                        if (Charlie.G.rc.canPlaceRatTrap(trapLoc)) {
-                            Charlie.G.rc.placeRatTrap(trapLoc);
+                        if (G.rc.canPlaceRatTrap(trapLoc)) {
+                            G.rc.placeRatTrap(trapLoc);
                             return; // Action taken
                         }
                     }
@@ -725,11 +722,11 @@ public class RatKirk {
         // Set mode indicators AFTER moving
         tryPickupCheese();
         if (ENABLE_INDICATORS) {
-            Charlie.G.rc.setIndicatorDot(Charlie.G.me, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
 
             // Mine Indicators from Alfa
-            for (int i = 0; i < Charlie.G.cheeseMines.size(); i++) {
-                MapLocation mine = Charlie.G.cheeseMines.get(i);
+            for (int i = 0; i < G.cheeseMines.size(); i++) {
+                MapLocation mine = G.cheeseMines.get(i);
                 G.setIndicatorDotSafe(mine, 0, 255, 0);
             }
         }

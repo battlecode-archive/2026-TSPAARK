@@ -1,11 +1,5 @@
 package Charlie_Stable;
 
-import Charlie.Comms;
-import Charlie.G;
-import Charlie.Motion;
-import Charlie.ZArrayList;
-import Charlie.ZLocationSet;
-import Charlie.ZRandom;
 import battlecode.common.*;
 
 public class RatSoldier {
@@ -89,7 +83,7 @@ public class RatSoldier {
 
     public static void run() throws GameActionException {
         runPre();
-        Charlie.G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE_CARDINAL -> checkExploreCardinal();
             case EXPLORE -> checkExplore();
@@ -103,7 +97,7 @@ public class RatSoldier {
             case BAIT_CAT -> checkBaitCat();
             case CREATE_KING -> checkCreateKing();
         }
-        Charlie.G.indicatorString.append(mode.shortname).append(" ");
+        G.indicatorString.append(mode.shortname).append(" ");
         switch (mode) {
             case EXPLORE_CARDINAL -> runExploreCardinal();
             case EXPLORE -> runExplore();
@@ -125,10 +119,10 @@ public class RatSoldier {
     public static MapLocation kingLocation;
 
     private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : Charlie.G.visibleMapInfos) {
+        for (MapInfo mapInfo : G.visibleMapInfos) {
             if (mapInfo.getCheeseAmount() > 0) {
-                if (Charlie.G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    Charlie.G.rc.pickUpCheese(mapInfo.getMapLocation());
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
                 }
             }
         }
@@ -146,10 +140,10 @@ public class RatSoldier {
         checkCombatConditions();
         checkKingSpamConditions();
 
-        kingLocation = Charlie.G.spawn;
+        kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
-        for (int i = Charlie.G.allyRobots.size(); --i >= 0;) {
-            RobotInfo robot = Charlie.G.allyRobots.get(i);
+        for (int i = G.allyRobots.size(); --i >= 0;) {
+            RobotInfo robot = G.allyRobots.get(i);
             if (robot.type == UnitType.RAT_KING) {
                 kingLocation = robot.getLocation();
                 break;
@@ -157,14 +151,14 @@ public class RatSoldier {
         }
 
         // if no king is nearby, get the location from the shared array
-        MapLocation closest = Charlie.Comms.kings[0];
-        if (kingLocation == Charlie.G.spawn && closest != null) {
-            int closestDist = Charlie.G.me.distanceSquaredTo(closest);
+        MapLocation closest = Comms.kings[0];
+        if (kingLocation == G.spawn && closest != null) {
+            int closestDist = G.me.distanceSquaredTo(closest);
             int dist;
-            for (int i = 1; i < Charlie.Comms.kingCount; i++) {
-                dist = Charlie.G.me.distanceSquaredTo(Charlie.Comms.kings[i]);
+            for (int i = 1; i < Comms.kingCount; i++) {
+                dist = G.me.distanceSquaredTo(Comms.kings[i]);
                 if (dist < closestDist) {
-                    closest = Charlie.Comms.kings[i];
+                    closest = Comms.kings[i];
                     closestDist = dist;
                 }
             }
@@ -176,12 +170,12 @@ public class RatSoldier {
 
     private static void runComms() throws GameActionException {
         // cheese mines get rotated through array each turn
-        for (int i = Charlie.Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-            int rIndex = Charlie.Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
-            int mineX = Charlie.G.rc.readSharedArray(rIndex);
+        for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+            int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
+            int mineX = G.rc.readSharedArray(rIndex);
             if (mineX > 0) { // 0 is no position
-                int mineY = Charlie.G.rc.readSharedArray(rIndex + 1);
-                Charlie.G.cheeseMines.add(new MapLocation(mineX & 0b111111, mineY));
+                int mineY = G.rc.readSharedArray(rIndex + 1);
+                G.cheeseMines.add(new MapLocation(mineX & 0b111111, mineY));
                 // Do NOT add to G.newCheeseMineQueue as it came from the king
             }
         }
@@ -193,13 +187,13 @@ public class RatSoldier {
     private static MapLocation targetCardinalLocation;
 
     private static void checkExploreCardinal() throws GameActionException {
-        if (Charlie.G.roundSpawned > 11) {
+        if (G.roundSpawned > 11) {
             mode = Mode.EXPLORE;
             checkExplore();
             return;
         }
         // return if really far (its probably safe)
-        if (Charlie.G.me.x <= 2 || Charlie.G.me.x >= Charlie.G.mapWidth - 3 || Charlie.G.me.y <= 2 || Charlie.G.me.y >= Charlie.G.mapHeight - 3 || Charlie.G.round - Charlie.G.roundSpawned > 80) {
+        if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > 80) {
             mode = Mode.RETURN_KING;
             checkReturnKing();
             return;
@@ -208,42 +202,42 @@ public class RatSoldier {
         // if 3 units out in our mapinfo array in G.java in the direction we're moving we have
         // mapinfo.iswall
         if (directionToExplore == null) {
-            directionToExplore = Charlie.G.rc.getDirection();
+            directionToExplore = G.rc.getDirection();
         }
-        MapLocation loc3 = Charlie.G.translateByStepsCount(Charlie.G.me, directionToExplore, 3);
-        if (Charlie.G.rc.onTheMap(loc3)) {
-            MapInfo info = Charlie.G.getMapData(loc3);
+        MapLocation loc3 = G.translateByStepsCount(G.me, directionToExplore, 3);
+        if (G.rc.onTheMap(loc3)) {
+            MapInfo info = G.getMapData(loc3);
             if (info != null && info.isWall()) {
                 mode = Mode.RETURN_KING;
                 checkReturnKing();
             }
         }
 
-        for (int i = Charlie.G.visibleMapInfos.length; --i >= 0;) {
-            if (Charlie.G.visibleMapInfos[i].hasCheeseMine()) {
+        for (int i = G.visibleMapInfos.length; --i >= 0;) {
+            if (G.visibleMapInfos[i].hasCheeseMine()) {
                 mode = Mode.RETURN_KING;
                 checkReturnKing();
                 break;
             }
         }
 
-        Charlie.Motion.treatDirtAsPassable = true;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void runExploreCardinal() throws GameActionException {
         // Move in the direction opposite to the king.
         if (directionToExplore == null || targetCardinalLocation == null) {
-            directionToExplore = Charlie.G.rc.getDirection();
-            targetCardinalLocation = Charlie.G.translateByStepsCount(Charlie.G.me, directionToExplore, 100);
+            directionToExplore = G.rc.getDirection();
+            targetCardinalLocation = G.translateByStepsCount(G.me, directionToExplore, 100);
         }
 
-        Charlie.Motion.bugnavTowards(targetCardinalLocation, Charlie.Motion.lookbackMicro);
+        Motion.bugnavTowards(targetCardinalLocation, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            MapLocation loc = Charlie.G.me.add(directionToExplore);
-            Charlie.G.setIndicatorLineClamped(Charlie.G.me, loc, mode.r, mode.g, mode.b);
+            MapLocation loc = G.me.add(directionToExplore);
+            G.setIndicatorLineClamped(G.me, loc, mode.r, mode.g, mode.b);
         }
-        Charlie.G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
+        G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
     }
 
     /* -------- EXPLORE -------- */
@@ -256,22 +250,22 @@ public class RatSoldier {
     private static int lastExploreDirSwitchTurn = 0;
 
     private static void checkExplore() throws GameActionException {
-        if (!Charlie.G.cheeseMines.isEmpty() && (turnStartedExploring != -1 && Charlie.G.round - turnStartedExploring > 100 || Charlie.G.round > 250 || Charlie.G.rc.getID() % 2 == 1 && Charlie.G.round > 150)) {
+        if (!G.cheeseMines.isEmpty() && (turnStartedExploring != -1 && G.round - turnStartedExploring > 100 || G.round > 250 || G.rc.getID() % 2 == 1 && G.round > 150)) {
             mode = Mode.ECON_MINE;
             checkEconMine();
             return;
         }
 
-        if (!Charlie.G.newCheeseMineQueue.isEmpty()) {
+        if (!G.newCheeseMineQueue.isEmpty()) {
             mode = Mode.RETURN_KING;
         }
 
         // if we see cheese we go look for the mine
         MapLocation farthestCheese = null;
         int maxDist = -1;
-        for (MapInfo info : Charlie.G.visibleMapInfos) {
+        for (MapInfo info : G.visibleMapInfos) {
             if (info.getCheeseAmount() > 0 && !info.hasCheeseMine()) {
-                int distSq = Charlie.G.me.distanceSquaredTo(info.getMapLocation());
+                int distSq = G.me.distanceSquaredTo(info.getMapLocation());
                 if (distSq > maxDist) {
                     maxDist = distSq;
                     farthestCheese = info.getMapLocation();
@@ -282,26 +276,26 @@ public class RatSoldier {
         if (farthestCheese != null) {
             mode = Mode.SCOUT_CHEESE;
             scoutingTarget = farthestCheese;
-            scoutingStartedTurn = Charlie.G.round;
+            scoutingStartedTurn = G.round;
             return;
         }
 
-        Charlie.Motion.treatDirtAsPassable = true;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void runExplore() throws GameActionException {
         if (exploreDir == null) {
-            exploreDir = Charlie.G.DIRECTIONS[Charlie.ZRandom.rand() % 8]; // Start with random cardinal
+            exploreDir = G.DIRECTIONS[ZRandom.rand() % 8]; // Start with random cardinal
         }
 
         if (!isExploreOnMap(exploreDir) || shouldForceNewDirection(exploreDir)) {
-            if (Charlie.G.round - lastExploreDirSwitchTurn <= 8) {
+            if (G.round - lastExploreDirSwitchTurn <= 8) {
                 exploreDirSwitchCount++;
             } else {
                 exploreDirSwitchCount = 1;
             }
-            lastExploreDirSwitchTurn = Charlie.G.round;
+            lastExploreDirSwitchTurn = G.round;
 
             if (exploreDirSwitchCount >= 4) {
                 mode = Mode.ALFA_EXPLORE;
@@ -316,8 +310,8 @@ public class RatSoldier {
                 case EAST:
                 case WEST:
                     // It's a cardinal direction. Let's try to move diagonally away from the corner.
-                    int east = (Charlie.G.mapWidth - 1 - Charlie.G.me.x) <= Charlie.G.me.x ? 1 : -1; // 1 if closer to east
-                    int north = (Charlie.G.mapHeight - 1 - Charlie.G.me.y) <= Charlie.G.me.y ? 1 : -1; // 1 if closer to north
+                    int east = (G.mapWidth - 1 - G.me.x) <= G.me.x ? 1 : -1; // 1 if closer to east
+                    int north = (G.mapHeight - 1 - G.me.y) <= G.me.y ? 1 : -1; // 1 if closer to north
 
                     if (exploreDir == Direction.NORTH || exploreDir == Direction.SOUTH) {
                         if (east == 1)
@@ -348,7 +342,7 @@ public class RatSoldier {
                 default: // It's a diagonal direction
                     // Just rotate until we find a good direction
                     Direction currentDir = exploreDir;
-                    if (Charlie.ZRandom.rand() % 2 == 0) {
+                    if (ZRandom.rand() % 2 == 0) {
                         for (int i = 0; i < 8; i++) {
                             currentDir = currentDir.rotateRight();
                             if (isExploreOnMap(currentDir)) {
@@ -369,16 +363,16 @@ public class RatSoldier {
             }
         }
 
-        exploreTarget = Charlie.G.translateByStepsCount(Charlie.G.me, exploreDir, 100);
-        Charlie.Motion.bugnavTowards(exploreTarget, Charlie.Motion.lookbackMicro);
+        exploreTarget = G.translateByStepsCount(G.me, exploreDir, 100);
+        Motion.bugnavTowards(exploreTarget, Motion.lookbackMicro);
 
         if (ENABLE_INDICATORS) {
-            Charlie.G.setIndicatorLineClamped(Charlie.G.me, exploreTarget, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, exploreTarget, mode.r, mode.g, mode.b);
         }
     }
 
     private static boolean isExploreOnMap(Direction d) {
-        return Charlie.G.rc.onTheMap(Charlie.G.translateByStepsCount(Charlie.G.me, exploreDir, 4));
+        return G.rc.onTheMap(G.translateByStepsCount(G.me, exploreDir, 4));
     }
 
     private static boolean shouldForceNewDirection(Direction d) {
@@ -386,10 +380,10 @@ public class RatSoldier {
             return true;
         }
 
-        MapLocation loc = Charlie.G.me;
+        MapLocation loc = G.me;
         for (int i = -1; ++i < 4;) {
             loc = loc.add(d);
-            if (Charlie.G.getMapData(loc) != null && Charlie.G.getMapData(loc).isWall()) {
+            if (G.getMapData(loc) != null && G.getMapData(loc).isWall()) {
                 return true;
             }
         }
@@ -403,26 +397,26 @@ public class RatSoldier {
 
     private static void checkScoutCheese() throws GameActionException {
         // if we see a cheesemine
-        for (int i = Charlie.G.visibleMapInfos.length; --i >= 0;) {
-            if (Charlie.G.visibleMapInfos[i].hasCheeseMine()) {
+        for (int i = G.visibleMapInfos.length; --i >= 0;) {
+            if (G.visibleMapInfos[i].hasCheeseMine()) {
                 mode = Mode.RETURN_KING;
                 return;
             }
         }
 
-        if (Charlie.G.round - scoutingStartedTurn > 3) {
+        if (G.round - scoutingStartedTurn > 3) {
             mode = Mode.EXPLORE;
             return;
         }
 
-        Charlie.Motion.treatDirtAsPassable = true;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
     }
 
     private static void runScoutCheese() throws GameActionException {
-        Charlie.Motion.bugnavTowards(scoutingTarget, Charlie.Motion.lookbackMicro);
+        Motion.bugnavTowards(scoutingTarget, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            Charlie.G.setIndicatorLineClamped(Charlie.G.me, scoutingTarget, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, scoutingTarget, mode.r, mode.g, mode.b);
         }
     }
 
@@ -434,10 +428,10 @@ public class RatSoldier {
     private static int turnsSinceLastAlfaExploreTarget = 0;
 
     private static void checkAlfaExplore() throws GameActionException {
-        if (alfaExploreTarget != null && Charlie.G.me.distanceSquaredTo(alfaExploreTarget) <= 18) {
+        if (alfaExploreTarget != null && G.me.distanceSquaredTo(alfaExploreTarget) <= 18) {
             forceGenerateAlfaExplore();
         }
-        if (!Charlie.G.newCheeseMineQueue.isEmpty()) {
+        if (!G.newCheeseMineQueue.isEmpty()) {
             mode = Mode.RETURN_KING;
         }
         // if (previousLocation != null && G.me.distanceSquaredTo(previousLocation) < 2) {
@@ -448,12 +442,12 @@ public class RatSoldier {
         // if (consecutiveTurnsStuck >= 2) {
         // mode = Mode.EXPLORE;
         // }
-        if (turnsSinceLastAlfaExploreTarget > (Charlie.G.mapHeight + Charlie.G.mapWidth) * 2) {
+        if (turnsSinceLastAlfaExploreTarget > (G.mapHeight + G.mapWidth) * 2) {
             mode = Mode.EXPLORE;
         }
 
-        Charlie.Motion.treatDirtAsPassable = Charlie.G.rc.getAllCheese() > EXPL_PASS_DIRT_CHEESE_THRESH;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > EXPL_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void runAlfaExplore() throws GameActionException {
@@ -461,24 +455,24 @@ public class RatSoldier {
             forceGenerateAlfaExplore();
         }
 
-        boolean isNearEdge = Charlie.G.me.x < 3 || Charlie.G.me.x >= Charlie.G.mapWidth - 3 || Charlie.G.me.y < 3 || Charlie.G.me.y >= Charlie.G.mapHeight - 3;
-        if (isNearEdge && !Charlie.G.rc.onTheMap(alfaExploreTarget)) {
+        boolean isNearEdge = G.me.x < 3 || G.me.x >= G.mapWidth - 3 || G.me.y < 3 || G.me.y >= G.mapHeight - 3;
+        if (isNearEdge && !G.rc.onTheMap(alfaExploreTarget)) {
             forceGenerateAlfaExplore();
         }
 
-        Charlie.Motion.bugnavTowards(alfaExploreTarget, Charlie.Motion.lookbackMicro);
+        Motion.bugnavTowards(alfaExploreTarget, Motion.lookbackMicro);
         turnsSinceLastAlfaExploreTarget++;
         // previousLocation = G.me;
 
         if (ENABLE_INDICATORS) {
-            Charlie.G.rc.setIndicatorLine(Charlie.G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorLine(G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
         }
     }
 
     private static void forceGenerateAlfaExplore() {
         turnsSinceLastAlfaExploreTarget = 0;
-        int randomX = Charlie.ZRandom.rand() % Charlie.G.mapWidth;
-        int randomY = Charlie.ZRandom.rand() % Charlie.G.mapHeight;
+        int randomX = ZRandom.rand() % G.mapWidth;
+        int randomY = ZRandom.rand() % G.mapHeight;
         alfaExploreTarget = new MapLocation(randomX, randomY);
     }
 
@@ -494,16 +488,16 @@ public class RatSoldier {
 
     private static void checkEconMine() throws GameActionException {
         if (gatherTargetMine == null) {
-            if (Charlie.G.cheeseMines.isEmpty()) {
+            if (G.cheeseMines.isEmpty()) {
                 mode = Mode.EXPLORE;
                 return;
             }
 
             // avoid kings sitting on top of mines
             ZArrayList<MapLocation> availableMines = new ZArrayList<>();
-            for (int i = 0; i < Charlie.G.cheeseMines.size(); i++) {
-                MapLocation mine = Charlie.G.cheeseMines.get(i);
-                if (kingLocation == null || Charlie.G.getChebyshevDistance(mine, kingLocation) > 1) {
+            for (int i = 0; i < G.cheeseMines.size(); i++) {
+                MapLocation mine = G.cheeseMines.get(i);
+                if (kingLocation == null || G.getChebyshevDistance(mine, kingLocation) > 1) {
                     availableMines.add(mine);
                 }
             }
@@ -516,25 +510,25 @@ public class RatSoldier {
             // pick a different mine as the last one was slow
             if (lastVisitedMine != null && !econFinishedBy10Turns) {
                 do {
-                    gatherTargetMine = availableMines.get(Charlie.ZRandom.rand() % availableMines.size());
+                    gatherTargetMine = availableMines.get(ZRandom.rand() % availableMines.size());
                 } while (gatherTargetMine.equals(lastVisitedMine) && availableMines.size() > 1);
             } else {
-                gatherTargetMine = availableMines.get(Charlie.ZRandom.rand() % availableMines.size());
+                gatherTargetMine = availableMines.get(ZRandom.rand() % availableMines.size());
             }
         }
 
-        if (Charlie.G.me.distanceSquaredTo(gatherTargetMine) <= 2) {
+        if (G.me.distanceSquaredTo(gatherTargetMine) <= 2) {
             mode = Mode.ECON_COLLECT;
-            collectStartedTurn = Charlie.G.round;
+            collectStartedTurn = G.round;
         }
 
-        Charlie.Motion.treatDirtAsPassable = Charlie.G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void checkEconCollect() throws GameActionException {
         if (collectStartedTurn != -1) { // if harvesting
-            if (Charlie.G.rc.getRawCheese() >= ECON_RET_CHEESE_THRESH) {
+            if (G.rc.getRawCheese() >= ECON_RET_CHEESE_THRESH) {
                 econFinishedBy10Turns = false;
                 lastVisitedMine = gatherTargetMine;
                 gatherTargetMine = null;
@@ -542,7 +536,7 @@ public class RatSoldier {
                 mode = Mode.RETURN_KING;
                 return;
             }
-            if (Charlie.G.round - collectStartedTurn > ECON_RET_TURN_THRESH) {
+            if (G.round - collectStartedTurn > ECON_RET_TURN_THRESH) {
                 econFinishedBy10Turns = true;
                 lastVisitedMine = gatherTargetMine;
                 gatherTargetMine = null;
@@ -552,18 +546,18 @@ public class RatSoldier {
             }
         }
 
-        Charlie.Motion.treatDirtAsPassable = Charlie.G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void runEconMine() throws GameActionException {
         if (gatherTargetMine == null) {
-            gatherTargetMine = Charlie.G.cheeseMines.get(Charlie.ZRandom.rand() % Charlie.G.cheeseMines.size());
+            gatherTargetMine = G.cheeseMines.get(ZRandom.rand() % G.cheeseMines.size());
         }
         // move to mine
-        Charlie.Motion.bugnavTowards(gatherTargetMine, Charlie.Motion.lookbackMicro);
+        Motion.bugnavTowards(gatherTargetMine, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            Charlie.G.setIndicatorLineClamped(Charlie.G.me, gatherTargetMine, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, gatherTargetMine, mode.r, mode.g, mode.b);
         }
     }
 
@@ -571,17 +565,17 @@ public class RatSoldier {
         // harvest
         MapLocation bestCheese = null;
         int maxCheese = 0;
-        for (MapInfo info : Charlie.G.visibleMapInfos) {
+        for (MapInfo info : G.visibleMapInfos) {
             if (info.getCheeseAmount() > maxCheese) {
                 maxCheese = info.getCheeseAmount();
                 bestCheese = info.getMapLocation();
             }
         }
         if (bestCheese != null) {
-            Charlie.Motion.bugnavTowards(bestCheese, Charlie.Motion.lookbackMicro);
+            Motion.bugnavTowards(bestCheese, Motion.lookbackMicro);
         } else {
             // move randomly around the mine
-            Charlie.Motion.moveRandomly();
+            Motion.moveRandomly();
         }
     }
 
@@ -590,38 +584,38 @@ public class RatSoldier {
     public static final int RET_PASS_DIRT_CHEESE_THRESH = 1000; // OPTNET_PARAM
 
     private static void checkReturnKing() throws GameActionException {
-        if (Charlie.G.me.distanceSquaredTo(kingLocation) <= 12 && Charlie.G.rc.getRawCheese() == 0 && Charlie.G.newCheeseMineQueue.isEmpty()) {
+        if (G.me.distanceSquaredTo(kingLocation) <= 12 && G.rc.getRawCheese() == 0 && G.newCheeseMineQueue.isEmpty()) {
             mode = Mode.ECON_MINE;
             checkEconMine();
         }
 
         // if the king has placed dirt around itself we don't want to get stuck
-        Charlie.Motion.treatDirtAsPassable = Charlie.G.me.distanceSquaredTo(kingLocation) <= 20 || Charlie.G.rc.getAllCheese() > RET_PASS_DIRT_CHEESE_THRESH;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = G.me.distanceSquaredTo(kingLocation) <= 20 || G.rc.getAllCheese() > RET_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void runReturnKing() throws GameActionException {
-        if (Charlie.G.me.distanceSquaredTo(kingLocation) <= 12) {
+        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
             // very aggressively transfer cheese
             // spin if we're at the king but can't see it
-            if (Charlie.G.rc.canTransferCheese(kingLocation, Charlie.G.rc.getRawCheese())) {
-                Charlie.G.rc.transferCheese(kingLocation, Charlie.G.rc.getRawCheese());
+            if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
+                G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
             } else {
-                if (!Charlie.Motion.turn(Charlie.G.me.directionTo(kingLocation))) { // on top of location
-                    Charlie.Motion.turn(Charlie.G.rc.getDirection().rotateRight().rotateRight());
+                if (!Motion.turn(G.me.directionTo(kingLocation))) { // on top of location
+                    Motion.turn(G.rc.getDirection().rotateRight().rotateRight());
                 }
-                if (Charlie.G.rc.canTransferCheese(kingLocation, Charlie.G.rc.getRawCheese())) {
-                    Charlie.G.rc.transferCheese(kingLocation, Charlie.G.rc.getRawCheese());
+                if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
+                    G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
                 }
             }
             // Squeak new mine locations
-            if (Charlie.Comms.canSqueak() && !Charlie.G.newCheeseMineQueue.isEmpty()) {
-                Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.MINE, Charlie.Comms.packLocation12(Charlie.G.newCheeseMineQueue.poll())));
+            if (Comms.canSqueak() && !G.newCheeseMineQueue.isEmpty()) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.poll())));
             }
         }
-        Charlie.Motion.bugnavTowards(kingLocation, Charlie.Motion.lookbackMicro);
+        Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            Charlie.G.setIndicatorLineClamped(Charlie.G.me, kingLocation, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
         }
     }
 
@@ -630,18 +624,18 @@ public class RatSoldier {
     private static RobotInfo attackTarget = null;
 
     private static void checkCombatConditions() throws GameActionException {
-        if (Charlie.G.rc.getCarrying() != null) {
+        if (G.rc.getCarrying() != null) {
             doThrowMicro();
             return;
         }
-        if (Charlie.G.opponentRobots.length > 0) {
+        if (G.opponentRobots.length > 0) {
             mode = Mode.COMBAT;
             // Find the closest enemy
             int minPlayerDistSq = Integer.MAX_VALUE;
             RobotInfo closestEnemy = null;
-            for (int i = -1; ++i < Charlie.G.opponentRobots.length;) {
-                RobotInfo enemy = Charlie.G.opponentRobots.get(i);
-                int distSq = Charlie.G.me.distanceSquaredTo(enemy.getLocation());
+            for (int i = -1; ++i < G.opponentRobots.length;) {
+                RobotInfo enemy = G.opponentRobots.get(i);
+                int distSq = G.me.distanceSquaredTo(enemy.getLocation());
                 if (distSq < minPlayerDistSq) {
                     minPlayerDistSq = distSq;
                     closestEnemy = enemy;
@@ -657,39 +651,39 @@ public class RatSoldier {
     }
 
     private static void checkCombat() throws GameActionException {
-        if (attackTarget == null || !Charlie.G.rc.canSenseRobot(attackTarget.getID())) {
+        if (attackTarget == null || !G.rc.canSenseRobot(attackTarget.getID())) {
             mode = Mode.EXPLORE;
             attackTarget = null;
             checkExplore();
             return;
         }
 
-        Charlie.Motion.treatDirtAsPassable = false;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void runCombat() throws GameActionException {
         // Defensive trap placement
-        if (Charlie.G.round < 100) {
+        if (G.round < 100) {
             if (kingLocation != null) {
                 int opponentsNearKing = 0;
-                for (int i = 0; i < Charlie.G.opponentRobots.length; i++) {
-                    if (Charlie.G.opponentRobots.get(i).getLocation().distanceSquaredTo(kingLocation) <= 100) {
+                for (int i = 0; i < G.opponentRobots.length; i++) {
+                    if (G.opponentRobots.get(i).getLocation().distanceSquaredTo(kingLocation) <= 100) {
                         opponentsNearKing++;
                     }
                 }
 
                 if (opponentsNearKing >= 3) {
-                    for (int i = 0; i < Charlie.G.opponentRobots.length; i++) {
-                        RobotInfo opp = Charlie.G.opponentRobots.get(i);
+                    for (int i = 0; i < G.opponentRobots.length; i++) {
+                        RobotInfo opp = G.opponentRobots.get(i);
                         if (opp.getLocation().distanceSquaredTo(kingLocation) <= 100) {
                             MapLocation oppLoc = opp.getLocation();
                             Direction dirToKing = oppLoc.directionTo(kingLocation);
                             for (int j = 0; j < 3; j++) {
                                 Direction trapDir = dirToKing.rotateRight().rotateRight();
                                 MapLocation trapLoc = oppLoc.add(trapDir);
-                                if (Charlie.G.getChebyshevDistance(oppLoc, trapLoc) <= 2 && Charlie.G.rc.canPlaceCatTrap(trapLoc)) {
-                                    Charlie.G.rc.placeCatTrap(trapLoc);
+                                if (G.getChebyshevDistance(oppLoc, trapLoc) <= 2 && G.rc.canPlaceCatTrap(trapLoc)) {
+                                    G.rc.placeCatTrap(trapLoc);
                                     return; // Trap placed, action for this turn is done
                                 }
                             }
@@ -700,13 +694,13 @@ public class RatSoldier {
         }
 
 
-        if (Charlie.G.rc.getCarrying() != null) {
+        if (G.rc.getCarrying() != null) {
             doThrowMicro();
         }
         MapLocation targetLoc = attackTarget.getLocation();
 
-        if (Charlie.G.rc.canCarryRat(targetLoc)) {
-            Charlie.G.rc.carryRat(targetLoc);
+        if (G.rc.canCarryRat(targetLoc)) {
+            G.rc.carryRat(targetLoc);
             doThrowMicro();
             return;
         }
@@ -716,8 +710,8 @@ public class RatSoldier {
 
         MapLocation[] positiveTargets;
         // essentially "can i pick up this rat" with health comparison, accounting for bite w/ cheese
-        if (Charlie.G.rc.getHealth() > attackTarget.getHealth() || (Charlie.G.rc.getHealth() > attackTarget.getHealth() + 10 && Charlie.G.rc.isActionReady())
-                || (Charlie.G.rc.getRawCheese() >= 100 && Charlie.G.rc.isMovementReady() && Charlie.G.rc.isActionReady() && Charlie.G.rc.getHealth() > attackTarget.getHealth() + 10)) {
+        if (G.rc.getHealth() > attackTarget.getHealth() || (G.rc.getHealth() > attackTarget.getHealth() + 10 && G.rc.isActionReady())
+                || (G.rc.getRawCheese() >= 100 && G.rc.isMovementReady() && G.rc.isActionReady() && G.rc.getHealth() > attackTarget.getHealth() + 10)) {
             negativeTargets = new MapLocation[] {};
             positiveTargets = new MapLocation[] {
                     targetLoc.add(counterDirection),
@@ -743,18 +737,18 @@ public class RatSoldier {
         }
 
         if (ENABLE_THROW_MICRO_INDICATORS) {
-            Charlie.G.rc.setIndicatorLine(Charlie.G.me, targetLoc, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorLine(G.me, targetLoc, mode.r, mode.g, mode.b);
             for (MapLocation neg : negativeTargets) {
-                Charlie.G.setIndicatorDotSafe(neg, 255, 0, 0);
+                G.setIndicatorDotSafe(neg, 255, 0, 0);
             }
             for (MapLocation pos : positiveTargets) {
-                Charlie.G.setIndicatorDotSafe(pos, 0, 255, 0);
+                G.setIndicatorDotSafe(pos, 0, 255, 0);
             }
         }
 
         boolean dangerFlag = false;
         for (MapLocation neg : negativeTargets) {
-            if (Charlie.G.me == neg) {
+            if (G.me == neg) {
                 dangerFlag = true;
                 break;
             }
@@ -763,11 +757,11 @@ public class RatSoldier {
         // CASE 1: WE CAN MOVE THIS TURN
         boolean turnAvailable = false;
         boolean strafeLocationFound = false;
-        if (Charlie.G.rc.isMovementReady()) {
+        if (G.rc.isMovementReady()) {
             if (ENABLE_THROW_MICRO_INDICATORS) {
                 for (MapLocation pos : positiveTargets) {
-                    if (Charlie.G.getChebyshevDistance(Charlie.G.me, pos) == 1) {
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me, pos, 0, 255, 0);
+                    if (G.getChebyshevDistance(G.me, pos) == 1) {
+                        G.setIndicatorLineSafe(G.me, pos, 0, 255, 0);
                     }
                 }
             }
@@ -775,33 +769,33 @@ public class RatSoldier {
             // if (G.getMapData(pos))
             // }
             for (MapLocation pos : positiveTargets) {
-                Direction strafeDirection = Charlie.G.me.directionTo(pos);
-                if (Charlie.G.getChebyshevDistance(Charlie.G.me, pos) == 1 && Charlie.G.rc.canMove(Charlie.G.me.directionTo(pos))) {
+                Direction strafeDirection = G.me.directionTo(pos);
+                if (G.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
-                    if (Charlie.G.rc.getDirection() == strafeDirection) {
+                    if (G.rc.getDirection() == strafeDirection) {
                         turnAvailable = true;
                     }
-                    Charlie.Motion.move(Charlie.G.me.directionTo(pos)); // force move, even if it means strafing
-                    if (!Charlie.G.rc.canSenseRobot(attackTarget.getID())) {
-                        if (Charlie.Motion.turn(Charlie.G.me.directionTo(targetLoc))) {
-                            if (Charlie.G.rc.canCarryRat(targetLoc)) {
-                                Charlie.G.rc.carryRat(targetLoc);
+                    Motion.move(G.me.directionTo(pos)); // force move, even if it means strafing
+                    if (!G.rc.canSenseRobot(attackTarget.getID())) {
+                        if (Motion.turn(G.me.directionTo(targetLoc))) {
+                            if (G.rc.canCarryRat(targetLoc)) {
+                                G.rc.carryRat(targetLoc);
                                 doThrowMicro();
                             } else {
                                 doThrowAttack(targetLoc, attackTarget);
-                                if (Charlie.G.rc.canTurn()) {
-                                    Charlie.Motion.turn(Charlie.G.me.directionTo(targetLoc));
+                                if (G.rc.canTurn()) {
+                                    Motion.turn(G.me.directionTo(targetLoc));
                                 }
                             }
                         }
                     } else {
-                        if (Charlie.G.rc.canCarryRat(targetLoc)) {
-                            Charlie.G.rc.carryRat(targetLoc);
+                        if (G.rc.canCarryRat(targetLoc)) {
+                            G.rc.carryRat(targetLoc);
                             doThrowMicro();
                         } else {
                             doThrowAttack(targetLoc, attackTarget);
-                            if (Charlie.G.rc.canTurn()) {
-                                Charlie.Motion.turn(Charlie.G.me.directionTo(targetLoc));
+                            if (G.rc.canTurn()) {
+                                Motion.turn(G.me.directionTo(targetLoc));
                             }
                         }
                     }
@@ -810,47 +804,47 @@ public class RatSoldier {
             }
 
             if (strafeLocationFound) {
-                Charlie.Motion.bugnavTowards(targetLoc);
+                Motion.bugnavTowards(targetLoc);
             } else if (dangerFlag) {
-                if (Charlie.G.rc.isActionReady() && Charlie.G.rc.getGlobalCheese() > 750) {
-                    MapLocation trapLoc = Charlie.G.me;
-                    if (Charlie.G.rc.canMove(Charlie.G.me.directionTo(targetLoc).opposite())) {
-                        Charlie.Motion.move(Charlie.G.me.directionTo(targetLoc).opposite());
-                    } else if (Charlie.G.rc.canMove(Charlie.G.me.directionTo(targetLoc).opposite().rotateLeft())) {
-                        Charlie.Motion.move(Charlie.G.me.directionTo(targetLoc).opposite().rotateLeft());
-                    } else if (Charlie.G.rc.canMove(Charlie.G.me.directionTo(targetLoc).opposite().rotateRight())) {
-                        Charlie.Motion.move(Charlie.G.me.directionTo(targetLoc).opposite().rotateRight());
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
+                    MapLocation trapLoc = G.me;
+                    if (G.rc.canMove(G.me.directionTo(targetLoc).opposite())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite());
+                    } else if (G.rc.canMove(G.me.directionTo(targetLoc).opposite().rotateLeft())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite().rotateLeft());
+                    } else if (G.rc.canMove(G.me.directionTo(targetLoc).opposite().rotateRight())) {
+                        Motion.move(G.me.directionTo(targetLoc).opposite().rotateRight());
                     }
-                    if (Charlie.G.rc.canPlaceRatTrap(Charlie.G.me.add(Charlie.G.me.directionTo(targetLoc)))) {
-                        Charlie.G.rc.placeRatTrap(Charlie.G.me.add(Charlie.G.me.directionTo(targetLoc)));
+                    if (G.rc.canPlaceRatTrap(G.me.add(G.me.directionTo(targetLoc)))) {
+                        G.rc.placeRatTrap(G.me.add(G.me.directionTo(targetLoc)));
                     } else {
-                        Charlie.G.rc.placeRatTrap(trapLoc);
+                        G.rc.placeRatTrap(trapLoc);
                     }
                 } else {
-                    Charlie.Motion.lookbackRequiredTarget = targetLoc;
-                    Charlie.Motion.bugnavAway(targetLoc, Charlie.Motion.lookbackMicro);
-                    Charlie.Motion.lookbackRequiredTarget = null;
+                    Motion.lookbackRequiredTarget = targetLoc;
+                    Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                    Motion.lookbackRequiredTarget = null;
                 }
             } else {
 
-                if (Charlie.G.rc.isActionReady() && Charlie.G.rc.getGlobalCheese() > 750) {
-                    if (Charlie.G.rc.canPlaceRatTrap(targetLoc.add(targetLoc.directionTo(Charlie.G.me)))) {
-                        if (Charlie.G.rc.canTurn(Charlie.G.me.directionTo(targetLoc))) {
-                            Charlie.G.rc.turn(Charlie.G.me.directionTo(targetLoc));
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
+                    if (G.rc.canPlaceRatTrap(targetLoc.add(targetLoc.directionTo(G.me)))) {
+                        if (G.rc.canTurn(G.me.directionTo(targetLoc))) {
+                            G.rc.turn(G.me.directionTo(targetLoc));
                         }
-                        Charlie.G.rc.placeRatTrap(targetLoc.add(targetLoc.directionTo(Charlie.G.me)));
+                        G.rc.placeRatTrap(targetLoc.add(targetLoc.directionTo(G.me)));
                         return;
                     }
                 }
             }
         }
 
-        if (Charlie.G.rc.canAttack(targetLoc)) {
-            Charlie.G.rc.attack(targetLoc);
+        if (G.rc.canAttack(targetLoc)) {
+            G.rc.attack(targetLoc);
         } else {
-            Charlie.Motion.bugnavTowards(targetLoc);
-            if (Charlie.G.rc.canAttack(targetLoc)) {
-                Charlie.G.rc.attack(targetLoc);
+            Motion.bugnavTowards(targetLoc);
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc);
             }
         }
     }
@@ -866,36 +860,36 @@ public class RatSoldier {
         MapLocation throwTarget = null;
         boolean opponentBonus = false;
 
-        for (Direction dir : Charlie.G.DIRECTIONS) {
-            MapLocation oneStep = Charlie.G.me.add(dir);
+        for (Direction dir : G.DIRECTIONS) {
+            MapLocation oneStep = G.me.add(dir);
 
             // Disqualify if the tile in that direction next to our unit is blocked
             boolean isBlocked = false;
-            if (!Charlie.G.rc.onTheMap(oneStep) || Charlie.G.getMapData(oneStep) != null && !Charlie.G.getMapData(oneStep).isPassable()) {
+            if (!G.rc.onTheMap(oneStep) || G.getMapData(oneStep) != null && !G.getMapData(oneStep).isPassable()) {
                 continue;
             }
-            MapInfo mi = Charlie.G.getMapData(oneStep);
+            MapInfo mi = G.getMapData(oneStep);
             if (mi != null && (mi.isWall() || mi.isDirt())) {
                 isBlocked = true;
                 if (ENABLE_THROW_MICRO_INDICATORS) {
-                    Charlie.G.indicatorString.append("B").append(dir.ordinal()).append(" ");
-                    Charlie.G.setIndicatorDotSafe(oneStep, 0, 0, 0);
+                    G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                    G.setIndicatorDotSafe(oneStep, 0, 0, 0);
                 }
             } else if (mi == null) {
                 // Can't sense, assume blocked
                 isBlocked = true;
                 if (ENABLE_THROW_MICRO_INDICATORS)
-                    Charlie.G.indicatorString.append("N").append(dir.ordinal()).append(" ");
+                    G.indicatorString.append("N").append(dir.ordinal()).append(" ");
             }
 
             if (!isBlocked) {
-                for (int i = -1; ++i < Charlie.G.allyRobots.size();) {
-                    RobotInfo ri = Charlie.G.allyRobots.get(i);
+                for (int i = -1; ++i < G.allyRobots.size();) {
+                    RobotInfo ri = G.allyRobots.get(i);
                     if (ri.location.equals(oneStep)) {
                         isBlocked = true;
                         if (ENABLE_THROW_MICRO_INDICATORS) {
-                            Charlie.G.setIndicatorDotSafe(oneStep, 255, 255, 255);
-                            Charlie.G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                            G.setIndicatorDotSafe(oneStep, 255, 255, 255);
+                            G.indicatorString.append("B").append(dir.ordinal()).append(" ");
                         }
                         break;
                     }
@@ -903,13 +897,13 @@ public class RatSoldier {
             }
 
             if (!isBlocked) {
-                for (int i = -1; ++i < Charlie.G.opponentRobots.size();) {
-                    RobotInfo ri = Charlie.G.opponentRobots.get(i);
-                    if (ri.location.equals(oneStep) && Charlie.G.rc.getCarrying().getID() != ri.getID()) {
+                for (int i = -1; ++i < G.opponentRobots.size();) {
+                    RobotInfo ri = G.opponentRobots.get(i);
+                    if (ri.location.equals(oneStep) && G.rc.getCarrying().getID() != ri.getID()) {
                         isBlocked = true;
                         if (ENABLE_THROW_MICRO_INDICATORS) {
-                            Charlie.G.setIndicatorDotSafe(oneStep, 255, 150, 150);
-                            Charlie.G.indicatorString.append("B").append(dir.ordinal()).append(" ");
+                            G.setIndicatorDotSafe(oneStep, 255, 150, 150);
+                            G.indicatorString.append("B").append(dir.ordinal()).append(" ");
                         }
                         break;
                     }
@@ -921,17 +915,17 @@ public class RatSoldier {
 
 
             boolean allyInTheWay = false;
-            for (int j = -1; ++j < Charlie.G.allyRobots.size();) {
-                RobotInfo ri = Charlie.G.allyRobots.get(j);
-                int dx = ri.location.x - Charlie.G.me.x;
-                int dy = ri.location.y - Charlie.G.me.y;
+            for (int j = -1; ++j < G.allyRobots.size();) {
+                RobotInfo ri = G.allyRobots.get(j);
+                int dx = ri.location.x - G.me.x;
+                int dy = ri.location.y - G.me.y;
                 int dist = Math.max(Math.abs(dx), Math.abs(dy));
                 if (dist > 0 && dist <= 3) {
                     // Check if it is in the same direction as dir
                     if (dx * dir.dy == dy * dir.dx && Integer.signum(dx) == dir.dx && Integer.signum(dy) == dir.dy) {
                         allyInTheWay = true;
                         if (ENABLE_THROW_MICRO_INDICATORS)
-                            Charlie.G.indicatorString.append("A").append(dir.ordinal()).append(" ");
+                            G.indicatorString.append("A").append(dir.ordinal()).append(" ");
                         break;
                     }
                 }
@@ -942,8 +936,8 @@ public class RatSoldier {
 
             // Now find the closest wall/dirt in this valid direction
             for (int i = 2; i <= 5; i++) {
-                MapLocation scanLoc = Charlie.G.me.translate(dir.dx * i, dir.dy * i);
-                if (!Charlie.G.rc.onTheMap(scanLoc)) {
+                MapLocation scanLoc = G.me.translate(dir.dx * i, dir.dy * i);
+                if (!G.rc.onTheMap(scanLoc)) {
                     if (!opponentBonus) {
                         // G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
                         if (i < closestTargetDist) {
@@ -952,23 +946,23 @@ public class RatSoldier {
                             throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS)
-                            Charlie.G.indicatorString.append("M").append(dir.ordinal()).append(" ");
+                            G.indicatorString.append("M").append(dir.ordinal()).append(" ");
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction
                 }
 
 
-                MapInfo info = Charlie.G.getMapData(scanLoc);
+                MapInfo info = G.getMapData(scanLoc);
 
                 boolean currentHasOpponentBonus = false;
                 // Check for opponents
-                for (int j = -1; ++j < Charlie.G.opponentRobots.size();) {
-                    RobotInfo robot = Charlie.G.opponentRobots.get(j);
+                for (int j = -1; ++j < G.opponentRobots.size();) {
+                    RobotInfo robot = G.opponentRobots.get(j);
                     if (robot.location.equals(scanLoc)) {
                         currentHasOpponentBonus = true;
                         if (ENABLE_THROW_MICRO_INDICATORS) {
-                            Charlie.G.rc.setIndicatorLine(Charlie.G.me, scanLoc, 255, 255, 255);
-                            Charlie.G.indicatorString.append("V").append(dir.ordinal()).append(" ");
+                            G.rc.setIndicatorLine(G.me, scanLoc, 255, 255, 255);
+                            G.indicatorString.append("V").append(dir.ordinal()).append(" ");
                         }
                         break;
                     }
@@ -997,8 +991,8 @@ public class RatSoldier {
                             throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS) {
-                            Charlie.G.rc.setIndicatorLine(Charlie.G.me, scanLoc, 0, 0, 0);
-                            Charlie.G.indicatorString.append("W").append(dir.ordinal()).append(" ");
+                            G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
+                            G.indicatorString.append("W").append(dir.ordinal()).append(" ");
                         }
                     }
                     break; // Found the first wall/dirt, so stop scanning further in this direction
@@ -1011,37 +1005,37 @@ public class RatSoldier {
         }
 
         if (bestDir != null) {
-            if (Charlie.G.facing != bestDir) {
-                Charlie.Motion.turn(bestDir);
+            if (G.facing != bestDir) {
+                Motion.turn(bestDir);
             }
-            if (Charlie.G.rc.getDirection() == bestDir) {
-                Charlie.G.rc.throwRat();
+            if (G.rc.getDirection() == bestDir) {
+                G.rc.throwRat();
             }
         }
     }
 
     private static void doThrowAttack(MapLocation targetLoc, RobotInfo attackTarget) throws GameActionException {
-        int myHealth = Charlie.G.rc.getHealth();
+        int myHealth = G.rc.getHealth();
         int oppHealth = attackTarget.getHealth();
         if (oppHealth == myHealth) {
-            if (Charlie.G.rc.canAttack(targetLoc)) {
-                Charlie.G.rc.attack(targetLoc, 1);
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
             }
         } else if (oppHealth < myHealth) {
-            if (Charlie.G.rc.canAttack(targetLoc)) {
-                Charlie.G.rc.attack(targetLoc);
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc);
             }
         } else if (oppHealth - 2 < myHealth) {
-            if (Charlie.G.rc.canAttack(targetLoc, Math.max(2, oppHealth - 9 - myHealth))) {
-                Charlie.G.rc.attack(targetLoc, Math.max(2, oppHealth - 9 - myHealth));
+            if (G.rc.canAttack(targetLoc, Math.max(2, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(2, oppHealth - 9 - myHealth));
             }
-        } else if (Charlie.G.rc.getRawCheese() >= 100 && oppHealth - 8 < myHealth) {
-            if (Charlie.G.rc.canAttack(targetLoc, Math.max(50, oppHealth - 9 - myHealth))) {
-                Charlie.G.rc.attack(targetLoc, Math.max(50, oppHealth - 9 - myHealth));
+        } else if (G.rc.getRawCheese() >= 100 && oppHealth - 8 < myHealth) {
+            if (G.rc.canAttack(targetLoc, Math.max(50, oppHealth - 9 - myHealth))) {
+                G.rc.attack(targetLoc, Math.max(50, oppHealth - 9 - myHealth));
             }
         } else {
-            if (Charlie.G.rc.canAttack(targetLoc)) {
-                Charlie.G.rc.attack(targetLoc, 1);
+            if (G.rc.canAttack(targetLoc)) {
+                G.rc.attack(targetLoc, 1);
             }
         }
 
@@ -1065,30 +1059,30 @@ public class RatSoldier {
     }
 
     private static void checkCombatCat() throws GameActionException {
-        if (Charlie.G.cats.length == 0) {
+        if (G.cats.length == 0) {
             mode = Mode.EXPLORE;
             checkExplore();
         }
 
-        Charlie.Motion.treatDirtAsPassable = false;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void runCombatCat() throws GameActionException {
-        if (Charlie.G.cats.length > 0) {
-            RobotInfo cat = Charlie.G.cats.get(0);
+        if (G.cats.length > 0) {
+            RobotInfo cat = G.cats.get(0);
             MapLocation catLoc = cat.getLocation();
 
             // if already in a blind spot and can attack, do it
-            if (!Charlie.G.rc.isActionReady() || Charlie.G.rc.canAttack(catLoc)) {
+            if (!G.rc.isActionReady() || G.rc.canAttack(catLoc)) {
                 Direction catDir = cat.getDirection();
-                Direction dirToMe = cat.getLocation().directionTo(Charlie.G.me);
-                Charlie.Motion.turn(dirToMe.opposite());
+                Direction dirToMe = cat.getLocation().directionTo(G.me);
+                Motion.turn(dirToMe.opposite());
                 int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
                 if (ENABLE_INDICATORS)
-                    Charlie.G.rc.setIndicatorLine(Charlie.G.me, catLoc, mode.r, mode.g, mode.b);
-                if (angle > 2 && angle < 6 && Charlie.G.rc.canAttack(catLoc)) { // cat is facing away
-                    Charlie.G.rc.attack(catLoc);
+                    G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
+                if (angle > 2 && angle < 6 && G.rc.canAttack(catLoc)) { // cat is facing away
+                    G.rc.attack(catLoc);
                     return;
                 }
             }
@@ -1108,14 +1102,14 @@ public class RatSoldier {
             int bestDist = Integer.MAX_VALUE;
 
             for (MapLocation bodyPart : catBody) {
-                for (Direction dir : Charlie.G.DIRECTIONS) {
+                for (Direction dir : G.DIRECTIONS) {
                     MapLocation borderingTile = bodyPart.add(dir);
-                    if (Charlie.G.rc.canMove(Charlie.G.me.directionTo(borderingTile))) {
+                    if (G.rc.canMove(G.me.directionTo(borderingTile))) {
                         Direction catDir = cat.getDirection();
                         Direction dirToTile = cat.getLocation().directionTo(borderingTile);
                         int angle = Math.abs(catDir.ordinal() - dirToTile.ordinal());
                         if (angle > 2 && angle < 6) { // tile is in blind spot
-                            int dist = Charlie.G.me.distanceSquaredTo(borderingTile);
+                            int dist = G.me.distanceSquaredTo(borderingTile);
                             if (dist < bestDist) {
                                 bestDist = dist;
                                 bestTarget = borderingTile;
@@ -1126,10 +1120,10 @@ public class RatSoldier {
             }
 
             if (bestTarget != null) {
-                Charlie.Motion.bugnavTowards(bestTarget, Charlie.Motion.lookbackMicro);
+                Motion.bugnavTowards(bestTarget, Motion.lookbackMicro);
             } else {
                 // if no such tile, just move behind
-                Charlie.Motion.bugnavTowards(targetLoc, Charlie.Motion.lookbackMicro);
+                Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
             }
         }
     }
@@ -1141,9 +1135,9 @@ public class RatSoldier {
     private static int lastCatSeenTurn = 0;
 
     private static void checkBaitCatConditions() throws GameActionException {
-        if (Charlie.G.cats.length > 0 && Charlie.G.rc.getRawCheese() <= 100) {
-            MapLocation catLoc = Charlie.G.cats.get(0).getLocation();
-            ZArrayList<MapLocation> line = getLine(Charlie.G.me, catLoc);
+        if (G.cats.length > 0 && G.rc.getRawCheese() <= 100) {
+            MapLocation catLoc = G.cats.get(0).getLocation();
+            ZArrayList<MapLocation> line = getLine(G.me, catLoc);
 
             // we can safely ignore cats if there's walls between
 
@@ -1152,13 +1146,13 @@ public class RatSoldier {
             int maxConsecutiveWallsOnLine = 0;
 
             for (MapLocation locOnLine : line) {
-                MapInfo infoOnLine = Charlie.G.getMapData(locOnLine);
+                MapInfo infoOnLine = G.getMapData(locOnLine);
                 if (infoOnLine != null && infoOnLine.isWall()) {
                     consecutiveWallsOnLine++;
                     // Check for adjacent walls
-                    for (Direction dir : Charlie.G.DIRECTIONS) {
+                    for (Direction dir : G.DIRECTIONS) {
                         MapLocation adjacentLoc = locOnLine.add(dir);
-                        MapInfo adjacentInfo = Charlie.G.getMapData(adjacentLoc);
+                        MapInfo adjacentInfo = G.getMapData(adjacentLoc);
                         if (adjacentInfo != null && adjacentInfo.isWall()) {
                             twoAdjacentWalls = true;
                             break; // Found an adjacent wall, no need to check other neighbors
@@ -1175,31 +1169,31 @@ public class RatSoldier {
             maxConsecutiveWallsOnLine = Math.max(maxConsecutiveWallsOnLine, consecutiveWallsOnLine);
 
             if (maxConsecutiveWallsOnLine > 4) {
-                Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.CAT, Charlie.Comms.packLocation12(catLoc)));
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc)));
             }
 
             if (!twoAdjacentWalls) {
                 mode = Mode.BAIT_CAT;
-                if (Charlie.G.rc.canAttack(catLoc)) {
-                    Charlie.G.rc.attack(catLoc);
+                if (G.rc.canAttack(catLoc)) {
+                    G.rc.attack(catLoc);
                 }
             }
         }
     }
 
     private static void checkBaitCat() throws GameActionException {
-        if (Charlie.G.cats.length > 0) {
-            lastCatSeenTurn = Charlie.G.round;
-            lastCatLocation = Charlie.G.cats.get(0).getLocation();
+        if (G.cats.length > 0) {
+            lastCatSeenTurn = G.round;
+            lastCatLocation = G.cats.get(0).getLocation();
         }
-        if (Charlie.G.round - lastCatSeenTurn > 5) {
+        if (G.round - lastCatSeenTurn > 5) {
             mode = Mode.EXPLORE;
             baitCatMoveAwayCounter = 0;
             checkExplore();
         }
 
-        Charlie.Motion.treatDirtAsPassable = false;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = false;
+        Motion.allowDigging = true;
     }
 
     private static void runBaitCat() throws GameActionException {
@@ -1209,17 +1203,17 @@ public class RatSoldier {
         }
 
         MapLocation catLoc = lastCatLocation; // Use last known cat location
-        if (Charlie.G.cats.length > 0) { // Update if cat is visible
-            catLoc = Charlie.G.cats.get(0).getLocation();
+        if (G.cats.length > 0) { // Update if cat is visible
+            catLoc = G.cats.get(0).getLocation();
         }
 
         // --- Existing Alfa-ported trap placement logic ---
         // Assuming G.cats.length > 0 here because of checkBaitCatConditions
-        RobotInfo visibleCat = Charlie.G.cats.get(0);
+        RobotInfo visibleCat = G.cats.get(0);
         Direction catDir = visibleCat.getDirection();
-        Direction dirToMe = catLoc.directionTo(Charlie.G.me);
+        Direction dirToMe = catLoc.directionTo(G.me);
         boolean isFacingMe = (dirToMe == catDir || dirToMe == catDir.rotateLeft() || dirToMe == catDir.rotateRight());
-        boolean isMovementCooldownLow = Charlie.G.rc.getRawCheese() < 100; // Original logic from Alfa
+        boolean isMovementCooldownLow = G.rc.getRawCheese() < 100; // Original logic from Alfa
 
         if (isFacingMe && isMovementCooldownLow) {
             MapLocation bestTrapLoc = null;
@@ -1242,8 +1236,8 @@ public class RatSoldier {
 
 
             for (MapLocation trapLoc : trapSpocs) {
-                if (Charlie.G.rc.canPlaceCatTrap(trapLoc)) {
-                    MapLocation midpoint = new MapLocation((Charlie.G.spawn.x + catLoc.x) / 2, (Charlie.G.spawn.y + catLoc.y) / 2);
+                if (G.rc.canPlaceCatTrap(trapLoc)) {
+                    MapLocation midpoint = new MapLocation((G.spawn.x + catLoc.x) / 2, (G.spawn.y + catLoc.y) / 2);
                     int distToMidpoint = trapLoc.distanceSquaredTo(midpoint);
                     if (distToMidpoint < bestDistToMidpoint) {
                         bestDistToMidpoint = distToMidpoint;
@@ -1253,22 +1247,22 @@ public class RatSoldier {
             }
 
             if (bestTrapLoc != null) {
-                Charlie.G.rc.placeCatTrap(bestTrapLoc);
+                G.rc.placeCatTrap(bestTrapLoc);
                 // this was -1, but that would end up being a cat message at (0, 0)
-                Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.CAT, Charlie.Comms.packLocation12(catLoc)));
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc)));
                 return; // Action taken, return
             }
         }
         // --- End of existing Alfa-ported trap placement logic ---
 
         // --- New baiting logic ---
-        if (Charlie.G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
+        if (G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
             if (baitCatMoveAwayCounter == 0) { // Only set counter and squeak once
                 baitCatMoveAwayCounter = 5;
-                Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.CAT, Charlie.Comms.packLocation12(catLoc))); // Generic cat baiting message
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc))); // Generic cat baiting message
             }
             if (baitCatMoveAwayCounter > 0) {
-                Charlie.Motion.bugnavAway(kingLocation, Charlie.Motion.lookbackMicro);
+                Motion.bugnavAway(kingLocation, Motion.lookbackMicro);
                 baitCatMoveAwayCounter--;
             }
         } else {
@@ -1277,9 +1271,9 @@ public class RatSoldier {
 
             // MapLocation awayFromKingTarget = G.translateByStepsCount(kingLocation,
             // kingLocation.directionTo(catLoc), 2 * G.getChebyshevDistance(kingLocation, catLoc));
-            Charlie.Motion.bugnavAround(catLoc, 4, 81, Charlie.Motion.lookbackMicro);
+            Motion.bugnavAround(catLoc, 4, 81, Motion.lookbackMicro);
             if (ENABLE_INDICATORS) {
-                Charlie.G.rc.setIndicatorLine(Charlie.G.me, catLoc, mode.r, mode.g, mode.b);
+                G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
             }
             // G.rc.setIndicatorLine(G.me, awayFromKingTarget, 255, 0, 255); // prio target
             // Motion.bugnavAround(catLoc, 4, 81, awayFromKingTarget); // bugnavAround with prioritization
@@ -1329,7 +1323,7 @@ public class RatSoldier {
 
     private static void checkKingSpamConditions() throws GameActionException {
         // this can be triggered at any point
-        int spamX = Charlie.G.rc.readSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION);
+        int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX > 0) {
             // drop all explore but only do economy if cheese sufficient
             // returning to king means slow rats + we need the cheese
@@ -1346,7 +1340,7 @@ public class RatSoldier {
                 case COMBAT_CAT:
                 case BAIT_CAT:
                     // these only get interrupted with sufficient cheese
-                    if (Charlie.G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - Charlie.G.round)) {
+                    if (G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - G.round)) {
                         mode = Mode.CREATE_KING;
                     }
                     break;
@@ -1361,7 +1355,7 @@ public class RatSoldier {
 
     private static void checkCreateKing() throws GameActionException {
         // yeah we ain't leaving if we can help it
-        int spamX = Charlie.G.rc.readSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION);
+        int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX == 0) {
             mode = Mode.EXPLORE;
             newKingTarget = null;
@@ -1371,7 +1365,7 @@ public class RatSoldier {
             isKingNucleus = false;
             return;
         }
-        int spamY = Charlie.G.rc.readSharedArray(Charlie.Comms.ArrayLocation.NEW_KING_LOCATION + 1);
+        int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
         MapLocation target = new MapLocation(spamX & 0b111111, spamY);
         if (newKingTarget == null || !target.equals(lastArrayNewKingTarget)) {
             newKingTarget = target;
@@ -1379,50 +1373,50 @@ public class RatSoldier {
             foundKingNucleus = false;
             isKingNucleus = false;
             nucleusSearchCooldown = 6; // prevent previous nuclei squeaks from being processed
-            Charlie.G.indicatorString.append("LOC_RESET ");
+            G.indicatorString.append("LOC_RESET ");
         }
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;
 
-        Charlie.Motion.treatDirtAsPassable = Charlie.G.rc.getAllCheese() > NEW_KING_PASS_DIRT_CHEESE_THRESH;
-        Charlie.Motion.allowDigging = true;
+        Motion.treatDirtAsPassable = G.rc.getAllCheese() > NEW_KING_PASS_DIRT_CHEESE_THRESH;
+        Motion.allowDigging = true;
     }
 
     private static void runCreateKing() throws GameActionException {
         // path to target first, and if obstructed, spread and greedily become king center
         // we might end up making a lot of kings accidentally but whatever
         // if however there's a nearby king nuclei we go there
-        if (!foundKingNucleus && !Charlie.Comms.nearbyKingNuclei.isEmpty() && nucleusSearchCooldown <= 0) {
-            newKingTarget = Charlie.G.getClosest(Charlie.Comms.nearbyKingNuclei.getKeys());
+        if (!foundKingNucleus && !Comms.nearbyKingNuclei.isEmpty() && nucleusSearchCooldown <= 0) {
+            newKingTarget = G.getClosest(Comms.nearbyKingNuclei.getKeys());
             foundKingNucleus = true;
-            Charlie.G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(" ");
+            G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(" ");
         }
         if (isKingNucleus) {
             // isKingNucleus not necessarily already on the target
-            if (!Charlie.G.me.equals(newKingTarget)) {
-                Charlie.Motion.bugnavTowards(newKingTarget, Charlie.Motion.lookbackMicro);
+            if (!G.me.equals(newKingTarget)) {
+                Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
             }
             // constantly broadcast this
-            Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.KING_NUCLEUS, 0));
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.KING_NUCLEUS, 0));
             // spin
-            Charlie.Motion.turn(Charlie.G.facing.rotateRight().rotateRight());
+            Motion.turn(G.facing.rotateRight().rotateRight());
             // try to form
-            if (Charlie.G.rc.canBecomeRatKing()) {
-                Charlie.G.rc.becomeRatKing();
+            if (G.rc.canBecomeRatKing()) {
+                G.rc.becomeRatKing();
             }
-            Charlie.G.indicatorString.append("IS_NUCLEUS ");
+            G.indicatorString.append("IS_NUCLEUS ");
             if (ENABLE_INDICATORS) {
-                Charlie.G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
-                Charlie.G.setIndicatorLineSafe(Charlie.G.me, newKingTarget, 255, 100, 0);
-                Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.NORTHWEST), Charlie.G.me.add(Direction.NORTHEAST), 255, 100, 0);
-                Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.NORTHEAST), Charlie.G.me.add(Direction.SOUTHEAST), 255, 100, 0);
-                Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.SOUTHEAST), Charlie.G.me.add(Direction.SOUTHWEST), 255, 100, 0);
-                Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.SOUTHWEST), Charlie.G.me.add(Direction.NORTHWEST), 255, 100, 0);
+                G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                G.setIndicatorLineSafe(G.me, newKingTarget, 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), 255, 100, 0);
+                G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), 255, 100, 0);
             }
         } else {
             // don't randomly create a king nucleus out in the middle of nowhere (and no redundant checks)
-            if (!foundKingNucleus && !newKingTargetObstructed && Charlie.G.me.distanceSquaredTo(newKingTarget) < NEW_KING_MIN_DIST_OBSTRUCT_CHECK) {
-                MapInfo[] targetAreaInfos = Charlie.G.getMapDataRect(Charlie.G.clampLocationToMap(newKingTarget.add(Direction.NORTHWEST)), Charlie.G.clampLocationToMap(newKingTarget.add(Direction.NORTHEAST)));
+            if (!foundKingNucleus && !newKingTargetObstructed && G.me.distanceSquaredTo(newKingTarget) < NEW_KING_MIN_DIST_OBSTRUCT_CHECK) {
+                MapInfo[] targetAreaInfos = G.getMapDataRect(G.clampLocationToMap(newKingTarget.add(Direction.NORTHWEST)), G.clampLocationToMap(newKingTarget.add(Direction.NORTHEAST)));
                 for (int i = targetAreaInfos.length; --i >= 0;) {
                     if (targetAreaInfos[i] != null && targetAreaInfos[i].isWall()) {
                         newKingTargetObstructed = true;
@@ -1430,8 +1424,8 @@ public class RatSoldier {
                     }
                 }
                 RobotInfo r;
-                for (int i = Charlie.G.allyRobots.size(); --i >= 0;) {
-                    if ((r = Charlie.G.allyRobots.get(i)).getType() == UnitType.RAT_KING && Charlie.G.getChebyshevDistance(r.getLocation(), newKingTarget) <= 2) {
+                for (int i = G.allyRobots.size(); --i >= 0;) {
+                    if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING && G.getChebyshevDistance(r.getLocation(), newKingTarget) <= 2) {
                         newKingTargetObstructed = true;
                         break;
                     }
@@ -1439,76 +1433,76 @@ public class RatSoldier {
             }
             if (newKingTargetObstructed) {
                 // greedily grab locations (using all the bytecode in the world to do so)
-                Charlie.Motion.spreadRandomly();
-                Charlie.G.indicatorString.append("OBSTRUCTED ");
+                Motion.spreadRandomly();
+                G.indicatorString.append("OBSTRUCTED ");
                 MapLocation seedLoc = getNewKingNucleusLocationCodegen();
                 if (seedLoc != null) {
                     newKingTarget = seedLoc;
                     foundKingNucleus = true;
                     isKingNucleus = true;
                     // squeak this to try and stop other rats from also becoming nucleus
-                    Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.KING_NUCLEUS, 0));
+                    Comms.squeak(Comms.constructMessage(Comms.MessageType.KING_NUCLEUS, 0));
                     // probably go sit on it
-                    Charlie.Motion.bugnavTowards(newKingTarget, Charlie.Motion.lookbackMicro);
-                    Charlie.G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
+                    Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
+                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
                     if (ENABLE_INDICATORS) {
-                        Charlie.G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me, newKingTarget, 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHWEST), newKingTarget.add(Direction.NORTHEAST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHEAST), newKingTarget.add(Direction.SOUTHEAST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(newKingTarget.add(Direction.SOUTHEAST), newKingTarget.add(Direction.SOUTHWEST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(newKingTarget.add(Direction.SOUTHWEST), newKingTarget.add(Direction.NORTHWEST), 255, 100, 0);
+                        G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me, newKingTarget, 255, 100, 0);
+                        G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHWEST), newKingTarget.add(Direction.NORTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(newKingTarget.add(Direction.NORTHEAST), newKingTarget.add(Direction.SOUTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(newKingTarget.add(Direction.SOUTHEAST), newKingTarget.add(Direction.SOUTHWEST), 255, 100, 0);
+                        G.setIndicatorLineSafe(newKingTarget.add(Direction.SOUTHWEST), newKingTarget.add(Direction.NORTHWEST), 255, 100, 0);
                     }
                 }
             } else {
                 // not a nucleus and target not obstructed
                 int numRats = 0;
                 for (int i = 9; --i >= 0;) {
-                    if (Charlie.G.rc.canSenseRobotAtLocation(newKingTarget.add(Charlie.G.ALL_DIRECTIONS[i])))
+                    if (G.rc.canSenseRobotAtLocation(newKingTarget.add(G.ALL_DIRECTIONS[i])))
                         numRats++;
                 }
-                Charlie.Motion.lookbackPriorityTarget = newKingTarget;
+                Motion.lookbackPriorityTarget = newKingTarget;
                 if (numRats < 7) {
-                    if (!Charlie.G.me.isAdjacentTo(newKingTarget) || !Charlie.G.rc.canSenseRobotAtLocation(newKingTarget)) {
+                    if (!G.me.isAdjacentTo(newKingTarget) || !G.rc.canSenseRobotAtLocation(newKingTarget)) {
                         // sit there once we're there (but also become nucleus if no nucleus)
-                        Charlie.Motion.bugnavTowards(newKingTarget, Charlie.Motion.lookbackMicro);
+                        Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
                     }
-                    Charlie.G.indicatorString.append("NUCLEUS_<7 ");
-                } else if (numRats > 7 && Charlie.G.getChebyshevDistance(Charlie.G.me, newKingTarget) <= 2) {
-                    Charlie.Motion.bugnavAway(newKingTarget, Charlie.Motion.lookbackMicro);
-                    Charlie.G.indicatorString.append("NUCLEUS_>7 ");
+                    G.indicatorString.append("NUCLEUS_<7 ");
+                } else if (numRats > 7 && G.getChebyshevDistance(G.me, newKingTarget) <= 2) {
+                    Motion.bugnavAway(newKingTarget, Motion.lookbackMicro);
+                    G.indicatorString.append("NUCLEUS_>7 ");
                 } else {
-                    Charlie.Motion.bugnavAround(newKingTarget, 2, 15);
-                    Charlie.G.indicatorString.append("NUCLEUS_=7 ");
+                    Motion.bugnavAround(newKingTarget, 2, 15);
+                    G.indicatorString.append("NUCLEUS_=7 ");
                 }
                 Motion.lookbackPriorityTarget = null;
-                if (Charlie.G.me.equals(newKingTarget)) {
+                if (G.me.equals(newKingTarget)) {
                     foundKingNucleus = true;
                     isKingNucleus = true;
-                    Charlie.G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
+                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
                     if (ENABLE_INDICATORS) {
-                        Charlie.G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.NORTHWEST), Charlie.G.me.add(Direction.NORTHEAST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.NORTHEAST), Charlie.G.me.add(Direction.SOUTHEAST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.SOUTHEAST), Charlie.G.me.add(Direction.SOUTHWEST), 255, 100, 0);
-                        Charlie.G.setIndicatorLineSafe(Charlie.G.me.add(Direction.SOUTHWEST), Charlie.G.me.add(Direction.NORTHWEST), 255, 100, 0);
+                        G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.NORTHEAST), G.me.add(Direction.SOUTHEAST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHEAST), G.me.add(Direction.SOUTHWEST), 255, 100, 0);
+                        G.setIndicatorLineSafe(G.me.add(Direction.SOUTHWEST), G.me.add(Direction.NORTHWEST), 255, 100, 0);
                     }
                 }
                 if (ENABLE_INDICATORS) {
-                    Charlie.G.setIndicatorLineSafe(Charlie.G.me, newKingTarget, mode.r, mode.g, mode.b);
-                    Charlie.G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
+                    G.setIndicatorLineSafe(G.me, newKingTarget, mode.r, mode.g, mode.b);
+                    G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
                 }
             }
         }
         // just in case we have cheese
-        if (Charlie.G.me.distanceSquaredTo(kingLocation) <= 12) {
+        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
             // very aggressively transfer cheese
-            if (Charlie.G.rc.canTransferCheese(kingLocation, Charlie.G.rc.getRawCheese())) {
-                Charlie.G.rc.transferCheese(kingLocation, Charlie.G.rc.getRawCheese());
+            if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
+                G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
             }
             // Squeak new mine locations
-            if (Charlie.Comms.canSqueak() && !Charlie.G.newCheeseMineQueue.isEmpty()) {
-                Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.MINE, Charlie.Comms.packLocation12(Charlie.G.newCheeseMineQueue.poll())));
+            if (Comms.canSqueak() && !G.newCheeseMineQueue.isEmpty()) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.poll())));
             }
         }
     }
@@ -1525,51 +1519,51 @@ public class RatSoldier {
         locs.add(new MapLocation(1, 2));
         locs.add(new MapLocation(0, 2));
         locs.add(new MapLocation(0, 1));
-        int i, w = Charlie.G.mapWidth, m = Charlie.G.me.y * w + Charlie.G.me.x;
-        if (((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -2)) || (Charlie.G.mapData[(i = m + -2 * w + -2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, -2)) || (Charlie.G.mapData[(i = m + -2 * w + -1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, -2)) || (Charlie.G.mapData[(i = m + -2 * w)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, -2)) || (Charlie.G.mapData[(i = m + -2 * w + 1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -2)) || (Charlie.G.mapData[(i = m + -2 * w + 2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, -1)) || (Charlie.G.mapData[(i = m + -1 * w + -2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, -1)) || (Charlie.G.mapData[(i = m + -1 * w + -1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
+        int i, w = G.mapWidth, m = G.me.y * w + G.me.x;
+        if (((!G.rc.onTheMap(G.me.translate(-2, -2)) || (G.mapData[(i = m + -2 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || (G.mapData[(i = m + -2 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, -2)) || (G.mapData[(i = m + -2 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, -2)) || (G.mapData[(i = m + -2 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, -2)) || (G.mapData[(i = m + -2 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, -1)) || (G.mapData[(i = m + -1 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, -1)) || (G.mapData[(i = m + -1 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
                         && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, -1)) || (Charlie.G.mapData[(i = m + -1 * w)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
+                || ((!G.rc.onTheMap(G.me.translate(0, -1)) || (G.mapData[(i = m + -1 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
                         && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, -1)) || (Charlie.G.mapData[(i = m + -1 * w + 1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true)
+                || ((!G.rc.onTheMap(G.me.translate(1, -1)) || (G.mapData[(i = m + -1 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true)
                         && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, -1)) || (Charlie.G.mapData[(i = m + -1 * w + 2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 0)) || (Charlie.G.mapData[(i = m + -2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 0)) || (Charlie.G.mapData[(i = m + -1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
+                || ((!G.rc.onTheMap(G.me.translate(2, -1)) || (G.mapData[(i = m + -1 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 0)) || (G.mapData[(i = m + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 0)) || (G.mapData[(i = m + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
                         && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 0)) || (Charlie.G.mapData[(i = m)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
+                || ((!G.rc.onTheMap(G.me.translate(0, 0)) || (G.mapData[(i = m)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
                         && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 0)) || (Charlie.G.mapData[(i = m + 1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 0) || true)
+                || ((!G.rc.onTheMap(G.me.translate(1, 0)) || (G.mapData[(i = m + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 0) || true)
                         && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 0)) || (Charlie.G.mapData[(i = m + 2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 1)) || (Charlie.G.mapData[(i = m + 1 * w + -2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 1)) || (Charlie.G.mapData[(i = m + 1 * w + -1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
+                || ((!G.rc.onTheMap(G.me.translate(2, 0)) || (G.mapData[(i = m + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 1)) || (G.mapData[(i = m + 1 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 1)) || (G.mapData[(i = m + 1 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
                         && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 1)) || (Charlie.G.mapData[(i = m + 1 * w)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
+                || ((!G.rc.onTheMap(G.me.translate(0, 1)) || (G.mapData[(i = m + 1 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
                         && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 1)) || (Charlie.G.mapData[(i = m + 1 * w + 1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true)
+                || ((!G.rc.onTheMap(G.me.translate(1, 1)) || (G.mapData[(i = m + 1 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true)
                         && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 1)) || (Charlie.G.mapData[(i = m + 1 * w + 2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-2, 2)) || (Charlie.G.mapData[(i = m + 2 * w + -2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(-1, 2)) || (Charlie.G.mapData[(i = m + 2 * w + -1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(0, 2)) || (Charlie.G.mapData[(i = m + 2 * w)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(1, 2)) || (Charlie.G.mapData[(i = m + 2 * w + 1)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!Charlie.G.rc.onTheMap(Charlie.G.me.translate(2, 2)) || (Charlie.G.mapData[(i = m + 2 * w + 2)] != null && Charlie.G.mapData[i].isWall())) && (locs.remove(2, 2) || true)))
+                || ((!G.rc.onTheMap(G.me.translate(2, 1)) || (G.mapData[(i = m + 1 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-2, 2)) || (G.mapData[(i = m + 2 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(-1, 2)) || (G.mapData[(i = m + 2 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(0, 2)) || (G.mapData[(i = m + 2 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(1, 2)) || (G.mapData[(i = m + 2 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
+                || ((!G.rc.onTheMap(G.me.translate(2, 2)) || (G.mapData[(i = m + 2 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 2) || true)))
             ; // remove the last && false to stop "dead code" warnings
         if (locs.isEmpty())
             return null;
         // non-codegen king exclusion (still expensive)
         ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
         RobotInfo r;
-        for (i = Charlie.G.allyRobots.size(); --i >= 0;) {
-            if ((r = Charlie.G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
+        for (i = G.allyRobots.size(); --i >= 0;) {
+            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
                 // different relative
-                ratKings.add(r.getLocation().translate(-Charlie.G.me.x + 1, -Charlie.G.me.y + 1));
+                ratKings.add(r.getLocation().translate(-G.me.x + 1, -G.me.y + 1));
             }
         }
         ZLocationSet filtered = locs;
@@ -1579,7 +1573,7 @@ public class RatSoldier {
             filtered.union(locs);
             for (MapLocation check : locs) {
                 for (i = ratKings.size(); --i >= 0;) {
-                    if (Charlie.G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
                         filtered.remove(check);
                     }
                 }
@@ -1589,12 +1583,12 @@ public class RatSoldier {
             return null;
         if (ENABLE_INDICATORS) {
             for (MapLocation l : filtered) {
-                Charlie.G.setIndicatorDotSafe(Charlie.G.me.translate(l.x - 1, l.y - 1), 255, 180, 0);
+                G.setIndicatorDotSafe(G.me.translate(l.x - 1, l.y - 1), 255, 180, 0);
             }
         }
         if (filtered.contains(1, 1))
-            return Charlie.G.me;
-        return (filtered.get(ZRandom.randInt(filtered.size())).translate(Charlie.G.me.x - 1, Charlie.G.me.y - 1));
+            return G.me;
+        return (filtered.get(ZRandom.randInt(filtered.size())).translate(G.me.x - 1, G.me.y - 1));
     }
 
     /* -------- POST -------- */
@@ -1609,16 +1603,16 @@ public class RatSoldier {
         spreadPOIInfo();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
-            Charlie.G.rc.setIndicatorDot(Charlie.G.me, mode.r, mode.g, mode.b);
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
         }
     }
 
     public static void broadcastCombatInfo() {}
 
     public static void spreadPOIInfo() {
-        if (Charlie.G.allyRobots.length > 0 && !Charlie.G.newCheeseMineQueue.isEmpty()) {
-            mineSqueakIndex %= Charlie.G.newCheeseMineQueue.size();
-            Charlie.Comms.squeak(Charlie.Comms.constructMessage(Charlie.Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.get(mineSqueakIndex++))));
+        if (G.allyRobots.length > 0 && !G.newCheeseMineQueue.isEmpty()) {
+            mineSqueakIndex %= G.newCheeseMineQueue.size();
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.get(mineSqueakIndex++))));
         }
     }
 }

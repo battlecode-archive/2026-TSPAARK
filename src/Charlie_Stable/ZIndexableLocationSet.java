@@ -1,16 +1,13 @@
 package Charlie_Stable;
 
 import java.util.Iterator;
-
-import Charlie.ZArrayList;
-import Charlie.ZLocationSet;
 import battlecode.common.MapLocation;
 
 /**
  * StringBuilder location set with fast indexed access and iteration. Fast contains/indexing/iteration with add/remove.
  */
-public class ZIndexableLocationSet extends Charlie.ZLocationSet {
-    public final Charlie.ZArrayList<MapLocation> list;
+public class ZIndexableLocationSet extends ZLocationSet {
+    public final ZArrayList<MapLocation> list;
 
     public ZIndexableLocationSet() {
         this(32);
