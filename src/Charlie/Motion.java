@@ -46,6 +46,8 @@ public class Motion {
             if (microMove(m, direction, G.rc.adjacentLocation(direction))) {
                 lastRandomDir = direction;
             }
+        } else if (G.rc.isTurningReady()) {
+            microMove(m, Direction.CENTER, G.me);
         }
     }
 
@@ -98,6 +100,8 @@ public class Motion {
                     lastRandomDir = direction;
                 }
             }
+        } else if (G.rc.isTurningReady()) {
+            microMove(m, lastRandomDir, lastRandomSpread);
         }
     }
 
@@ -122,6 +126,8 @@ public class Motion {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
             microMove(m, d, dest);
+        } else if (G.rc.isTurningReady()) {
+            microMove(m, Direction.CENTER, dest);
         }
     }
 
@@ -133,6 +139,8 @@ public class Motion {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.AWAY, 0, 0);
             microMove(m, d, dest);
+        } else if (G.rc.isTurningReady()) {
+            microMove(m, Direction.CENTER, dest);
         }
     }
 
@@ -148,6 +156,8 @@ public class Motion {
         if (G.rc.isMovementReady()) {
             Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
             microMove(m, d, dest);
+        } else if (G.rc.isTurningReady()) {
+            microMove(m, Direction.CENTER, dest);
         }
     }
 
@@ -347,9 +357,10 @@ public class Motion {
     private static final int MICRO_BUG_SIM_DIR_WEIGHT = 15; // OPTNET_PARAM
     private static final int MICRO_DEST_DIR_WEIGHT = 5; // OPTNET_PARAM
     private static final int MICRO_DEST_SIM_DIR_WEIGHT = 1; // OPTNET_PARAM
+    private static final int MICRO_NOTURN_CONT_DIR_WEIGHT = 35; // OPTNET_PARAM
     private static final int MICRO_REVISIT_PENALTY = 8; // OPTNET_PARAM
     private static final int MICRO_REVISIT_SEARCH_SIZE = 6; // OPTNET_PARAM
-    private static final int MICRO_DIRT_PENALTY = 20; // OPTNET_PARAM
+    private static final int MICRO_DIRT_PENALTY = 30; // OPTNET_PARAM
 
     /**
      * Default movement micro. Penalizes backtracking and not moving and weights moving in a similar
@@ -358,6 +369,13 @@ public class Motion {
      */
     public static final Micro defaultMicro = (Direction d, MapLocation dest) -> {
         int[] scores = new int[19];
+        // microMove is still called when can't move so we can turn
+        if (!G.rc.isMovementReady()) {
+            // default spinny :D
+            scores[8] = 1;
+            scores[17] = G.facing.rotateRight().rotateRight().ordinal();
+            return scores;
+        }
         // favor bugnav (with spread since bugnav can treat impassable as passable)
         scores[d.ordinal()] += MICRO_BUG_DIR_WEIGHT;
         if (d != Direction.CENTER) {
@@ -370,6 +388,11 @@ public class Motion {
         if (destDir != Direction.CENTER) {
             scores[destDir.rotateLeft().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
             scores[destDir.rotateRight().ordinal()] += MICRO_DEST_SIM_DIR_WEIGHT;
+        }
+        // somehow we can't turn (what did you do???)
+        if (!G.rc.isTurningReady()) {
+            scores[G.facing.ordinal()] += MICRO_NOTURN_CONT_DIR_WEIGHT;
+            // don't return, better to strafe than sit there
         }
         int best = 8;
         MapInfo info;
@@ -384,9 +407,10 @@ public class Motion {
                     scores[i] -= MICRO_REVISIT_PENALTY;
                 }
                 // discourage digging, move to a clear tile in a similar direction to save cheese
-                // dirt penalty should be large enough to lower this weight to basically nothing
+                // no off-the-map guard, must be able to move to this spot to get here
                 if ((info = G.getMapDataRelative(G.ALL_DIRECTIONS[i])) != null && info.isDirt()) {
-                    // no off-the-map guard, must be able to move to this spot to get here
+                    // dirt penalty should be large enough to lower this weight to basically nothing
+                    // lookback micro messes this up a little, do we lookback and spend cheese or reset and move to air?
                     scores[i] -= MICRO_DIRT_PENALTY;
                 }
             }
@@ -404,7 +428,7 @@ public class Motion {
         if (best == 8) {
             scores[17] = G.facing.rotateRight().rotateRight().ordinal();
         }
-        scores[18] = 0;
+        // don't need to set turn instruction as we default to 0
         return scores;
     };
 
@@ -438,28 +462,37 @@ public class Motion {
      */
     public static final Micro lookbackMicro = (Direction d, MapLocation dest) -> {
         int[] scores = defaultMicro.micro(d, dest);
-        lookbackStep = !lookbackStep; // set current
+        // again, if somehow you can't turn, buh
+        if (!G.rc.isTurningReady()) {
+            // lookback would sacrifice good movement for no gain if can't turn
+            return scores;
+        }
+        // alternate current - if not moving it's all lookbacks
+        lookbackStep = !G.rc.isMovementReady() || !lookbackStep;
         if (lookbackStep) {
             // move-turn round
             Direction dirDest = G.me.directionTo(dest);
             int facingDirOrdinal = G.facing.ordinal();
 
-            // try to move in our current facing direction
-            scores[facingDirOrdinal] += MICRO_LB_M_FACING_WEIGHT;
-            if (lastMoveDir == dirDest) {
-                scores[facingDirOrdinal] += MICRO_LB_M_FACING_DEST_DIR_BONUS;
-            }
+            // only reset if moving
+            if (G.rc.isMovementReady()) {
+                // try to move in our current facing direction
+                scores[facingDirOrdinal] += MICRO_LB_M_FACING_WEIGHT;
+                if (lastMoveDir == dirDest) {
+                    scores[facingDirOrdinal] += MICRO_LB_M_FACING_DEST_DIR_BONUS;
+                }
 
-            // if micro won't move foward then we must reset to turn-move
-            int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
-            for (int i = 9; --i >= 0;) {
-                if (scores[i] >= moveForwardWeight && i != facingDirOrdinal) {
-                    // TODO: see if allowing occasional strafing is better
-                    lookbackStep = false;
-                    if (ENABLE_MICRO_INDICATORS) {
-                        G.indicatorString.append("LB_MICRO_RESET ");
+                // if micro won't move foward then we must reset to turn-move
+                int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
+                for (int i = 9; --i >= 0;) {
+                    if (scores[i] >= moveForwardWeight && i != facingDirOrdinal) {
+                        // TODO: see if allowing occasional strafing is better
+                        lookbackStep = false;
+                        if (ENABLE_MICRO_INDICATORS) {
+                            G.indicatorString.append("LB_MICRO_RESET ");
+                        }
+                        return scores;
                     }
-                    return scores;
                 }
             }
 
@@ -530,8 +563,13 @@ public class Motion {
                 }
             }
 
-            // move-turn step will never move any direction other than forward
-            scores[facingDirOrdinal + 9] = turnDir;
+            if (G.rc.isMovementReady()) {
+                // move-turn step will never move any direction other than forward
+                scores[facingDirOrdinal + 9] = turnDir;
+            } else {
+                // special lookback - defaultMicro always sets center to highest weight if can't move
+                scores[17] = turnDir;
+            }
 
             // turn instruction!!!
             scores[18] = 1;
