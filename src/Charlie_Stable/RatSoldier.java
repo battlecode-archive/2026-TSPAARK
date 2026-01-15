@@ -9,8 +9,8 @@ import Charlie.ZRandom;
 import battlecode.common.*;
 
 public class RatSoldier {
-    public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
 
     /**
      * State machine of rat soldier. Documentation here!!!

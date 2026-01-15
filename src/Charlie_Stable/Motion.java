@@ -6,7 +6,7 @@ import Charlie.ZRandom;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_MICRO_INDICATORS = false;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND

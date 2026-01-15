@@ -29,28 +29,28 @@ public class RobotPlayer {
                     rc.setIndicatorString(Charlie.G.indicatorString.toString());
                     Charlie.G.indicatorString = new StringBuilder();
                 } catch (GameActionException e) {
-                    System.err.println("Unexpected GameActionException");
+                    // System.err.println("Unexpected GameActionException");
                     Charlie.G.indicatorString.append("[!] GAErr!");
                     rc.setIndicatorString(Charlie.G.indicatorString.toString());
                     Charlie.G.indicatorString = new StringBuilder();
-                    e.printStackTrace();
-                    Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
+                    // e.printStackTrace();
+                    // Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
                     Charlie.G.rc.setTimelineMarker("GAEr: " + e.getMessage(), 255, 0, 0);
                 } catch (Exception e) {
-                    System.err.println("Unexpected Exception");
+                    // System.err.println("Unexpected Exception");
                     Charlie.G.indicatorString.append("[!] Err!");
                     rc.setIndicatorString(Charlie.G.indicatorString.toString());
                     Charlie.G.indicatorString = new StringBuilder();
-                    e.printStackTrace();
-                    Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
+                    // e.printStackTrace();
+                    // Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
                     Charlie.G.rc.setTimelineMarker("Err: " + e.getMessage(), 255, 0, 0);
                 }
                 if (rc.getRoundNum() != r) {
-                    System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
+                    // System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
                     Charlie.G.indicatorString.append("[!] BYTE=" + r + " ");
                     rc.setIndicatorString(Charlie.G.indicatorString.toString());
                     Charlie.G.indicatorString = new StringBuilder();
-                    Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
+                    // Charlie.G.rc.setIndicatorLine(new MapLocation(0, 0), Charlie.G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("Bytecode!", 255, 0, 0);
                 }
                 Clock.yield();
