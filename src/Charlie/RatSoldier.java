@@ -140,14 +140,6 @@ public class RatSoldier {
     /* -------- PRE -------- */
 
     private static void runPre() throws GameActionException {
-        runComms();
-
-        checkReturnKingDualMineConditions();
-        checkBaitCatConditions();
-        checkCombatCatConditions();
-        checkCombatConditions();
-        checkCreateKingConditions();
-
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
         for (int i = G.allyRobots.size(); --i >= 0;) {
@@ -172,6 +164,17 @@ public class RatSoldier {
             }
             kingLocation = closest;
         }
+
+        if (G.rc.getRawCheese() >= 100) {
+            mode = Mode.RETURN_KING;
+        }
+        runComms();
+
+        checkReturnKingDualMineConditions();
+        checkBaitCatConditions();
+        checkCombatCatConditions();
+        checkCombatConditions();
+        checkCreateKingConditions();
 
         tryPickupCheese();
     }
@@ -508,7 +511,15 @@ public class RatSoldier {
             ZArrayList<MapLocation> availableMines = new ZArrayList<>();
             for (int i = 0; i < G.cheeseMines.size(); i++) {
                 MapLocation mine = G.cheeseMines.get(i);
-                if (kingLocation == null || G.getChebyshevDistance(mine, kingLocation) > 1) {
+                boolean isNearKing = false;
+                for (int k = 0; k < Comms.kingCount; k++) { // Iterate through all active kings
+                    MapLocation kingLoc = Comms.kings[k];
+                    if (kingLoc != null && G.getChebyshevDistance(mine, kingLoc) <= 3) {
+                        isNearKing = true;
+                        break; // Found a king too close, break from inner loop
+                    }
+                }
+                if (!isNearKing) {
                     availableMines.add(mine);
                 }
             }
@@ -730,6 +741,9 @@ public class RatSoldier {
 
     private static void checkCombatConditions() throws GameActionException {
         if (G.rc.getCarrying() != null) {
+            if (mode == Mode.COMBAT) {
+                mode = Mode.EXPLORE;
+            }
             doThrowMicro();
             return;
         }
@@ -1362,16 +1376,16 @@ public class RatSoldier {
         // --- End of existing Alfa-ported trap placement logic ---
 
         // --- New baiting logic ---
-        if (G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
-            if (baitCatMoveAwayCounter == 0) { // Only set counter and squeak once
-                baitCatMoveAwayCounter = 5;
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc))); // Generic cat baiting message
-            }
-            if (baitCatMoveAwayCounter > 0) {
-                Motion.bugnavAway(kingLocation, Motion.lookbackMicro);
-                baitCatMoveAwayCounter--;
-            }
-        } else {
+//        if (G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
+//            if (baitCatMoveAwayCounter == 0) { // Only set counter and squeak once
+//                baitCatMoveAwayCounter = 5;
+//                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc))); // Generic cat baiting message
+//            }
+//            if (baitCatMoveAwayCounter > 0) {
+//                Motion.bugnavAway(kingLocation, Motion.lookbackMicro);
+//                baitCatMoveAwayCounter--;
+//            }
+//        } else {
             // Reset counter if condition is no longer met
             baitCatMoveAwayCounter = 0;
 
@@ -1383,7 +1397,7 @@ public class RatSoldier {
             }
             // G.rc.setIndicatorLine(G.me, awayFromKingTarget, 255, 0, 255); // prio target
             // Motion.bugnavAround(catLoc, 4, 81, awayFromKingTarget); // bugnavAround with prioritization
-        }
+//        }
     }
 
     private static ZArrayList<MapLocation> getLine(MapLocation start, MapLocation end) {

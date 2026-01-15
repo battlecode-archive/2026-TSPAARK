@@ -40,6 +40,10 @@ public class Comms {
          * Flag to indicate if spawning a second king was triggered (set and never resets)
          */
         public static final int NEW_KING_SPAWN_IN_PROGRESS = 17;
+        /**
+         * Target soldier count broadcast by the king.
+         */
+        public static final int TARGET_SOLDIER_COUNT = 18;
     }
 
     // global array helpers

@@ -664,7 +664,7 @@ public class RatSoldier {
 
     private static void runCombat() throws GameActionException {
         // Defensive trap placement
-        if (G.round < 100) {
+        if (G.round < 500) {
             if (kingLocation != null) {
                 int opponentsNearKing = 0;
                 for (int i = 0; i < G.opponentRobots.length; i++) {
@@ -806,7 +806,7 @@ public class RatSoldier {
             if (strafeLocationFound) {
                 Motion.bugnavTowards(targetLoc);
             } else if (dangerFlag) {
-                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 500) {
                     MapLocation trapLoc = G.me;
                     if (G.rc.canMove(G.me.directionTo(targetLoc).opposite())) {
                         Motion.move(G.me.directionTo(targetLoc).opposite());
