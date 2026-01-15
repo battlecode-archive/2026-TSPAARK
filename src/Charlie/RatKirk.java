@@ -587,7 +587,37 @@ public class RatKirk {
             Direction dirAway = catLocation.directionTo(G.me);
 
             if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
-            else {}
+            else if (G.rc.isActionReady()) {
+                Direction[] checks = new Direction[] {dirAway, dirAway.rotateRight(), dirAway.rotateLeft()};
+                int minDirt = 4;
+                Direction bestDirection = Direction.CENTER;
+                for (Direction dir : checks) {
+                    int dirt = 0;
+                    if (G.getMapData(G.me.add(dir)).isDirt()) {
+                        dirt++;
+                    }
+                    if (G.getMapData(G.me.add(dir.rotateLeft())).isDirt()) {
+                        dirt++;
+                    }
+                    if (G.getMapData(G.me.add(dir.rotateRight())).isDirt()) {
+                        dirt++;
+                    }
+                    if (dirt < minDirt) {
+                        minDirt = dirt;
+                        bestDirection = dir;
+                    }
+                }
+
+                for (Direction dir : checks) {
+                    if (G.rc.canRemoveDirt(G.me.add(dir))) {
+                        G.rc.removeDirt(G.me.add(dir));
+                    } else if (G.getMapData(G.me.add(dir.rotateLeft())).isDirt()) {
+                        G.rc.removeDirt(G.me.add(dir.rotateLeft()));
+                    } else if (G.getMapData(G.me.add(dir.rotateRight())).isDirt()) {
+                        G.rc.removeDirt(G.me.add(dir.rotateRight()));
+                    }
+                }
+            }
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
