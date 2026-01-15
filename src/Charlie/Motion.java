@@ -107,6 +107,8 @@ public class Motion {
 
     // IMPORTANT: bugnav takes around 1100 bytecode
 
+    // our bugnav is actually tangent bug despite being called bug2
+
     /**
      * Allows the bot to dig when asked to move onto a dirt tile.<br>
      * Does not affect movement micro (micro will penalize digging)

@@ -55,6 +55,10 @@ public class G {
     /** New cheese mines that were just added, to be transferred to the nearest king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
+    // cheese location tracker
+    public static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
+    public static int cheeseRate = 0;
+
     // simple utilities
 
     public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
@@ -180,6 +184,20 @@ public class G {
             catLocationString.append(visibleCats[i].location.toString());
         }
         updateMapData();
+        // cheese rate is tracked over 20 turns to reduce randomness
+        switch (cheeseHistory.size()) {
+            case 0 -> {
+                cheeseRate = G.rc.getAllCheese();
+            }
+            case 20 -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+            default -> {
+                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
+                cheeseHistory.offer(G.rc.getAllCheese());
+            }
+        }
     }
 
     /** Updates globals during a turn */

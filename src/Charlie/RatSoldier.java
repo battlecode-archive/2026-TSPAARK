@@ -130,8 +130,6 @@ public class RatSoldier {
 
     /* -------- PRE -------- */
 
-    public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0; // OPTNET_PARAM
-
     private static void runPre() throws GameActionException {
         runComms();
 
@@ -1312,6 +1310,8 @@ public class RatSoldier {
 
     /* -------- KING CREATION -------- */
 
+    public static final int NEW_KING_DROP_CHEESE_RATE = 20; // OPTNET_PARAM
+    public static final int NEW_KING_DROP_DIST = 225; // OPTNET_PARAM
     public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
     private static MapLocation newKingTarget = null;
@@ -1325,6 +1325,8 @@ public class RatSoldier {
         // this can be triggered at any point
         int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX > 0) {
+            int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
+            MapLocation target = new MapLocation(spamX & 0b111111, spamY);
             // drop all explore but only do economy if cheese sufficient
             // returning to king means slow rats + we need the cheese
             switch (mode) {
@@ -1339,7 +1341,7 @@ public class RatSoldier {
                 case COMBAT_CAT:
                 case BAIT_CAT:
                     // these only get interrupted with sufficient cheese
-                    if (G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - G.round)) {
+                    if (G.cheeseRate >= NEW_KING_DROP_CHEESE_RATE || G.me.distanceSquaredTo(target) <= NEW_KING_DROP_DIST) {
                         mode = Mode.CREATE_KING;
                     }
                     break;
