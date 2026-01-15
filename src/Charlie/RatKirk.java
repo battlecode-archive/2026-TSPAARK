@@ -232,7 +232,7 @@ public class RatKirk {
         // Check for remote mine pairs to set up a new king
         boolean foundValidPair = false;
         MapLocation newPotentialLocation = null;
-        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
+        if (Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
             if (G.cheeseMines.size() >= 2) {
                 int chebyshevModifier = (G.rc.getAllCheese() - 1500) / 500;
                 for (int i = 0; i < G.cheeseMines.size(); i++) {
