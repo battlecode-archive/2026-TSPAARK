@@ -84,7 +84,7 @@ public class Motion {
                     lastRandomSpread = G.rc.adjacentLocation(G.DIRECTIONS[ZRandom.rand() & 7]);
                     moveRandomly();
                 } else {
-                    Direction direction = bug2Helper(G.me, lastRandomSpread, BugMode.TOWARDS, 0, 0);
+                    Direction direction = com1Helper(G.me, lastRandomSpread, BugMode.TOWARDS, 0, 0);
                     // Direction direction = G.me.directionTo(target); // i have no idea what this accomplishes
                     if (microMove(m, direction, target)) {
                         lastRandomSpread = lastRandomSpread.add(direction);
@@ -94,7 +94,7 @@ public class Motion {
                     }
                 }
             } else {
-                Direction direction = bug2Helper(G.me, target, BugMode.TOWARDS, 0, 0);
+                Direction direction = com1Helper(G.me, target, BugMode.TOWARDS, 0, 0);
                 if (microMove(m, direction, target)) {
                     lastRandomSpread = target;
                     lastRandomDir = direction;
@@ -106,8 +106,6 @@ public class Motion {
     }
 
     // IMPORTANT: bugnav takes around 1100 bytecode
-
-    // our bugnav is actually tangent bug despite being called bug2
 
     /**
      * Allows the bot to dig when asked to move onto a dirt tile.<br>
@@ -126,7 +124,7 @@ public class Motion {
 
     public static void bugnavTowards(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
+            Direction d = com1Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -139,7 +137,7 @@ public class Motion {
 
     public static void bugnavAway(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AWAY, 0, 0);
+            Direction d = com1Helper(G.me, dest, BugMode.AWAY, 0, 0);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -156,7 +154,7 @@ public class Motion {
 
     public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
+            Direction d = com1Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -176,7 +174,7 @@ public class Motion {
     private static MapLocation currentObstacle;
     private static StringBuilder visitedList = new StringBuilder();
 
-    public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws GameActionException {
+    public static Direction com1Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws GameActionException {
         boolean stuck = true;
         for (int i = 8; --i >= 0;) {
             if (G.rc.canMove(G.DIRECTIONS[i])) {
@@ -190,7 +188,7 @@ public class Motion {
         }
 
         if (bugnavTarget == null || !bugnavTarget.equals(target) || bugnavMode != mode) {
-            bug2Reset();
+            com1Reset();
         }
         bugnavTarget = target;
         bugnavMode = mode;
@@ -202,13 +200,13 @@ public class Motion {
         switch (bugnavMode) {
             case BugMode.TOWARDS:
                 if (distanceToTarget < minDistanceToTarget) {
-                    bug2Reset();
+                    com1Reset();
                     minDistanceToTarget = distanceToTarget;
                 }
                 break;
             case BugMode.AWAY:
                 if (distanceToTarget > maxDistanceFromTarget) {
-                    bug2Reset();
+                    com1Reset();
                     maxDistanceFromTarget = distanceToTarget;
                 }
                 break;
@@ -218,12 +216,12 @@ public class Motion {
                 int dist = G.me.distanceSquaredTo(bugnavTarget);
                 if (dist < minCircleDistance) {
                     if (distanceToTarget > maxDistanceFromTarget) {
-                        bug2Reset();
+                        com1Reset();
                         maxDistanceFromTarget = distanceToTarget;
                     }
                 } else if (dist > maxCircleDistance) {
                     if (distanceToTarget < minDistanceToTarget) {
-                        bug2Reset();
+                        com1Reset();
                         minDistanceToTarget = distanceToTarget;
                     }
                 }
@@ -234,26 +232,26 @@ public class Motion {
 
         // break out of wall following if there's no more obstacle
         if (currentObstacle != null && canMove(G.me.directionTo(currentObstacle))) {
-            bug2Reset();
+            com1Reset();
         }
         // hey we've been here before!!!
         if (visitedList.indexOf("" + getBugState()) != -1) {
-            bug2Reset();
+            com1Reset();
         }
         visitedList.append("" + getBugState());
 
-        // what people think of when someone says "bug2"
-        Direction targetDirection = bug2GetTargetDirection();
+        // what people think of when someone says "bugnav"
+        Direction targetDirection = com1GetTargetDirection();
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
                 return targetDirection;
             }
-            bug2SetInitialWallFollow(targetDirection);
+            com1SetInitialWallFollow(targetDirection);
         }
-        return bug2FollowWall(true);
+        return com1FollowWall(true);
     }
 
-    public static void bug2Reset() {
+    public static void com1Reset() {
         minDistanceToTarget = Integer.MAX_VALUE;
         maxDistanceFromTarget = 0;
         obstacleOnRight = true;
@@ -261,7 +259,7 @@ public class Motion {
         visitedList = new StringBuilder();
     }
 
-    public static Direction bug2GetTargetDirection() throws GameActionException {
+    public static Direction com1GetTargetDirection() throws GameActionException {
         if (G.me.equals(bugnavTarget)) {
             if (bugnavMode == BugMode.AROUND) {
                 return Direction.EAST;
@@ -294,7 +292,7 @@ public class Motion {
         }
     }
 
-    public static void bug2SetInitialWallFollow(Direction forward) throws GameActionException {
+    public static void com1SetInitialWallFollow(Direction forward) throws GameActionException {
         Direction left = forward.rotateLeft();
         for (int i = 8; --i >= 0 && !canMoveSolidBots(left); left = left.rotateLeft());
 
@@ -324,7 +322,7 @@ public class Motion {
         }
     }
 
-    public static Direction bug2FollowWall(boolean canRotate) throws GameActionException {
+    public static Direction com1FollowWall(boolean canRotate) throws GameActionException {
         // this actually moves currentObstacle to just ahead of the bot
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
@@ -336,7 +334,7 @@ public class Motion {
             MapLocation location = G.rc.adjacentLocation(direction);
             if (canRotate && !G.rc.onTheMap(location)) {
                 obstacleOnRight = !obstacleOnRight;
-                return bug2FollowWall(false);
+                return com1FollowWall(false);
             }
 
             if (G.rc.onTheMap(location) && !G.rc.canMove(direction)) {
