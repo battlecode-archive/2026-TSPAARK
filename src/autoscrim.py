@@ -24,8 +24,8 @@ DEFAULT_MAPS = [
 ]
 OUR_TEAM_NAME = "TSPAARK"
 
-def get_latest_maps():
-    """Fetches the list of maps, sorts them by ID, and returns the last 10."""
+def get_maps(use_front=False):
+    """Fetches the list of maps, sorts them by ID, and returns the first or last 10."""
     try:
         conn = http.client.HTTPSConnection("api.battlecode.org")
         headers = {'Authorization': AUTH_TOKEN}
@@ -34,9 +34,13 @@ def get_latest_maps():
         if res.status == 200:
             maps_data = json.loads(res.read())
             sorted_maps = sorted(maps_data, key=lambda x: x['id'])
-            latest_map_names = [m['name'] for m in sorted_maps[-10:]]
-            print(f"Using latest {len(latest_map_names)} maps.")
-            return latest_map_names
+            if use_front:
+                map_names = [m['name'] for m in sorted_maps[:10]]
+                print(f"Using first {len(map_names)} maps.")
+            else:
+                map_names = [m['name'] for m in sorted_maps[-10:]]
+                print(f"Using latest {len(map_names)} maps.")
+            return map_names
         else:
             print(f"{colors.RED}Failed to fetch maps (status: {res.status}), using default map list.{colors.ENDC}")
             return DEFAULT_MAPS
@@ -139,12 +143,16 @@ if __name__ == "__main__":
     filter_unranked_accept = True
     num_teams_to_fetch = 10
     skip_teams = 0
+    use_front_maps = False
 
     args = sys.argv[1:]
     i = 0
     while i < len(args):
         if args[i] == '--force':
             filter_unranked_accept = False
+            i += 1
+        elif args[i] == '--front':
+            use_front_maps = True
             i += 1
         elif args[i] == '--teams':
             if i + 1 < len(args):
@@ -184,7 +192,7 @@ if __name__ == "__main__":
     if not opponents:
         print("No opponents found.")
     else:
-        latest_maps = get_latest_maps()
+        latest_maps = get_maps(use_front=use_front_maps)
         map_count = len(latest_maps)
         
         for i, opponent in enumerate(opponents):
