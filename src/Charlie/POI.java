@@ -212,14 +212,29 @@ public class POI {
 
     public static void onKnownSymmetry(int i) {
         knownSymmetry = i;
-        symmetry[0] = false;
-        symmetry[1] = false;
-        symmetry[2] = false;
-        symmetry[knownSymmetry] = true;
-        cheeseMines.union(predictedCheeseMines[knownSymmetry]);
-        predictedCheeseMines[0].clear();
-        predictedCheeseMines[1].clear();
-        predictedCheeseMines[2].clear();
+        switch (knownSymmetry) {
+            case 0 -> {
+                symmetry[0] = true;
+                symmetry[1] = false;
+                symmetry[2] = false;
+                predictedCheeseMines[1].clear();
+                predictedCheeseMines[2].clear();
+            }
+            case 1 -> {
+                symmetry[0] = false;
+                symmetry[1] = true;
+                symmetry[2] = false;
+                predictedCheeseMines[0].clear();
+                predictedCheeseMines[2].clear();
+            }
+            case 2 -> {
+                symmetry[0] = false;
+                symmetry[1] = false;
+                symmetry[2] = true;
+                predictedCheeseMines[0].clear();
+                predictedCheeseMines[1].clear();
+            }
+        }
     }
 
     /** Checks if a symmetry is valid - ONLY IN VISIBLE AREAS */
