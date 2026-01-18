@@ -4,7 +4,7 @@ import battlecode.common.*;
 
 public class POI {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_SECTOR_GRID = false;
+    public static final boolean ENABLE_SECTOR_GRID = true;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
 
     // * Known cheese mines are CYAN
@@ -61,8 +61,9 @@ public class POI {
 
     /** Run at start of game */
     public static void init() throws GameActionException {
-        sectorWidth = G.mapWidth / 5;
-        sectorHeight = G.mapHeight / 5;
+        // https://www.desmos.com/calculator/wwst6mjjtq
+        sectorWidth = (G.mapWidth + 4) / 5;
+        sectorHeight = (G.mapHeight + 4) / 5;
     }
 
     /** Updates POI stuff at the start of a turn */
@@ -189,13 +190,7 @@ public class POI {
 
         // update opponent tracking fully
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
-        try {
-            opponentSectors[sector] += G.opponentRobots.size();
-        } catch (IndexOutOfBoundsException e) {
-            String a = String.format("ERR %d %s [%d, %d] [%d, %d]", sector, G.me.toString(), sectorWidth, sectorHeight, G.me.x / sectorWidth, G.me.y / sectorHeight, 5 * (G.me.y / sectorHeight));
-            System.err.println(a);
-            G.indicatorString.append(a);
-        }
+        opponentSectors[sector] += G.opponentRobots.size();
         if (G.opponentKings.size() > 0)
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
         opponentSectors[0] -= opponentSectors[0] / OPPONENT_SECTOR_DECAY_FAC;
