@@ -154,10 +154,10 @@ public class RatKirk {
         }
 
         // rotating cheese
-        if (!G.cheeseMines.isEmpty() && kingIndex >= 0) {
+        if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
             // 7th bit ensures >0
-            mineWriteIndex %= G.cheeseMines.size();
-            MapLocation loc = G.cheeseMines.get(mineWriteIndex++);
+            mineWriteIndex %= POI.cheeseMines.size();
+            MapLocation loc = POI.cheeseMines.get(mineWriteIndex++);
             int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
             G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
             G.rc.writeSharedArray(wrIndex + 1, loc.y);
@@ -176,7 +176,7 @@ public class RatKirk {
                 MapLocation newLoc = getNewKingLocationCodegen();
                 G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
                 if (newLoc == null) {
-                    newLoc = G.getClosest(G.cheeseMines.getKeys());
+                    newLoc = G.getClosest(POI.cheeseMines.getKeys());
                 }
                 if (newLoc == null) {
                     G.indicatorString.append("KING_SPAM_FAIL! ");
@@ -209,8 +209,8 @@ public class RatKirk {
             MapLocation closestMine = null;
             int minDistSq = Integer.MAX_VALUE;
 
-            for (int i = 0; i < G.cheeseMines.size(); i++) {
-                MapLocation mine = G.cheeseMines.get(i);
+            for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                MapLocation mine = POI.cheeseMines.get(i);
                 int distSq = G.me.distanceSquaredTo(mine);
                 if (distSq < minDistSq) {
                     minDistSq = distSq;
@@ -233,19 +233,19 @@ public class RatKirk {
         boolean foundValidPair = false;
         MapLocation newPotentialLocation = null;
         if (Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
-            if (G.cheeseMines.size() >= 2) {
+            if (POI.cheeseMines.size() >= 2) {
                 int chebyshevModifier = (G.rc.getAllCheese() - 1500) / 500;
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    for (int j = i + 1; j < G.cheeseMines.size(); j++) {
-                        MapLocation mine1 = G.cheeseMines.get(i);
-                        MapLocation mine2 = G.cheeseMines.get(j);
+                for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                    for (int j = i + 1; j < POI.cheeseMines.size(); j++) {
+                        MapLocation mine1 = POI.cheeseMines.get(i);
+                        MapLocation mine2 = POI.cheeseMines.get(j);
 
                         // Check if mines are close to each other
                         if (G.getChebyshevDistance(mine1, mine2) < 30 + chebyshevModifier && G.rc.getGlobalCheese() > 1500 + Comms.kingCount * 1000) {
                             boolean allKingsFar = true;
                             // Check if both mines are far from ALL kings
                             // Also check our own location
-                            if (G.getChebyshevDistance(mine1, G.me) <= 20 - chebyshevModifier|| G.getChebyshevDistance(mine2, G.me) <= 20 - chebyshevModifier) {
+                            if (G.getChebyshevDistance(mine1, G.me) <= 20 - chebyshevModifier || G.getChebyshevDistance(mine2, G.me) <= 20 - chebyshevModifier) {
                                 allKingsFar = false;
                             } else {
                                 for (int k = 0; k < Comms.kingCount; k++) {
@@ -262,11 +262,11 @@ public class RatKirk {
                             if (allKingsFar) {
                                 foundValidPair = true;
                                 newPotentialLocation = mine1;
-                                break; 
+                                break;
                             }
                         }
                     }
-                    if(foundValidPair) {
+                    if (foundValidPair) {
                         break;
                     }
                 }
@@ -460,13 +460,13 @@ public class RatKirk {
         // TODO: i have no idea why this is so complicated
 
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
-            if (G.cheeseMines.isEmpty()) {
+            if (POI.cheeseMines.isEmpty()) {
                 Motion.bugnavTowards(G.mapCenter);
                 return; // Don't do other explore logic
-            } else if (G.cheeseMines.size() > 1) {
+            } else if (POI.cheeseMines.size() > 1) {
                 java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    mines.add(G.cheeseMines.get(i));
+                for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                    mines.add(POI.cheeseMines.get(i));
                 }
 
                 int avgX = 0;
@@ -565,7 +565,9 @@ public class RatKirk {
                 MapLocation centerWall = G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
 
                 MapLocation[] wallLocs = {
-                        centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)
+                        centerWall.add(wallDir.opposite()),
+                        centerWall,
+                        centerWall.add(wallDir)
                 };
 
                 for (MapLocation loc : wallLocs) {
@@ -676,9 +678,14 @@ public class RatKirk {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
-            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
+                ;
             else if (G.rc.isActionReady()) {
-                Direction[] checks = new Direction[] {dirAway, dirAway.rotateRight(), dirAway.rotateLeft()};
+                Direction[] checks = new Direction[] {
+                        dirAway,
+                        dirAway.rotateRight(),
+                        dirAway.rotateLeft()
+                };
                 int minDirt = 4;
                 Direction bestDirection = Direction.CENTER;
                 for (Direction dir : checks) {
@@ -838,16 +845,10 @@ public class RatKirk {
         // running explore again because king doesn't spawn bots when fleeing
         // TODO: this is weird and spawning should be separate
         runExplore();
-        // Set mode indicators AFTER moving
         tryPickupCheese();
+        // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
-
-            // Mine Indicators from Alfa
-            for (int i = 0; i < G.cheeseMines.size(); i++) {
-                MapLocation mine = G.cheeseMines.get(i);
-                G.setIndicatorDotSafe(mine, 0, 255, 0);
-            }
         }
     }
 }

@@ -3,6 +3,8 @@ package Charlie;
 import battlecode.common.*;
 
 public class Comms {
+    public static final boolean ENABLE_INDICATORS = true;
+
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
@@ -70,11 +72,25 @@ public class Comms {
             }
         }
 
+        // update cheese mines from global array only if baby rat
+        if (G.rc.getType() == UnitType.BABY_RAT) {
+            // cheese mines get rotated through array each turn
+            for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
+                int mineX = G.rc.readSharedArray(rIndex);
+                if (mineX > 0) { // 0 is no position
+                    int mineY = G.rc.readSharedArray(rIndex + 1);
+                    POI.cheeseMines.add(new MapLocation(mineX & 0b111111, mineY));
+                    // Do NOT add to G.newCheeseMineQueue as it came from the king
+                }
+            }
+        }
+
         nearbyKingNuclei.clear();
         squeaks = G.rc.readSqueaks(-1);
-        int thisId = G.rc.getID(), roundCutoff = G.round - 1;
+        int roundCutoff = G.round - 1;
         for (Message squeak : squeaks) {
-            if (squeak.getSenderID() != thisId && squeak.getRound() >= roundCutoff) {
+            if (squeak.getRound() >= roundCutoff) {
                 int message = squeak.getBytes();
                 switch (extractMessageType(message)) {
                     case MessageType.CAT -> {
@@ -82,8 +98,8 @@ public class Comms {
                     }
                     case MessageType.MINE -> {
                         MapLocation loc = unpackLocation12(extractMessageData(message));
-                        if (G.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
-                            G.newCheeseMineQueue.offer(loc);
+                        if (POI.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
+                            POI.newCheeseMineQueue.offer(loc);
                         }
                     }
                     case MessageType.OPPONENT -> {

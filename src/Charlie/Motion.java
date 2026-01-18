@@ -3,7 +3,7 @@ package Charlie;
 import battlecode.common.*;
 
 public class Motion {
-    public static final boolean ENABLE_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_MICRO_INDICATORS = false;
 
     public enum BugMode {
         NONE, TOWARDS, AWAY, AROUND
@@ -680,6 +680,7 @@ public class Motion {
             G.rc.move(dir);
             lastMoveDir = dir;
             G.updateInfos();
+            POI.update();
             lastVisitedLocs.append(G.me.toString());
             switch (lastVisitedLocs.length() % 8) {
                 case 6 -> lastVisitedLocs.append("  ");
@@ -695,6 +696,7 @@ public class Motion {
             G.rc.turn(dir);
             if (dir != G.facing) {
                 G.updateInfos();
+                POI.update();
             }
             lastLookingDirs.append(dir.ordinal());
             return true;

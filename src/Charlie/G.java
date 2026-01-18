@@ -28,16 +28,76 @@ public class G {
 
     // should be the same as ordered in the API (if its not we die)
     public static final Direction[] DIRECTIONS = {
-            Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST
     };
     public static final Direction[] ALL_DIRECTIONS = {
-            Direction.NORTH, Direction.NORTHEAST, Direction.EAST, Direction.SOUTHEAST, Direction.SOUTH, Direction.SOUTHWEST, Direction.WEST, Direction.NORTHWEST, Direction.CENTER
+            Direction.NORTH,
+            Direction.NORTHEAST,
+            Direction.EAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTH,
+            Direction.SOUTHWEST,
+            Direction.WEST,
+            Direction.NORTHWEST,
+            Direction.CENTER
     };
     public static final Direction[] CARDINAL_DIRECTIONS = {
-            Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST
+            Direction.NORTH,
+            Direction.EAST,
+            Direction.SOUTH,
+            Direction.WEST
     };
     public static final Direction[] DIAGONAL_DIRECTIONS = {
-            Direction.NORTHWEST, Direction.NORTHEAST, Direction.SOUTHEAST, Direction.SOUTHWEST
+            Direction.NORTHWEST,
+            Direction.NORTHEAST,
+            Direction.SOUTHEAST,
+            Direction.SOUTHWEST
+    };
+
+    public static final MapLocation[] RAT_KING_VISION_FRINGE = new MapLocation[] {
+            new MapLocation(-5, 0),
+            new MapLocation(-4, -3),
+            new MapLocation(-4, -2),
+            new MapLocation(-4, -1),
+            new MapLocation(-4, 0),
+            new MapLocation(-4, 1),
+            new MapLocation(-4, 2),
+            new MapLocation(-4, 3),
+            new MapLocation(-3, 3),
+            new MapLocation(5, 0),
+            new MapLocation(4, -3),
+            new MapLocation(4, -2),
+            new MapLocation(4, -1),
+            new MapLocation(4, 0),
+            new MapLocation(4, 1),
+            new MapLocation(4, 2),
+            new MapLocation(4, 3),
+            new MapLocation(3, -3),
+            new MapLocation(0, 5),
+            new MapLocation(-3, 4),
+            new MapLocation(-2, 4),
+            new MapLocation(-1, 4),
+            new MapLocation(0, 4),
+            new MapLocation(1, 4),
+            new MapLocation(2, 4),
+            new MapLocation(3, 4),
+            new MapLocation(3, 3),
+            new MapLocation(0, -5),
+            new MapLocation(-3, -4),
+            new MapLocation(-2, -4),
+            new MapLocation(-1, -4),
+            new MapLocation(0, -4),
+            new MapLocation(1, -4),
+            new MapLocation(2, -4),
+            new MapLocation(3, -4),
+            new MapLocation(-3, -3),
     };
 
     // things that change every turn
@@ -52,11 +112,6 @@ public class G {
     private static StringBuilder catLocationString;
 
     public static int target_rats = 16;
-
-    /** All known cheese mines (quantized to /4 due to comms transmission) */
-    public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
-    /** New cheese mines that were just added, to be transferred to the nearest king */
-    public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
 
     // cheese location tracker
     public static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
@@ -241,15 +296,23 @@ public class G {
     }
 
     /** Update the mapInfo grid */
-    public static void updateMapData() {
+    public static void updateMapData() throws GameActionException {
         visibleMapInfos = rc.senseNearbyMapInfos();
-        MapLocation loc;
-        for (int i = visibleMapInfos.length; --i >= 0;) {
-            loc = visibleMapInfos[i].getMapLocation();
-            mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
-            // also be updating cheese mines
-            if (visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
-                newCheeseMineQueue.offer(loc);
+        if (G.rc.getType() == UnitType.RAT_KING && G.round > G.roundSpawned) {
+            // rat kings use optimization from 2025, only check edge after moving (when not init)
+            MapLocation loc;
+            int rx = G.me.x, ry = G.me.y;
+            for (int i = RAT_KING_VISION_FRINGE.length; --i >= 0;) {
+                loc = RAT_KING_VISION_FRINGE[i].translate(rx, ry);
+                if (G.rc.canSenseLocation(loc)) {
+                    mapData[loc.y * mapWidth + loc.x] = G.rc.senseMapInfo(loc);
+                }
+            }
+        } else {
+            MapLocation loc;
+            for (int i = visibleMapInfos.length; --i >= 0;) {
+                loc = visibleMapInfos[i].getMapLocation();
+                mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
             }
         }
     }

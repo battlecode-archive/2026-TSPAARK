@@ -16,6 +16,8 @@ public class RobotPlayer {
                     G.indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
                     Comms.updateTurn();
                     G.indicatorString.append("COMMS=" + Clock.getBytecodeNum() + " ");
+                    POI.updateTurn();
+                    G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
                     switch (rc.getType()) {
                         case RAT_KING -> RatKirk.run();
                         case BABY_RAT -> RatSoldier.run();
@@ -23,6 +25,8 @@ public class RobotPlayer {
                         }
                     }
                     G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
+                    POI.updateEndTurn();
+                    G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
                 } catch (GameActionException e) {
                     System.err.println("Unexpected GameActionException");
                     G.indicatorString.append("[!] GAErr!");
