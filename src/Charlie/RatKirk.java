@@ -64,7 +64,6 @@ public class RatKirk {
         runPost();
     }
 
-
     /* -------- COMMON -------- */
 
     private static boolean isFleeing = false;

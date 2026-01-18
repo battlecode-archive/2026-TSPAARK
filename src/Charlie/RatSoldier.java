@@ -629,7 +629,8 @@ public class RatSoldier {
             }
             // Squeak new mine locations
             if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(POI.newCheeseMineQueue.poll())));
+                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
             }
         }
         Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
@@ -667,56 +668,56 @@ public class RatSoldier {
     }
 
     private static void checkReturnKingDualMine() throws GameActionException {
-        Motion.treatDirtAsPassable = true; // Allow digging through dirt when returning to king
-        Motion.allowDigging = true;
-
-        // re-check if there is any valid dual mine pair
-        boolean found_pair = false;
-        if (POI.newCheeseMineQueue.size() >= 2) {
-            for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
-                for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
-                    MapLocation mine1 = POI.newCheeseMineQueue.get(i);
-                    MapLocation mine2 = POI.newCheeseMineQueue.get(j);
-
-                    if (G.getChebyshevDistance(mine1, mine2) < 20) {
-                        if (kingLocation == null)
-                            continue;
-                        int dist1 = G.getChebyshevDistance(mine1, kingLocation);
-                        int dist2 = G.getChebyshevDistance(mine2, kingLocation);
-
-                        if (dist1 >= 20 && dist2 >= 20) {
-                            dualMineLocationToReport = mine1; // update to new valid target
-                            found_pair = true;
-                            break;
-                        }
-                    }
-                }
-                if (found_pair)
-                    break;
-            }
-        }
-
-        if (!found_pair) {
-            dualMineLocationToReport = null;
-            mode = Mode.EXPLORE;
-            checkExplore();
-            return;
-        }
-
-
         if (G.me.distanceSquaredTo(kingLocation) <= 12) {
-            // At the king, squeak the location and revert to explore
+            // omg king
             if (Comms.canSqueak() && dualMineLocationToReport != null) {
                 Comms.squeak(Comms.constructMessage(Comms.MessageType.DUAL_MINE_LOCATION, Comms.packLocation12(dualMineLocationToReport)));
                 dualMineLocationToReport = null;
             }
-            mode = Mode.EXPLORE;
-            checkExplore();
+            if (POI.newCheeseMineQueue.isEmpty()) {
+                mode = Mode.EXPLORE;
+                // DO NOT CALL A BUNCH OF CHEKC MODES IT WASTES BYTECODE
+            }
+        } else {
+            // re-check if there is any valid dual mine pair
+            boolean found_pair = false;
+            if (POI.newCheeseMineQueue.size() >= 2) {
+                for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
+                    for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
+                        MapLocation mine1 = POI.newCheeseMineQueue.get(i);
+                        MapLocation mine2 = POI.newCheeseMineQueue.get(j);
+
+                        if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                            if (kingLocation == null)
+                                continue;
+                            int dist1 = G.getChebyshevDistance(mine1, kingLocation);
+                            int dist2 = G.getChebyshevDistance(mine2, kingLocation);
+
+                            if (dist1 >= 20 && dist2 >= 20) {
+                                dualMineLocationToReport = mine1; // update to new valid target
+                                found_pair = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (found_pair)
+                        break;
+                }
+            }
+
+            if (!found_pair) {
+                dualMineLocationToReport = null;
+                mode = Mode.EXPLORE;
+            }
         }
+
+        Motion.treatDirtAsPassable = true; // get there ASAP
+        Motion.allowDigging = true;
     }
 
     private static void runReturnKingDualMine() throws GameActionException {
-        Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
+        // reuse runReturnKing
+        runReturnKing();
         if (ENABLE_INDICATORS) {
             G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
         }
@@ -1615,7 +1616,8 @@ public class RatSoldier {
             }
             // Squeak new mine locations
             if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(POI.newCheeseMineQueue.poll())));
+                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
             }
         }
     }
