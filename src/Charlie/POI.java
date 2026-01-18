@@ -56,10 +56,8 @@ public class POI {
                 loc = G.RAT_KING_VISION_FRINGE[i].translate(rx, ry);
                 if (!symmetryCheckedLocs.contains(loc) && G.rc.onTheMap(loc)) {
                     info = G.mapData[loc.y * G.mapWidth + loc.x];
-                    if (info.hasCheeseMine() && cheeseMines.add(loc)) {
-                        newCheeseMineQueue.offer(loc);
-                        mines[loc.y] |= 0b1L << loc.x;
-                        seenNewCheeseMine = true;
+                    if (info.hasCheeseMine()) {
+                        addCheeseMine(loc, true);
                     }
                     if (info.isWall()) {
                         walls[loc.y] |= 0b1L << loc.x;
@@ -104,8 +102,7 @@ public class POI {
                 loc = G.visibleMapInfos[i].getMapLocation();
                 if (!symmetryCheckedLocs.contains(loc)) {
                     if (G.visibleMapInfos[i].hasCheeseMine()) {
-                        addCheeseMine(loc);
-                        seenNewCheeseMine = true;
+                        addCheeseMine(loc, true);
                     }
                     if (G.visibleMapInfos[i].isWall()) {
                         walls[loc.y] |= 0b1L << loc.x;
@@ -157,16 +154,21 @@ public class POI {
     }
 
     /** Try to add a new cheese mine and try to predict symmetry locations */
-    public static void addCheeseMine(MapLocation loc) {
+    public static void addCheeseMine(MapLocation loc, boolean fromSensing) throws GameActionException {
         if (cheeseMines.add(loc)) {
             // previously undiscovered
             mines[loc.y] |= 0b1L << loc.x;
-            newCheeseMineQueue.offer(loc);
+            explored[loc.y] |= 0b1L << loc.x; // mark as explored to clear symmetries faster
+            if (fromSensing) {
+                // don't if read from kings
+                newCheeseMineQueue.offer(loc);
+                seenNewCheeseMine = true;
+            }
             // rats will maybe go to these?
             switch (knownSymmetry) {
-                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1));
-                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y));
-                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1));
+                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1), fromSensing);
+                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y), fromSensing);
+                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1), fromSensing);
                 default -> {
                     if (symmetry[0]) {
                         MapLocation loc2 = new MapLocation(loc.x, G.mapHeight - loc.y - 1);
@@ -188,6 +190,8 @@ public class POI {
             predictedCheeseMines[0].remove(loc);
             predictedCheeseMines[1].remove(loc);
             predictedCheeseMines[2].remove(loc);
+            if (ENABLE_INDICATORS)
+                G.setIndicatorLineSafe(G.me, loc, 0, 180, 255);
         }
     }
 
@@ -218,9 +222,8 @@ public class POI {
                 // horizontal
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = explored[i] & explored[h - i - 1];
-                    G.indicatorString.append(Long.toBinaryString(exploredRow)).append(' ');
-                    // if (((walls[i] ^ walls[h - i - 1]) & exploredRow) != 0)
-                    //     return false;
+                    if (((walls[i] ^ walls[h - i - 1]) & exploredRow) != 0)
+                        return false;
                     if (((mines[i] ^ mines[h - i - 1]) & exploredRow) != 0) {
                         return false;
                     }
@@ -231,8 +234,8 @@ public class POI {
                 // vertical
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = (Long.reverse(explored[i]) >> (64 - w)) & explored[i];
-                    // if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[i]) & exploredRow) != 0)
-                    //     return false;
+                    if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[i]) & exploredRow) != 0)
+                        return false;
                     if ((((Long.reverse(mines[i]) >> (64 - w)) ^ mines[i]) & exploredRow) != 0)
                         return false;
                 }
@@ -242,8 +245,8 @@ public class POI {
                 // rotational
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = (Long.reverse(explored[i]) >> (64 - w)) & explored[h - i - 1];
-                    // if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[h - i - 1]) & exploredRow) != 0)
-                    //     return false;
+                    if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[h - i - 1]) & exploredRow) != 0)
+                        return false;
                     if ((((Long.reverse(mines[i]) >> (64 - w)) ^ mines[h - i - 1]) & exploredRow) != 0)
                         return false;
                 }
