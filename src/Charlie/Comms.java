@@ -4,6 +4,7 @@ import battlecode.common.*;
 
 public class Comms {
     public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_SQUEAK_SOURCE_INDICATORS = true;
 
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
@@ -97,10 +98,14 @@ public class Comms {
                         // idk
                     }
                     case MessageType.MINE -> {
-                        MapLocation loc = unpackLocation12(extractMessageData(message));
-                        if (POI.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
-                            POI.newCheeseMineQueue.offer(loc);
-                        }
+                        int data = extractMessageData(message);
+                        MapLocation loc = unpackLocation12(data);
+                        if (G.rc.getType() == UnitType.BABY_RAT)
+                            POI.addCheeseMine(loc);
+                        else
+                            POI.cheeseMines.add(loc);
+                        // encoded symmetry data in all infos
+                        readSymmetryInfo(data);
                     }
                     case MessageType.OPPONENT -> {
                         // TODO: opponent grid
@@ -119,7 +124,23 @@ public class Comms {
                         }
                     }
                 }
+                if (ENABLE_SQUEAK_SOURCE_INDICATORS) {
+                    G.rc.setIndicatorLine(G.me, squeak.getSource(), 255, 255, 255 - extractMessageType(message) * 32);
+                }
             }
+        }
+    }
+
+    // symmetry information is added to most squeak messages
+    private static void readSymmetryInfo(int data) {
+        int symmetry = (data >> 12) - 1;
+        if (symmetry != -1) {
+            if (POI.knownSymmetry != -1 && symmetry != POI.knownSymmetry) {
+                System.err.println("OH NO SYMMETRY MISMATCH");
+                G.rc.setTimelineMarker("Mismatch symmetry: " + POI.knownSymmetry + " v " + symmetry, 255, 255, 0);
+                G.indicatorString.append("Mismatch symmetry ").append(POI.knownSymmetry).append(" v ").append(symmetry).append(' ');
+            }
+            // POI.onKnownSymmetry(symmetry);
         }
     }
 

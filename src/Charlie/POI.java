@@ -9,6 +9,8 @@ public class POI {
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
     /** New cheese mines that were just added, to be transferred to king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
+    /** Seen a new mine this turn? Used since newCheeseMineQueue also contains mines from comms */
+    public static boolean seenNewCheeseMine = false;
 
     // symmetry detection bitmask shenanigans
     private static final long[] walls = new long[60];
@@ -19,19 +21,28 @@ public class POI {
             true,
             true
     };
+    public static int knownSymmetry = -1;
 
     /** Predicted locations from symmetry to try and explore */
-    public static final ZIndexableLocationSet predictedMineLocations = new ZIndexableLocationSet();
+    public static final ZIterableLocationSet[] predictedCheeseMines = new ZIterableLocationSet[] {
+            new ZIterableLocationSet(),
+            new ZIterableLocationSet(),
+            new ZIterableLocationSet()
+    };
+    // debug only
+    private static final ZArrayList<MapLocation[]> predictedCheeseMinePairsDebug = new ZArrayList<>();
 
     // the moment a symmetry is ruled out we must spread the info!!!
 
     /** Updates POI stuff at the start of a turn */
     public static void updateTurn() throws GameActionException {
+        seenNewCheeseMine = false;
         update();
     }
 
     // prevents re-processing locations we've seen before
     private static final ZLocationSet symmetryCheckedLocs = new ZLocationSet();
+
 
     /** Updates map info on move */
     public static void update() throws GameActionException {
@@ -43,17 +54,19 @@ public class POI {
             // about 3k bytecode, if we're really pressed we can unroll this easily
             for (int i = G.RAT_KING_VISION_FRINGE.length; --i >= 0;) {
                 loc = G.RAT_KING_VISION_FRINGE[i].translate(rx, ry);
-                if (G.rc.onTheMap(loc)) {
+                if (!symmetryCheckedLocs.contains(loc) && G.rc.onTheMap(loc)) {
                     info = G.mapData[loc.y * G.mapWidth + loc.x];
                     if (info.hasCheeseMine() && cheeseMines.add(loc)) {
                         newCheeseMineQueue.offer(loc);
                         mines[loc.y] |= 0b1L << loc.x;
+                        seenNewCheeseMine = true;
                     }
                     if (info.isWall()) {
                         walls[loc.y] |= 0b1L << loc.x;
                     }
                     // just do this for now
                     explored[loc.y] |= 0b1L << loc.x;
+                    symmetryCheckedLocs.add(loc);
                 }
             }
             // ok this is too complicated and not enough time
@@ -61,41 +74,38 @@ public class POI {
             // avoid bit shifting with negative numbers or it will bork
             // wrapping is intentional; prevents negative indices when subtracting and writes outside 0-59 range
             // switch (rx) {
-            //     case 1 -> {
-
-            //     }
-            //     case 2 -> {
-
-            //     }
-            //     case 3 -> {
-
-            //     }
-            //     case 4 -> {
-
-            //     }
-            //     default -> {
-            //         explored[ry] |= 0b11111111111L << rx - 5;
-            //         explored[ry + 1] |= 0b111111111L << rx - 4;
-            //         explored[ry + 2] |= 0b111111111L << rx - 4;
-            //         explored[ry + 3] |= 0b111111111L << rx - 4;
-            //         explored[(ry + 65) % 66] |= 0b111111111L << rx - 4;
-            //         explored[(ry + 64) % 66] |= 0b111111111L << rx - 4;
-            //         explored[(ry + 63) % 66] |= 0b111111111L << rx - 4;
-            //         explored[ry + 4] |= 0b1111111L << rx - 3;
-            //         explored[(ry + 62) % 66] |= 0b1111111L << rx - 3;
-            //         explored[ry + 5] |= 0b1L << rx;
-            //         explored[(ry + 61) % 66] |= 0b1L << rx;
-            //     }
+            // case 1 -> {
+            // }
+            // case 2 -> {
+            // }
+            // case 3 -> {
+            // }
+            // case 4 -> {
+            // }
+            // default -> {
+            // explored[ry] |= 0b11111111111L << rx - 5;
+            // explored[ry + 1] |= 0b111111111L << rx - 4;
+            // explored[ry + 2] |= 0b111111111L << rx - 4;
+            // explored[ry + 3] |= 0b111111111L << rx - 4;
+            // explored[(ry + 65) % 66] |= 0b111111111L << rx - 4;
+            // explored[(ry + 64) % 66] |= 0b111111111L << rx - 4;
+            // explored[(ry + 63) % 66] |= 0b111111111L << rx - 4;
+            // explored[ry + 4] |= 0b1111111L << rx - 3;
+            // explored[(ry + 62) % 66] |= 0b1111111L << rx - 3;
+            // explored[ry + 5] |= 0b1L << rx;
+            // explored[(ry + 61) % 66] |= 0b1L << rx;
+            // }
             // }
             // because of the wrapping the Y at 0-5 doesn't actually work
+            // SPAARK has a bunch of complicated switches and even that doesn't cover all cases
         } else {
             MapLocation loc;
             for (int i = G.visibleMapInfos.length; --i >= 0;) {
                 loc = G.visibleMapInfos[i].getMapLocation();
                 if (!symmetryCheckedLocs.contains(loc)) {
-                    if (G.visibleMapInfos[i].hasCheeseMine() && cheeseMines.add(loc)) {
-                        newCheeseMineQueue.offer(loc);
-                        mines[loc.y] |= 0b1L << loc.x;
+                    if (G.visibleMapInfos[i].hasCheeseMine()) {
+                        addCheeseMine(loc);
+                        seenNewCheeseMine = true;
                     }
                     if (G.visibleMapInfos[i].isWall()) {
                         walls[loc.y] |= 0b1L << loc.x;
@@ -103,30 +113,95 @@ public class POI {
                     // this is a bit bytecode intense but with 8 turning directions I'm not writing a massive codegen
                     // + the location set should reduce computation of this part
                     explored[loc.y] |= 0b1L << loc.x;
+                    symmetryCheckedLocs.add(loc);
                 }
             }
         }
-        // SPAARK explore system uses a big switch and hardcoded bitmasks
-        // the switch prevents writing to negative index and going over 59 is fine since array length is 64
-        // it also only checks the edges of the vision radius but we have less visible tiles
-        // and a location set to ignore checked locations so we should be fine?
     }
 
     /** Process symmetries and consolidate opponent tracking at the end of the turn */
     public static void updateEndTurn() throws GameActionException {
-        symmetry[0] = symmetry[0] && isSymmetryValid(0);
-        symmetry[1] = symmetry[1] && isSymmetryValid(1);
-        symmetry[2] = symmetry[2] && isSymmetryValid(2);
-        G.indicatorString.append("SYM=").append(symmetry[0] ? '+' : 'X').append(symmetry[1] ? '+' : 'X').append(symmetry[2] ? '+' : 'X').append(' ');
-        spreadPOIInfo();
-        if (ENABLE_INDICATORS) {
-            for (MapLocation mine : POI.cheeseMines) {
-                G.setIndicatorDotSafe(mine, 255, 255, 0);
-            }
-            for (MapLocation mine : POI.newCheeseMineQueue) {
-                G.setIndicatorDotSafe(mine, 255, 100, 0);
+        if (knownSymmetry == -1) {
+            int symmetryCount = 0;
+            int sym = -1;
+            symmetry[0] = symmetry[0] && isSymmetryValid(0) && (symmetryCount++ + (sym = 0) >= 0);
+            symmetry[1] = symmetry[1] && isSymmetryValid(1) && (symmetryCount++ + (sym = 1) >= 0);
+            symmetry[2] = symmetry[2] && isSymmetryValid(2) && (symmetryCount++ + (sym = 2) >= 0);
+            if (symmetryCount == 1) {
+                onKnownSymmetry(sym);
+                G.indicatorString.append("!SYM! ");
             }
         }
+        G.indicatorString.append("SYM=").append(symmetry[0] ? '+' : 'X').append(symmetry[1] ? '+' : 'X').append(symmetry[2] ? '+' : 'X').append(knownSymmetry).append(' ');
+        spreadPOIInfo();
+        if (ENABLE_INDICATORS) {
+            for (MapLocation mine : cheeseMines) {
+                G.rc.setIndicatorDot(mine, 0, 180, 255);
+            }
+            for (MapLocation mine : newCheeseMineQueue) {
+                G.rc.setIndicatorDot(mine, 0, 255, 180);
+            }
+            for (MapLocation mine : predictedCheeseMines[0]) {
+                G.setIndicatorLineClamped(mine, mine.add(Direction.NORTH), 255, 120, 0);
+                G.setIndicatorDotSafe(mine, 240, 180, 0);
+            }
+            for (MapLocation mine : predictedCheeseMines[1]) {
+                G.setIndicatorLineClamped(mine, mine.add(Direction.EAST), 255, 120, 0);
+                G.setIndicatorDotSafe(mine, 240, 180, 0);
+            }
+            for (MapLocation mine : predictedCheeseMines[2]) {
+                G.setIndicatorLineClamped(mine, mine.add(Direction.NORTHEAST), 255, 120, 0);
+                G.setIndicatorDotSafe(mine, 240, 180, 0);
+            }
+        }
+    }
+
+    /** Try to add a new cheese mine and try to predict symmetry locations */
+    public static void addCheeseMine(MapLocation loc) {
+        if (cheeseMines.add(loc)) {
+            // previously undiscovered
+            mines[loc.y] |= 0b1L << loc.x;
+            newCheeseMineQueue.offer(loc);
+            // rats will maybe go to these?
+            switch (knownSymmetry) {
+                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1));
+                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y));
+                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1));
+                default -> {
+                    if (symmetry[0]) {
+                        MapLocation loc2 = new MapLocation(loc.x, G.mapHeight - loc.y - 1);
+                        if (!cheeseMines.contains(loc2))
+                            predictedCheeseMines[0].add(loc2);
+                    }
+                    if (symmetry[1]) {
+                        MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, loc.y);
+                        if (!cheeseMines.contains(loc2))
+                            predictedCheeseMines[1].add(loc2);
+                    }
+                    if (symmetry[2]) {
+                        MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1);
+                        if (!cheeseMines.contains(loc2))
+                            predictedCheeseMines[2].add(loc2);
+                    }
+                }
+            }
+            predictedCheeseMines[0].remove(loc);
+            predictedCheeseMines[1].remove(loc);
+            predictedCheeseMines[2].remove(loc);
+        }
+    }
+
+    public static void onKnownSymmetry(int i) {
+        knownSymmetry = i;
+        symmetry[0] = false;
+        symmetry[1] = false;
+        symmetry[2] = false;
+        symmetry[knownSymmetry] = true;
+        cheeseMines.union(predictedCheeseMines[knownSymmetry]);
+        predictedCheeseMines[0].clear();
+        predictedCheeseMines[1].clear();
+        predictedCheeseMines[2].clear();
+        predictedCheeseMinePairsDebug.clear();
     }
 
     /** Checks if a symmetry is valid - ONLY IN VISIBLE AREAS */
@@ -139,46 +214,58 @@ public class POI {
         switch (symmetry) {
             // only consider bits where we explored both it and its rotation
             // also only check area around bot (useless to check un-updated stuff)
-            case 0: // horizontal
+            case 0 -> {
+                // horizontal
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = explored[i] & explored[h - i - 1];
-                    if (((walls[i] ^ walls[h - i - 1]) & exploredRow) != 0)
-                        return false;
+                    G.indicatorString.append(Long.toBinaryString(exploredRow)).append(' ');
+                    // if (((walls[i] ^ walls[h - i - 1]) & exploredRow) != 0)
+                    //     return false;
                     if (((mines[i] ^ mines[h - i - 1]) & exploredRow) != 0) {
                         return false;
                     }
                 }
                 return true;
-            case 1: // vertical
+            }
+            case 1 -> {
+                // vertical
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = (Long.reverse(explored[i]) >> (64 - w)) & explored[i];
-                    if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[i]) & exploredRow) != 0)
-                        return false;
+                    // if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[i]) & exploredRow) != 0)
+                    //     return false;
                     if ((((Long.reverse(mines[i]) >> (64 - w)) ^ mines[i]) & exploredRow) != 0)
                         return false;
                 }
                 return true;
-            case 2: // rotational
+            }
+            case 2 -> {
+                // rotational
                 for (int i = yMax; --i >= yMin;) {
                     exploredRow = (Long.reverse(explored[i]) >> (64 - w)) & explored[h - i - 1];
-                    if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[h - i - 1]) & exploredRow) != 0)
-                        return false;
+                    // if ((((Long.reverse(walls[i]) >> (64 - w)) ^ walls[h - i - 1]) & exploredRow) != 0)
+                    //     return false;
                     if ((((Long.reverse(mines[i]) >> (64 - w)) ^ mines[h - i - 1]) & exploredRow) != 0)
                         return false;
                 }
                 return true;
-            default:
+            }
+            default -> {
                 throw new IllegalStateException("Invalid symmetry argument");
+            }
+
         }
     }
 
     // run at the end of a baby rat's turn to try and spread POI info
     private static int mineSqueakIndex = 0;
 
+    /** Squeak POI info at the end of the round */
     public static void spreadPOIInfo() {
-        if (G.allyRobots.length > 0 && !POI.newCheeseMineQueue.isEmpty()) {
-            mineSqueakIndex %= POI.newCheeseMineQueue.size();
-            Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(POI.newCheeseMineQueue.get(mineSqueakIndex++))));
+        // all POI info will contain 2 bits of symmetry (0-3) with 0 being nothing and 1-3 being symmetries
+        if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty()) {
+            mineSqueakIndex %= newCheeseMineQueue.size();
+            int message = (knownSymmetry + 1) << 12 | Comms.packLocation12(newCheeseMineQueue.get(mineSqueakIndex++));
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
         }
     }
 }

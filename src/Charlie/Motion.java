@@ -630,17 +630,11 @@ public class Motion {
         if (ENABLE_MICRO_INDICATORS) {
             G.rc.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 50, 50, 50);
             loc = G.me.add(d);
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 100, 100, 100);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 100, 100, 100);
             loc = G.me.add(G.ALL_DIRECTIONS[best]);
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 180, 180, 180);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 180, 180, 180);
             G.indicatorString.append("MICRO={[").append(d.ordinal()).append(":").append(dest.x).append(",").append(dest.y).append("]-[");
             for (int i = 9; --i >= 0;) {
                 G.indicatorString.append(scores[i]).append(",");

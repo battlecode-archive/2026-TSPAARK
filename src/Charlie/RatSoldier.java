@@ -260,7 +260,7 @@ public class RatSoldier {
             return;
         }
 
-        if (!POI.newCheeseMineQueue.isEmpty()) {
+        if (POI.seenNewCheeseMine) {
             mode = Mode.RETURN_KING;
         }
 
@@ -435,7 +435,7 @@ public class RatSoldier {
         if (alfaExploreTarget != null && G.me.distanceSquaredTo(alfaExploreTarget) <= 18) {
             forceGenerateAlfaExplore();
         }
-        if (!POI.newCheeseMineQueue.isEmpty()) {
+        if (POI.seenNewCheeseMine) {
             mode = Mode.RETURN_KING;
         }
         // if (previousLocation != null && G.me.distanceSquaredTo(previousLocation) < 2) {
@@ -469,7 +469,7 @@ public class RatSoldier {
         // previousLocation = G.me;
 
         if (ENABLE_INDICATORS) {
-            G.rc.setIndicatorLine(G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
         }
     }
 
@@ -704,10 +704,7 @@ public class RatSoldier {
         }
 
 
-        if (G.getChebyshevDistance(G.me, kingLocation) <= 2) {
-            while (!POI.newCheeseMineQueue.isEmpty()) {
-                POI.newCheeseMineQueue.removeEnd();
-            }
+        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
             // At the king, squeak the location and revert to explore
             if (Comms.canSqueak() && dualMineLocationToReport != null) {
                 Comms.squeak(Comms.constructMessage(Comms.MessageType.DUAL_MINE_LOCATION, Comms.packLocation12(dualMineLocationToReport)));
@@ -849,7 +846,7 @@ public class RatSoldier {
         }
 
         if (ENABLE_THROW_MICRO_INDICATORS) {
-            G.rc.setIndicatorLine(G.me, targetLoc, mode.r, mode.g, mode.b);
+            G.setIndicatorLineSafe(G.me, targetLoc, mode.r, mode.g, mode.b);
             for (MapLocation neg : negativeTargets) {
                 G.setIndicatorDotSafe(neg, 255, 0, 0);
             }
@@ -1051,7 +1048,7 @@ public class RatSoldier {
                 MapLocation scanLoc = G.me.translate(dir.dx * i, dir.dy * i);
                 if (!G.rc.onTheMap(scanLoc)) {
                     if (!opponentBonus) {
-                        // G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
+                        // G.setIndicatorLineSafe(G.me, scanLoc, 0, 0, 0);
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
