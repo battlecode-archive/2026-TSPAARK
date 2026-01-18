@@ -402,7 +402,7 @@ public class RatKirk {
         for (int i = G.allyRobots.size(); --i >= 0;) {
             if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
                 // oops relative
-                ratKings.add(r.getLocation().translate(-G.me.x + 3, -G.me.y + 3));
+                ratKings.add(r.location.translate(-G.me.x + 3, -G.me.y + 3));
             }
         }
         ZLocationSet filtered = locs;

@@ -142,12 +142,8 @@ public class RatSoldier {
     private static void runPre() throws GameActionException {
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
-        for (int i = G.allyRobots.size(); --i >= 0;) {
-            RobotInfo robot = G.allyRobots.get(i);
-            if (robot.type == UnitType.RAT_KING) {
-                kingLocation = robot.getLocation();
-                break;
-            }
+        if (G.allyKings.size() > 0) {
+            kingLocation = G.allyKings.get(0).location;
         }
 
         // if no king is nearby, get the location from the shared array
