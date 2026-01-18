@@ -7,6 +7,7 @@ public class RobotPlayer {
     public static void run(RobotController rc) throws GameActionException {
         try {
             G.init(rc);
+            POI.init();
             // init bytecode count
             G.indicatorString.append("INIT=" + Clock.getBytecodeNum() + " ");
             while (true) {

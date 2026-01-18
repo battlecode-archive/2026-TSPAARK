@@ -9,9 +9,9 @@ public class Comms {
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
-        /** Transfer POIs for mines */
+        /** Transfer POIs for mines - also contains symmetry information */
         public static final int MINE = 1;
-        /** Warn of opponent bots */
+        /** Warn of opponent bots - also contains symmetry information */
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
@@ -129,7 +129,7 @@ public class Comms {
                         readSymmetryInfo(data);
                     }
                     case MessageType.OPPONENT -> {
-                        // TODO: opponent grid
+                        POI.mergeOpponentTracking(extractMessageData(message));
                     }
                     case MessageType.KING_NUCLEUS -> {
                         nearbyKingNuclei.add(squeak.getSource());
@@ -155,18 +155,9 @@ public class Comms {
     // symmetry information is added to most squeak messages
     private static void readSymmetryInfo(int data) {
         int symmetry = (data >> 12) - 1;
-        if (symmetry != -1) {
-            // if (POI.knownSymmetry != -1 && symmetry != POI.knownSymmetry) {
-            // System.err.println("OH NO SYMMETRY MISMATCH");
-            // G.rc.setTimelineMarker("Mismatch symmetry: " + POI.knownSymmetry + " v " + symmetry, 255, 255,
-            // 0);
-            // G.indicatorString.append("Mismatch symmetry ").append(POI.knownSymmetry).append(" v
-            // ").append(symmetry).append(' ');
-            // }
-            if (POI.knownSymmetry == -1) {
-                POI.onKnownSymmetry(symmetry);
-                G.indicatorString.append("COMM_!SYM! ");
-            }
+        if (symmetry != -1 && POI.knownSymmetry == -1) {
+            POI.onKnownSymmetry(symmetry);
+            G.indicatorString.append("COMM_!SYM! ");
         }
     }
 

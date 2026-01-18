@@ -68,7 +68,7 @@ public class Motion {
         if (G.rc.isMovementReady()) {
             MapLocation target = G.me;
             for (RobotInfo bot : G.allyRobots) {
-                target = target.subtract(G.me.directionTo(bot.getLocation()));
+                target = target.subtract(G.me.directionTo(bot.location));
             }
             for (int i = 8; --i >= 0;) {
                 if (!G.rc.canMove(G.DIRECTIONS[i])) {
