@@ -13,7 +13,7 @@ public class Motion {
 
     public static Direction lastMoveDir = Direction.CENTER;
     // each location is length 8, divide the distance from the end by 8 to get number of movements ago
-    private static final StringBuilder lastVisitedLocs = new StringBuilder();
+    private static final ZMonotonicLocationSet lastVisitedLocs = new ZMonotonicLocationSet();
     // each length is always 1 since it's the direction ordinal
     private static final StringBuilder lastLookingDirs = new StringBuilder();
 
@@ -401,9 +401,9 @@ public class Motion {
                 scores[i] = -1000;
             } else {
                 // cownav (don't revisit locations)
-                int index = lastVisitedLocs.lastIndexOf(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]).toString());
+                int index = lastVisitedLocs.distanceSince(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]));
                 // divide by 8 to get turns
-                if (index != -1 && (lastVisitedLocs.length() - index) / 8 < MICRO_REVISIT_SEARCH_SIZE) {
+                if (index != -1 && index < MICRO_REVISIT_SEARCH_SIZE) {
                     scores[i] -= MICRO_REVISIT_PENALTY;
                 }
                 // discourage digging, move to a clear tile in a similar direction to save cheese
@@ -675,11 +675,7 @@ public class Motion {
             lastMoveDir = dir;
             G.updateInfos();
             POI.update();
-            lastVisitedLocs.append(G.me.toString());
-            switch (lastVisitedLocs.length() % 8) {
-                case 6 -> lastVisitedLocs.append("  ");
-                case 7 -> lastVisitedLocs.append(" ");
-            }
+            lastVisitedLocs.add(G.me);
             return true;
         }
         return false;

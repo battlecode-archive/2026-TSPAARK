@@ -294,6 +294,12 @@ public class RatKirk {
             remoteMinePairValidCounter = 0;
             potentialNewKingLocation = null;
         }
+
+        // symmetry sync
+        int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
+        int newSymmetrySync = (POI.knownSymmetry + 1) << 3 | (POI.symmetry[0] ? 1 : 0) << 2 | (POI.symmetry[1] ? 1 : 0) << 1 | (POI.symmetry[0] ? 1 : 0);
+        if (currentSymmetrySync != newSymmetrySync)
+            G.rc.writeSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG, newSymmetrySync);
     }
 
     private static MapLocation getNewKingLocationCodegen() throws GameActionException {

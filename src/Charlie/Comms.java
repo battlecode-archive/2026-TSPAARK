@@ -21,7 +21,7 @@ public class Comms {
 
     public static class ArrayLocation {
         /**
-         * King locations<br>
+         * King locations.<br>
          * - 1 bit flag, 8 bit location
          */
         public static final int KING_LOCATION_START = 0;
@@ -47,6 +47,11 @@ public class Comms {
          * Target soldier count broadcast by the king.
          */
         public static final int TARGET_SOLDIER_COUNT = 18;
+        /**
+         * Symmetry flag. Kings write and sync their symmetry with this<br>
+         * - 2 bits known symmetry (0 being unknown, 1-3 being symmetry types), 3 bits possible symmetry
+         */
+        public static final int SYMMETRY_FLAG = 19;
     }
 
     // global array helpers
@@ -58,6 +63,7 @@ public class Comms {
 
     public static void updateTurn() throws GameActionException {
         squeakCount = 0;
+        final boolean isBabyRat = G.rc.getType() == UnitType.BABY_RAT;
 
         // read king locations every 3 rounds
         if (G.round % 3 == 1) {
@@ -74,7 +80,7 @@ public class Comms {
         }
 
         // update cheese mines from global array only if baby rat
-        if (G.rc.getType() == UnitType.BABY_RAT) {
+        if (isBabyRat) {
             // cheese mines get rotated through array each turn
             for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
                 int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
@@ -84,6 +90,24 @@ public class Comms {
                     POI.addCheeseMine(new MapLocation(mineX & 0b111111, mineY), false);
                     // Do NOT add to G.newCheeseMineQueue as it came from the king
                 }
+            }
+        }
+
+        // sync symmetry from array
+        int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
+        if (currentSymmetrySync > 0 && POI.knownSymmetry == -1) {
+            // if it's 0 it's probably uninitialized
+            int knownSymmetry = (currentSymmetrySync >> 3) - 1;
+            if (knownSymmetry > 0) {
+                POI.onKnownSymmetry(knownSymmetry);
+                G.indicatorString.append("!ARR_SYM! ");
+            } else {
+                if (POI.symmetry[0] != (POI.symmetry[0] = (currentSymmetrySync & 0b100) > 0))
+                    POI.predictedCheeseMines[0].clear();
+                if (POI.symmetry[1] != (POI.symmetry[1] = (currentSymmetrySync & 0b010) > 0))
+                    POI.predictedCheeseMines[1].clear();
+                if (POI.symmetry[2] != (POI.symmetry[2] = (currentSymmetrySync & 0b001) > 0))
+                    POI.predictedCheeseMines[2].clear();
             }
         }
 
@@ -100,7 +124,7 @@ public class Comms {
                     case MessageType.MINE -> {
                         int data = extractMessageData(message);
                         MapLocation loc = unpackLocation12(data);
-                        POI.addCheeseMine(loc, true);
+                        POI.addCheeseMine(loc, isBabyRat);
                         // encoded symmetry data in all infos
                         readSymmetryInfo(data);
                     }
@@ -111,7 +135,7 @@ public class Comms {
                         nearbyKingNuclei.add(squeak.getSource());
                     }
                     case MessageType.DUAL_MINE_LOCATION -> {
-                        if (G.rc.getType() == UnitType.RAT_KING) {
+                        if (!isBabyRat) {
                             if (G.rc.readSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS) == 0) {
                                 G.rc.writeSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS, 1);
                                 MapLocation loc = unpackLocation12(extractMessageData(message));
@@ -132,12 +156,17 @@ public class Comms {
     private static void readSymmetryInfo(int data) {
         int symmetry = (data >> 12) - 1;
         if (symmetry != -1) {
-            if (POI.knownSymmetry != -1 && symmetry != POI.knownSymmetry) {
-                System.err.println("OH NO SYMMETRY MISMATCH");
-                G.rc.setTimelineMarker("Mismatch symmetry: " + POI.knownSymmetry + " v " + symmetry, 255, 255, 0);
-                G.indicatorString.append("Mismatch symmetry ").append(POI.knownSymmetry).append(" v ").append(symmetry).append(' ');
+            // if (POI.knownSymmetry != -1 && symmetry != POI.knownSymmetry) {
+            // System.err.println("OH NO SYMMETRY MISMATCH");
+            // G.rc.setTimelineMarker("Mismatch symmetry: " + POI.knownSymmetry + " v " + symmetry, 255, 255,
+            // 0);
+            // G.indicatorString.append("Mismatch symmetry ").append(POI.knownSymmetry).append(" v
+            // ").append(symmetry).append(' ');
+            // }
+            if (POI.knownSymmetry == -1) {
+                POI.onKnownSymmetry(symmetry);
+                G.indicatorString.append("COMM_!SYM! ");
             }
-            POI.onKnownSymmetry(symmetry);
         }
     }
 

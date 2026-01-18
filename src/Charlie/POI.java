@@ -29,8 +29,6 @@ public class POI {
             new ZIterableLocationSet(),
             new ZIterableLocationSet()
     };
-    // debug only
-    private static final ZArrayList<MapLocation[]> predictedCheeseMinePairsDebug = new ZArrayList<>();
 
     // the moment a symmetry is ruled out we must spread the info!!!
 
@@ -41,8 +39,7 @@ public class POI {
     }
 
     // prevents re-processing locations we've seen before
-    private static final ZLocationSet symmetryCheckedLocs = new ZLocationSet();
-
+    private static final ZMonotonicLocationSet symmetryCheckedLocs = new ZMonotonicLocationSet();
 
     /** Updates map info on move */
     public static void update() throws GameActionException {
@@ -119,11 +116,28 @@ public class POI {
     /** Process symmetries and consolidate opponent tracking at the end of the turn */
     public static void updateEndTurn() throws GameActionException {
         if (knownSymmetry == -1) {
-            int symmetryCount = 0;
-            int sym = -1;
-            symmetry[0] = symmetry[0] && isSymmetryValid(0) && (symmetryCount++ + (sym = 0) >= 0);
-            symmetry[1] = symmetry[1] && isSymmetryValid(1) && (symmetryCount++ + (sym = 1) >= 0);
-            symmetry[2] = symmetry[2] && isSymmetryValid(2) && (symmetryCount++ + (sym = 2) >= 0);
+            int symmetryCount = 0, sym = -1;
+            if (symmetry[0]) {
+                if (symmetry[0] = isSymmetryValid(0)) {
+                    symmetryCount++;
+                    sym = 0;
+                } else
+                    predictedCheeseMines[0].clear();
+            }
+            if (symmetry[1]) {
+                if (symmetry[1] = isSymmetryValid(1)) {
+                    symmetryCount++;
+                    sym = 1;
+                } else
+                    predictedCheeseMines[1].clear();
+            }
+            if (symmetry[2]) {
+                if (symmetry[2] = isSymmetryValid(2)) {
+                    symmetryCount++;
+                    sym = 2;
+                } else
+                    predictedCheeseMines[2].clear();
+            }
             if (symmetryCount == 1) {
                 onKnownSymmetry(sym);
                 G.indicatorString.append("!SYM! ");
@@ -138,6 +152,7 @@ public class POI {
             for (MapLocation mine : newCheeseMineQueue) {
                 G.rc.setIndicatorDot(mine, 0, 255, 180);
             }
+            // predictedCheeseMines shouldn't be used if their symmetry is false
             for (MapLocation mine : predictedCheeseMines[0]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTH), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
@@ -205,7 +220,6 @@ public class POI {
         predictedCheeseMines[0].clear();
         predictedCheeseMines[1].clear();
         predictedCheeseMines[2].clear();
-        predictedCheeseMinePairsDebug.clear();
     }
 
     /** Checks if a symmetry is valid - ONLY IN VISIBLE AREAS */
