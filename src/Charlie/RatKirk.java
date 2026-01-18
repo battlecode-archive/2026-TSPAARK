@@ -44,7 +44,6 @@ public class RatKirk {
     }
 
     private static Mode mode = Mode.EXPLORE;
-    public static int bonusTargetRats = 0;
     private static int targetSoldierCount;
 
     public static void run() throws GameActionException {
@@ -94,12 +93,6 @@ public class RatKirk {
     private static MapLocation potentialNewKingLocation = null;
 
     private static void runPre() throws GameActionException {
-        if (Comms.kingCount > 1) {
-            bonusTargetRats = (Comms.kingCount - 1) * 8;
-        } else {
-            bonusTargetRats = 0;
-        }
-
         if (G.round <= G.roundSpawned + 1) {
             // This is our first turn as a king. Stop the spam.
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
@@ -122,7 +115,7 @@ public class RatKirk {
         } else {
             targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
         }
-        targetSoldierCount += bonusTargetRats;
+        targetSoldierCount += (Comms.kingCount - 1) * 8;
         G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
 
         tryPickupCheese();
@@ -300,6 +293,13 @@ public class RatKirk {
         int newSymmetrySync = (POI.knownSymmetry + 1) << 3 | (POI.symmetry[0] ? 1 : 0) << 2 | (POI.symmetry[1] ? 1 : 0) << 1 | (POI.symmetry[0] ? 1 : 0);
         if (currentSymmetrySync != newSymmetrySync)
             G.rc.writeSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG, newSymmetrySync);
+
+        // opponent sync
+        int row = G.round % 5;
+        int r = row * 5;
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | POI.opponentSectors[r++] & 0b11111);
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
     }
 
     private static MapLocation getNewKingLocationCodegen() throws GameActionException {

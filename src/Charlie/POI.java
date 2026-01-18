@@ -189,7 +189,13 @@ public class POI {
 
         // update opponent tracking fully
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
-        opponentSectors[sector] += G.opponentRobots.size();
+        try {
+            opponentSectors[sector] += G.opponentRobots.size();
+        } catch (IndexOutOfBoundsException e) {
+            String a = String.format("ERR %d %s [%d, %d] [%d, %d]", sector, G.me.toString(), sectorWidth, sectorHeight, G.me.x / sectorWidth, G.me.y / sectorHeight, 5 * (G.me.y / sectorHeight));
+            System.err.println(a);
+            G.indicatorString.append(a);
+        }
         if (G.opponentKings.size() > 0)
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
         opponentSectors[0] -= opponentSectors[0] / OPPONENT_SECTOR_DECAY_FAC;
@@ -410,28 +416,18 @@ public class POI {
     private static int opponentSectorRow = 0;
 
     public static void mergeOpponentTracking(int message) {
-        int row = message >> 25;
-        opponentSectors[row] += message & 0xF;
-        opponentSectors[row + 1] += (message >> 4) & 0xF;
-        opponentSectors[row + 2] += (message >> 8) & 0xF;
-        opponentSectors[row + 3] += (message >> 12) & 0xF;
-        opponentSectors[row + 4] += (message >> 16) & 0xF;
-        // TODO: massive switch optimization
-        if ((message & 0b100000000000000000000) > 0) {
-            opponentKings[row] = OPPONENT_KING_SECTOR_TIMER;
-        }
-        if ((message & 0b1000000000000000000000) > 0) {
-            opponentKings[row + 1] = OPPONENT_KING_SECTOR_TIMER;
-        }
-        if ((message & 0b10000000000000000000000) > 0) {
-            opponentKings[row + 2] = OPPONENT_KING_SECTOR_TIMER;
-        }
-        if ((message & 0b100000000000000000000000) > 0) {
-            opponentKings[row + 3] = OPPONENT_KING_SECTOR_TIMER;
-        }
-        if ((message & 0b1000000000000000000000000) > 0) {
-            opponentKings[row + 4] = OPPONENT_KING_SECTOR_TIMER;
-        }
+        int row = (message >> 25) * 5;
+        int sector, r = row;
+        // I wouldn't know if this were bugged it's too unreadable
+        if (((sector = (message & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0) || ((sector = ((message >> 4) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0)
+                || ((sector = ((message >> 8) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0) || ((sector = ((message >> 12) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0)
+                || ((sector = ((message >> 16) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r] = sector) < 0))
+            ;
+        r = row;
+        if (((message & 0b100000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0) || ((message & 0b1000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0)
+                || ((message & 0b10000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0) || ((message & 0b100000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0)
+                || ((message & 0b1000000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0))
+            ;
     }
 
     /** Squeak POI info at the end of the round */
@@ -445,14 +441,14 @@ public class POI {
                 // there's 7 bits left over but idk what to put
             } else {
                 opponentSectorRow %= 5;
-                // 4 bits for each column (with a cap at 16) - 20
+                int r = opponentSectorRow * 5;
+                // 4 bits for each column (divided by 4 with a cap at 16) - 20
                 // also a 1 bit flag for each column of king - 5
                 // 3 bits for sector row - 3
-                // wrapping behavior is fine, it means less snowballing
-                int opponentData = (opponentSectors[opponentSectorRow + 4] & 0xF) << 16 | (opponentSectors[opponentSectorRow + 3] & 0xF) << 12 | (opponentSectors[opponentSectorRow + 2] & 0xF) << 8 | (opponentSectors[opponentSectorRow + 1] & 0xF) << 4
-                        | (opponentSectors[opponentSectorRow] & 0xF);
-                int kingData = (opponentKings[opponentSectorRow + 4] > 0 ? 0b1000000000000000000000000 : 0) | (opponentKings[opponentSectorRow + 3] > 0 ? 0b100000000000000000000000 : 0)
-                        | (opponentKings[opponentSectorRow + 2] > 0 ? 0b10000000000000000000000 : 0) | (opponentKings[opponentSectorRow + 1] > 0 ? 0b1000000000000000000000 : 0) | (opponentKings[opponentSectorRow] > 0 ? 0b100000000000000000000 : 0);
+                int opponentData =
+                        Math.min(opponentSectors[r + 4] / 4, 15) << 16 | Math.min(opponentSectors[r + 3] / 4, 15) << 12 | Math.min(opponentSectors[r + 2] / 4, 15) << 8 | Math.min(opponentSectors[r + 1] / 4, 15) << 4 | Math.min(opponentSectors[r] / 4, 15);
+                int kingData = (opponentKings[r + 4] > 0 ? 0b1000000000000000000000000 : 0) | (opponentKings[r + 3] > 0 ? 0b100000000000000000000000 : 0) | (opponentKings[r + 2] > 0 ? 0b10000000000000000000000 : 0)
+                        | (opponentKings[r + 1] > 0 ? 0b1000000000000000000000 : 0) | (opponentKings[r] > 0 ? 0b100000000000000000000 : 0);
                 Comms.squeak(Comms.constructMessage(Comms.MessageType.OPPONENT, opponentSectorRow << 25 | kingData | opponentData));
                 // total 28 bits, exactly the limit
             }
