@@ -145,6 +145,13 @@ public class ZRingBuffer<T> implements Iterable<T> {
         return removeStart();
     }
 
+    /** Empty the list */
+    public void clear() {
+        length = 0;
+        start = 0;
+        end = 0;
+    }
+
     /** The current length of the list */
     public int size() {
         return length;

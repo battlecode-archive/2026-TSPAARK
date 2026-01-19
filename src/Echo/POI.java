@@ -219,8 +219,6 @@ public class POI {
         opponentKings[r++]--;
         opponentKings[r++]--;
 
-        spreadPOIInfo();
-
         if (ENABLE_INDICATORS) {
             for (MapLocation mine : cheeseMines) {
                 G.rc.setIndicatorDot(mine, 0, 180, 255);
@@ -379,6 +377,25 @@ public class POI {
     private static int mineSqueakIndex = 0;
     private static int opponentSectorRow = 0;
 
+    public static int getSymmetryBitmask() {
+        return (knownSymmetry + 1) << 3 | (symmetry[0] ? 0b1 : 0) | (symmetry[1] ? 0b10 : 0) | (symmetry[2] ? 0b100 : 0);
+    }
+
+    public static void mergeSymmetryBitmask(int bits) {
+        int known = (bits >> 3) - 1;
+        if (known != -1 && POI.knownSymmetry == -1) {
+            onKnownSymmetry(known);
+            G.indicatorString.append("!COMM_SYM! ");
+        } else {
+            if (symmetry[0] && !(symmetry[0] = (bits & 0b1) > 0))
+                predictedCheeseMines[0].clear();
+            if (symmetry[1] && !(symmetry[1] = (bits & 0b10) > 0))
+                predictedCheeseMines[1].clear();
+            if (symmetry[2] && !(symmetry[2] = (bits & 0b100) > 0))
+                predictedCheeseMines[2].clear();
+        }
+    }
+
     public static void mergeOpponentTracking(int message) {
         int row = (message >> 25) * 5;
         int sector, r = row;
@@ -394,16 +411,17 @@ public class POI {
             ;
     }
 
-    /** Squeak POI info at the end of the round */
+    /** Squeak POI info at the end of the round (only soldiers call this) */
     public static void spreadPOIInfo() {
         if (Comms.canSqueak()) {
-            // all POI info will contain 2 bits of symmetry (0-3) with 0 being nothing and 1-3 being symmetries
-            if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty()) {
+            if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty() && G.round % 2 == 0) {
                 mineSqueakIndex %= newCheeseMineQueue.size();
-                int message = (knownSymmetry + 1) << 12 | Comms.packLocation12(newCheeseMineQueue.get(mineSqueakIndex++));
+                // 12 bits for mine location
+                // 5-bit bitmask for symmetry
+                int message = getSymmetryBitmask() << 12 | Comms.packLocation12(newCheeseMineQueue.get(mineSqueakIndex++));
                 Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
-                // there's 7 bits left over but idk what to put
-            } else if (G.rc.getType() == UnitType.BABY_RAT) {
+                // what to do with last 11 bits
+            } else {
                 opponentSectorRow %= 5;
                 int r = opponentSectorRow * 5;
                 // 4 bits for each column (divided by 4 with a cap at 16) - 20

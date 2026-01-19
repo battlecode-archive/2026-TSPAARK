@@ -147,8 +147,7 @@ public class Comms {
                         int data = extractMessageData(message);
                         MapLocation loc = unpackLocation12(data);
                         POI.addCheeseMine(loc, isBabyRat);
-                        // encoded symmetry data in all infos
-                        readSymmetryInfo(data);
+                        POI.mergeSymmetryBitmask(data >> 12);
                     }
                     case MessageType.OPPONENT -> {
                         POI.mergeOpponentTracking(extractMessageData(message));
@@ -171,15 +170,6 @@ public class Comms {
                     G.rc.setIndicatorLine(G.me, squeak.getSource(), 255, 255, 255 - extractMessageType(message) * 64);
                 }
             }
-        }
-    }
-
-    // symmetry information is added to most squeak messages
-    private static void readSymmetryInfo(int data) {
-        int symmetry = (data >> 12) - 1;
-        if (symmetry != -1 && POI.knownSymmetry == -1) {
-            POI.onKnownSymmetry(symmetry);
-            G.indicatorString.append("COMM_!SYM! ");
         }
     }
 

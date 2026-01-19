@@ -11,7 +11,7 @@ public class RatKing {
     private enum Mode {
         /**
          * Default state. Active when no cats or enemy rats are detected.<br>
-         * - Spawns Baby Rats up to a limit (12 before round 200, 8 after)<br>
+         * - Spawns Baby Rats up to a limit (decided based on round number and economy)<br>
          * - Builds a 3-tile wide dirt wall if a cat was sighted in the last 50 rounds
          */
         EXPLORE(0, 255, 0, "EXPL"), // lime

@@ -176,7 +176,6 @@ public class RatSoldier {
     }
 
     private static void runComms() throws GameActionException {
-
         newKingBroadcastX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         newKingBroadcastY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
     }
@@ -622,11 +621,6 @@ public class RatSoldier {
                 if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
                     G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
                 }
-            }
-            // Squeak new mine locations
-            if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
-                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
             }
         }
         Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
@@ -1513,6 +1507,8 @@ public class RatSoldier {
             // try to form
             if (G.rc.canBecomeRatKing()) {
                 G.rc.becomeRatKing();
+                // the queue is useless now
+                POI.newCheeseMineQueue.clear();
             }
             G.indicatorString.append("IS_NUCLEUS ");
             if (ENABLE_INDICATORS) {
@@ -1610,11 +1606,6 @@ public class RatSoldier {
             if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
                 G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
             }
-            // Squeak new mine locations
-            if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
-                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
-            }
         }
     }
 
@@ -1707,8 +1698,16 @@ public class RatSoldier {
     private static void runPost() throws GameActionException {
         tryPickupCheese();
 
-        // combat info takes priority over POI, so spreading it here blocks later POI update
+        // combat info takes priority
         broadcastCombatInfo();
+        // also try to transfer info to kings if possible
+        if (G.me.distanceSquaredTo(kingLocation) <= 12 && Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
+            // 12 bit loc, 3 bit symmetry mask, 2 bit known symmetry
+            int message = POI.getSymmetryBitmask() << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
+        }
+        // POI is lowest priority
+        POI.spreadPOIInfo();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
