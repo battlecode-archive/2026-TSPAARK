@@ -3,7 +3,7 @@ package Charlie;
 import battlecode.common.*;
 
 public class POI {
-    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_INDICATORS = true;
     public static final boolean ENABLE_SECTOR_GRID = false;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
 
@@ -81,6 +81,13 @@ public class POI {
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
         // put at beginning so it doesnt go over everything
         if (ENABLE_SECTOR_GRID) {
+            MapLocation loc;
+            for (int i = 25; --i >= 0;) {
+                loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
+                if (opponentKings[i] > 0)
+                    G.rc.setIndicatorDot(loc, 255, 0, 100);
+                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
+            }
             for (int i = 5; --i >= 0;) {
                 G.rc.setIndicatorLine(new MapLocation(0, i * sectorHeight), new MapLocation(G.mapWidth - 1, i * sectorHeight), 0, 0, 50);
                 G.rc.setIndicatorLine(new MapLocation(i * sectorWidth, 0), new MapLocation(i * sectorWidth, G.mapHeight - 1), 0, 0, 50);
@@ -101,7 +108,7 @@ public class POI {
                 if (!symmetryCheckedLocs.contains(loc) && G.rc.onTheMap(loc)) {
                     info = G.mapData[loc.y * G.mapWidth + loc.x];
                     if (info.hasCheeseMine()) {
-                        addCheeseMine(loc, true);
+                        addCheeseMine(loc, false);
                     }
                     if (info.isWall()) {
                         walls[loc.y] |= 0b1L << loc.x;
@@ -230,13 +237,6 @@ public class POI {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTHEAST), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
             }
-            MapLocation loc;
-            for (int i = 25; --i >= 0;) {
-                loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
-                if (opponentKings[i] > 0)
-                    G.rc.setIndicatorDot(loc, 255, 0, 100);
-                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
-            }
             if (ENABLE_SECTOR_STRINGS) {
                 G.indicatorString.append("SEC={[");
                 for (int i = 25; --i >= 0;) {
@@ -254,13 +254,13 @@ public class POI {
     // symmetry
 
     /** Try to add a new cheese mine and try to predict symmetry locations */
-    public static void addCheeseMine(MapLocation loc, boolean fromSensing) throws GameActionException {
+    public static void addCheeseMine(MapLocation loc, boolean isNewInfo) throws GameActionException {
         if (cheeseMines.add(loc)) {
             // previously undiscovered
             mines[loc.y] |= 0b1L << loc.x;
             explored[loc.y] |= 0b1L << loc.x; // mark as explored to clear symmetries faster
-            if (fromSensing) {
-                // don't if read from kings
+            if (isNewInfo) {
+                // new mine from vision and not comms
                 newCheeseMineQueue.offer(loc);
                 seenNewCheeseMine = true;
             }

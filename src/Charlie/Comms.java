@@ -84,17 +84,13 @@ public class Comms {
             }
         }
 
-        // update cheese mines from global array only if baby rat
-        if (isBabyRat) {
-            // cheese mines get rotated through array each turn
-            for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-                int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
-                int mineX = G.rc.readSharedArray(rIndex);
-                if (mineX > 0) { // 0 is no position
-                    int mineY = G.rc.readSharedArray(rIndex + 1);
-                    POI.addCheeseMine(new MapLocation(mineX & 0b111111, mineY), false);
-                    // Do NOT add to G.newCheeseMineQueue as it came from the king
-                }
+        // cheese mines get rotated through array each turn (rat king reads from it too)
+        for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+            int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
+            int mineX = G.rc.readSharedArray(rIndex);
+            if (mineX > 0) { // 0 is no position
+                int mineY = G.rc.readSharedArray(rIndex + 1);
+                POI.addCheeseMine(new MapLocation(mineX & 0b111111, mineY), false);
             }
         }
 
