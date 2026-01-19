@@ -166,7 +166,7 @@ public class RatSoldier {
         }
         runComms();
 
-        checkReturnKingDualMineConditions();
+        // checkReturnKingDualMineConditions();
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
