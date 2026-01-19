@@ -36,6 +36,8 @@ public class POI {
     public static int knownSymmetry = -1;
     // prevents re-processing locations we've seen before
     private static final ZMonotonicLocationSet symmetryCheckedLocs = new ZMonotonicLocationSet();
+    /** The number of tiles we've seen in total */
+    public static int exploredArea = 0;
 
     /** Predicted locations from symmetry. If a symmetry is invalid its set will be empty. */
     public static final ZIndexableLocationSet[] predictedCheeseMines = new ZIndexableLocationSet[] {
@@ -116,6 +118,7 @@ public class POI {
                     // just do this for now
                     explored[loc.y] |= 0b1L << loc.x;
                     symmetryCheckedLocs.add(loc);
+                    exploredArea++;
                 }
             }
             // ok this is too complicated and not enough time
@@ -162,6 +165,7 @@ public class POI {
                     // + the location set should reduce computation of this part
                     explored[loc.y] |= 0b1L << loc.x;
                     symmetryCheckedLocs.add(loc);
+                    exploredArea++;
                 }
             }
         }
@@ -249,6 +253,12 @@ public class POI {
                 G.indicatorString.append("]} ");
             }
         }
+    }
+
+    // thing
+
+    public static double getExploredProportion() {
+        return exploredArea / G.mapArea;
     }
 
     // symmetry
