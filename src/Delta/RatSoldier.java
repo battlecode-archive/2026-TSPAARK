@@ -1062,9 +1062,9 @@ public class RatSoldier {
     }
 
     private static void doThrowMicro() throws GameActionException {
-        // if (!G.rc.isActionReady()) {
-        // return;
-        // }
+         if (!G.rc.isActionReady()) {
+            return;
+         }
         // I will assume the rat is already being carried.
 
         Direction bestDir = null;
