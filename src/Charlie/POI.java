@@ -34,10 +34,10 @@ public class POI {
     private static final ZMonotonicLocationSet symmetryCheckedLocs = new ZMonotonicLocationSet();
 
     /** Predicted locations from symmetry to try and explore */
-    public static final ZIterableLocationSet[] predictedCheeseMines = new ZIterableLocationSet[] {
-            new ZIterableLocationSet(),
-            new ZIterableLocationSet(),
-            new ZIterableLocationSet()
+    public static final ZIndexableLocationSet[] predictedCheeseMines = new ZIndexableLocationSet[] {
+            new ZIndexableLocationSet(),
+            new ZIndexableLocationSet(),
+            new ZIndexableLocationSet()
     };
 
     // lower is faster
@@ -297,28 +297,20 @@ public class POI {
                 newCheeseMineQueue.offer(loc);
                 seenNewCheeseMine = true;
             }
-            // rats will maybe go to these?
-            switch (knownSymmetry) {
-                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1), fromSensing);
-                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y), fromSensing);
-                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1), fromSensing);
-                default -> {
-                    if (symmetry[0]) {
-                        MapLocation loc2 = new MapLocation(loc.x, G.mapHeight - loc.y - 1);
-                        if (!cheeseMines.contains(loc2))
-                            predictedCheeseMines[0].add(loc2);
-                    }
-                    if (symmetry[1]) {
-                        MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, loc.y);
-                        if (!cheeseMines.contains(loc2))
-                            predictedCheeseMines[1].add(loc2);
-                    }
-                    if (symmetry[2]) {
-                        MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1);
-                        if (!cheeseMines.contains(loc2))
-                            predictedCheeseMines[2].add(loc2);
-                    }
-                }
+            if (symmetry[0]) {
+                MapLocation loc2 = new MapLocation(loc.x, G.mapHeight - loc.y - 1);
+                if (!cheeseMines.contains(loc2))
+                    predictedCheeseMines[0].add(loc2);
+            }
+            if (symmetry[1]) {
+                MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, loc.y);
+                if (!cheeseMines.contains(loc2))
+                    predictedCheeseMines[1].add(loc2);
+            }
+            if (symmetry[2]) {
+                MapLocation loc2 = new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1);
+                if (!cheeseMines.contains(loc2))
+                    predictedCheeseMines[2].add(loc2);
             }
             predictedCheeseMines[0].remove(loc);
             predictedCheeseMines[1].remove(loc);
