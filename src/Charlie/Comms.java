@@ -116,23 +116,25 @@ public class Comms {
             }
         }
 
-        // sync opponent locations every 2 rounds
-        int opponentA = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START);
-        int opponentB = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1);
-        int opponentC = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2);
-        int sectorRow = (opponentA >> 5) * 5;
-        int sector;
-        // im not using the unreadable mess lol
-        if ((sector = (opponentA & 0b11111)) > POI.opponentSectors[sectorRow])
-            POI.opponentSectors[sectorRow++] = sector;
-        if ((sector = (opponentB >> 5)) > POI.opponentSectors[sectorRow])
-            POI.opponentSectors[sectorRow++] = sector;
-        if ((sector = (opponentB & 0b11111)) > POI.opponentSectors[sectorRow])
-            POI.opponentSectors[sectorRow++] = sector;
-        if ((sector = (opponentC >> 5)) > POI.opponentSectors[sectorRow])
-            POI.opponentSectors[sectorRow++] = sector;
-        if ((sector = (opponentC & 0b11111)) > POI.opponentSectors[sectorRow])
-            POI.opponentSectors[sectorRow++] = sector;
+        // sync opponent locations every 3 rounds
+        if (G.round % 2 == 1) {
+            int opponentA = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START);
+            int opponentB = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1);
+            int opponentC = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2);
+            int sectorRow = (opponentA >> 5) * 5;
+            int sector;
+            // im not using the unreadable mess lol
+            if ((sector = (opponentA & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentB >> 5)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentB & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentC >> 5)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentC & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+        }
 
         // read a bunch of squeaks
         nearbyKingNuclei.clear();

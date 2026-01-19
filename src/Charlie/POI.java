@@ -44,6 +44,7 @@ public class POI {
             new ZIndexableLocationSet()
     };
 
+    // decay happens once every 25 turns so this is a bit weird
     public static final int OPPONENT_SECTOR_GROW_RATE = 2; // OPTNET_PARAM
     public static final int OPPONENT_SECTOR_DECAY_RATE = 1; // OPTNET_PARAM
     public static final int OPPONENT_KING_SECTOR_TIMER = 50; // OPTNET_PARAM
@@ -197,18 +198,15 @@ public class POI {
         opponentSectors[sector] += G.opponentRobots.size() * OPPONENT_SECTOR_GROW_RATE;
         if (G.opponentKings.size() > 0)
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
-        // ok fine only 1/5
-        int r = (G.round % 5) * 5;
+        // stupidly slow decay
+        int r = G.round % 25;
         opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        opponentKings[--r]--;
-        opponentKings[--r]--;
-        opponentKings[--r]--;
-        opponentKings[--r]--;
-        opponentKings[--r]--;
+        r = (G.round % 5) * 5;
+        opponentKings[r++]--;
+        opponentKings[r++]--;
+        opponentKings[r++]--;
+        opponentKings[r++]--;
+        opponentKings[r++]--;
 
         spreadPOIInfo();
 
