@@ -3,8 +3,8 @@ package Charlie;
 import battlecode.common.*;
 
 public class POI {
-    public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_SECTOR_GRID = true;
+    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_SECTOR_GRID = false;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
 
     // * Known cheese mines are CYAN
@@ -393,7 +393,7 @@ public class POI {
                 int message = (knownSymmetry + 1) << 12 | Comms.packLocation12(newCheeseMineQueue.get(mineSqueakIndex++));
                 Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
                 // there's 7 bits left over but idk what to put
-            } else {
+            } else if (G.rc.getType() == UnitType.BABY_RAT) {
                 opponentSectorRow %= 5;
                 int r = opponentSectorRow * 5;
                 // 4 bits for each column (divided by 4 with a cap at 16) - 20
