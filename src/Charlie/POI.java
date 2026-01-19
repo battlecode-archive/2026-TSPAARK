@@ -4,8 +4,8 @@ import battlecode.common.*;
 
 public class POI {
     public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_SECTOR_GRID = true;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
-    public static final boolean ENABLE_SECTOR_GRID = false;
 
     // * Known cheese mines are CYAN
     // * New cheese mines in queue are TURQUOISE
@@ -44,8 +44,8 @@ public class POI {
             new ZIndexableLocationSet()
     };
 
-    // lower is faster
-    public static final int OPPONENT_SECTOR_DECAY_FAC = 4; // OPTNET_PARAM
+    public static final int OPPONENT_SECTOR_GROW_RATE = 2; // OPTNET_PARAM
+    public static final int OPPONENT_SECTOR_DECAY_RATE = 1; // OPTNET_PARAM
     public static final int OPPONENT_KING_SECTOR_TIMER = 50; // OPTNET_PARAM
 
     /**
@@ -194,16 +194,16 @@ public class POI {
 
         // update opponent tracking fully
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
-        opponentSectors[sector] += G.opponentRobots.size();
+        opponentSectors[sector] += G.opponentRobots.size() * OPPONENT_SECTOR_GROW_RATE;
         if (G.opponentKings.size() > 0)
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
         // ok fine only 1/5
         int r = (G.round % 5) * 5;
-        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
         opponentKings[--r]--;
         opponentKings[--r]--;
         opponentKings[--r]--;
@@ -232,9 +232,12 @@ public class POI {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTHEAST), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
             }
+            MapLocation loc;
             for (int i = 25; --i >= 0;) {
+                loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
                 if (opponentKings[i] > 0)
-                    G.rc.setIndicatorDot(new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight), 255, 0, 100);
+                    G.rc.setIndicatorDot(loc, 255, 0, 100);
+                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
             }
             if (ENABLE_SECTOR_STRINGS) {
                 G.indicatorString.append("SEC={[");
