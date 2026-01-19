@@ -13,7 +13,7 @@ public class Motion {
 
     public static Direction lastMoveDir = Direction.CENTER;
     // each location is length 8, divide the distance from the end by 8 to get number of movements ago
-    private static final StringBuilder lastVisitedLocs = new StringBuilder();
+    private static final ZMonotonicLocationSet lastVisitedLocs = new ZMonotonicLocationSet();
     // each length is always 1 since it's the direction ordinal
     private static final StringBuilder lastLookingDirs = new StringBuilder();
 
@@ -68,7 +68,7 @@ public class Motion {
         if (G.rc.isMovementReady()) {
             MapLocation target = G.me;
             for (RobotInfo bot : G.allyRobots) {
-                target = target.subtract(G.me.directionTo(bot.getLocation()));
+                target = target.subtract(G.me.directionTo(bot.location));
             }
             for (int i = 8; --i >= 0;) {
                 if (!G.rc.canMove(G.DIRECTIONS[i])) {
@@ -84,7 +84,7 @@ public class Motion {
                     lastRandomSpread = G.rc.adjacentLocation(G.DIRECTIONS[ZRandom.rand() & 7]);
                     moveRandomly();
                 } else {
-                    Direction direction = bug2Helper(G.me, lastRandomSpread, BugMode.TOWARDS, 0, 0);
+                    Direction direction = com1Helper(G.me, lastRandomSpread, BugMode.TOWARDS, 0, 0);
                     // Direction direction = G.me.directionTo(target); // i have no idea what this accomplishes
                     if (microMove(m, direction, target)) {
                         lastRandomSpread = lastRandomSpread.add(direction);
@@ -94,7 +94,7 @@ public class Motion {
                     }
                 }
             } else {
-                Direction direction = bug2Helper(G.me, target, BugMode.TOWARDS, 0, 0);
+                Direction direction = com1Helper(G.me, target, BugMode.TOWARDS, 0, 0);
                 if (microMove(m, direction, target)) {
                     lastRandomSpread = target;
                     lastRandomDir = direction;
@@ -124,7 +124,7 @@ public class Motion {
 
     public static void bugnavTowards(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
+            Direction d = com1Helper(G.me, dest, BugMode.TOWARDS, 0, 0);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -137,7 +137,7 @@ public class Motion {
 
     public static void bugnavAway(MapLocation dest, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AWAY, 0, 0);
+            Direction d = com1Helper(G.me, dest, BugMode.AWAY, 0, 0);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -154,7 +154,7 @@ public class Motion {
 
     public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws GameActionException {
         if (G.rc.isMovementReady()) {
-            Direction d = bug2Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
+            Direction d = com1Helper(G.me, dest, BugMode.AROUND, minRadiusSquared, maxRadiusSquared);
             microMove(m, d, dest);
         } else if (G.rc.isTurningReady()) {
             microMove(m, Direction.CENTER, dest);
@@ -174,7 +174,7 @@ public class Motion {
     private static MapLocation currentObstacle;
     private static StringBuilder visitedList = new StringBuilder();
 
-    public static Direction bug2Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws GameActionException {
+    public static Direction com1Helper(MapLocation me, MapLocation target, BugMode mode, int minCircleDistance1, int maxCircleDistance1) throws GameActionException {
         boolean stuck = true;
         for (int i = 8; --i >= 0;) {
             if (G.rc.canMove(G.DIRECTIONS[i])) {
@@ -188,7 +188,7 @@ public class Motion {
         }
 
         if (bugnavTarget == null || !bugnavTarget.equals(target) || bugnavMode != mode) {
-            bug2Reset();
+            com1Reset();
         }
         bugnavTarget = target;
         bugnavMode = mode;
@@ -200,13 +200,13 @@ public class Motion {
         switch (bugnavMode) {
             case BugMode.TOWARDS:
                 if (distanceToTarget < minDistanceToTarget) {
-                    bug2Reset();
+                    com1Reset();
                     minDistanceToTarget = distanceToTarget;
                 }
                 break;
             case BugMode.AWAY:
                 if (distanceToTarget > maxDistanceFromTarget) {
-                    bug2Reset();
+                    com1Reset();
                     maxDistanceFromTarget = distanceToTarget;
                 }
                 break;
@@ -216,12 +216,12 @@ public class Motion {
                 int dist = G.me.distanceSquaredTo(bugnavTarget);
                 if (dist < minCircleDistance) {
                     if (distanceToTarget > maxDistanceFromTarget) {
-                        bug2Reset();
+                        com1Reset();
                         maxDistanceFromTarget = distanceToTarget;
                     }
                 } else if (dist > maxCircleDistance) {
                     if (distanceToTarget < minDistanceToTarget) {
-                        bug2Reset();
+                        com1Reset();
                         minDistanceToTarget = distanceToTarget;
                     }
                 }
@@ -232,26 +232,26 @@ public class Motion {
 
         // break out of wall following if there's no more obstacle
         if (currentObstacle != null && canMove(G.me.directionTo(currentObstacle))) {
-            bug2Reset();
+            com1Reset();
         }
         // hey we've been here before!!!
         if (visitedList.indexOf("" + getBugState()) != -1) {
-            bug2Reset();
+            com1Reset();
         }
         visitedList.append("" + getBugState());
 
-        // what people think of when someone says "bug2"
-        Direction targetDirection = bug2GetTargetDirection();
+        // what people think of when someone says "bugnav"
+        Direction targetDirection = com1GetTargetDirection();
         if (currentObstacle == null) {
             if (canMove(targetDirection)) {
                 return targetDirection;
             }
-            bug2SetInitialWallFollow(targetDirection);
+            com1SetInitialWallFollow(targetDirection);
         }
-        return bug2FollowWall(true);
+        return com1FollowWall(true);
     }
 
-    public static void bug2Reset() {
+    public static void com1Reset() {
         minDistanceToTarget = Integer.MAX_VALUE;
         maxDistanceFromTarget = 0;
         obstacleOnRight = true;
@@ -259,7 +259,7 @@ public class Motion {
         visitedList = new StringBuilder();
     }
 
-    public static Direction bug2GetTargetDirection() throws GameActionException {
+    public static Direction com1GetTargetDirection() throws GameActionException {
         if (G.me.equals(bugnavTarget)) {
             if (bugnavMode == BugMode.AROUND) {
                 return Direction.EAST;
@@ -292,7 +292,7 @@ public class Motion {
         }
     }
 
-    public static void bug2SetInitialWallFollow(Direction forward) throws GameActionException {
+    public static void com1SetInitialWallFollow(Direction forward) throws GameActionException {
         Direction left = forward.rotateLeft();
         for (int i = 8; --i >= 0 && !canMoveSolidBots(left); left = left.rotateLeft());
 
@@ -322,7 +322,7 @@ public class Motion {
         }
     }
 
-    public static Direction bug2FollowWall(boolean canRotate) throws GameActionException {
+    public static Direction com1FollowWall(boolean canRotate) throws GameActionException {
         // this actually moves currentObstacle to just ahead of the bot
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
@@ -334,7 +334,7 @@ public class Motion {
             MapLocation location = G.rc.adjacentLocation(direction);
             if (canRotate && !G.rc.onTheMap(location)) {
                 obstacleOnRight = !obstacleOnRight;
-                return bug2FollowWall(false);
+                return com1FollowWall(false);
             }
 
             if (G.rc.onTheMap(location) && !G.rc.canMove(direction)) {
@@ -401,9 +401,9 @@ public class Motion {
                 scores[i] = -1000;
             } else {
                 // cownav (don't revisit locations)
-                int index = lastVisitedLocs.lastIndexOf(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]).toString());
+                int index = lastVisitedLocs.distanceSince(G.rc.adjacentLocation(G.ALL_DIRECTIONS[i]));
                 // divide by 8 to get turns
-                if (index != -1 && (lastVisitedLocs.length() - index) / 8 < MICRO_REVISIT_SEARCH_SIZE) {
+                if (index != -1 && index < MICRO_REVISIT_SEARCH_SIZE) {
                     scores[i] -= MICRO_REVISIT_PENALTY;
                 }
                 // discourage digging, move to a clear tile in a similar direction to save cheese
@@ -481,7 +481,6 @@ public class Motion {
                 if (lastMoveDir == dirDest) {
                     scores[facingDirOrdinal] += MICRO_LB_M_FACING_DEST_DIR_BONUS;
                 }
-
                 // if micro won't move foward then we must reset to turn-move
                 int moveForwardWeight = scores[facingDirOrdinal] + MICRO_LB_M_FACING_WEIGHT;
                 for (int i = 9; --i >= 0;) {
@@ -501,7 +500,6 @@ public class Motion {
             // optional override for lookback target
             if (lookbackRequiredTarget != null) {
                 turnDir = G.me.directionTo(lookbackRequiredTarget).ordinal();
-
                 if (ENABLE_MICRO_INDICATORS) {
                     G.indicatorString.append("LB_MICRO={[OVERRIDE:").append(turnDir).append("]} ");
                 }
@@ -513,7 +511,6 @@ public class Motion {
                 turnScores[(facingDirOrdinal + 2) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
                 turnScores[(facingDirOrdinal + 6) % 8] += MICRO_LB_T_ORTHOGANAL_WEIGHT;
                 turnScores[G.facing.opposite().ordinal()] += MICRO_LB_T_BACKWARD_WEIGHT;
-
                 // prefer facing toward or away from bug direction (toward is a bit useless tho)
                 if (d != Direction.CENTER) {
                     turnScores[d.ordinal()] += MICRO_LB_T_BUG_DIR_WEIGHT;
@@ -527,8 +524,10 @@ public class Motion {
                         turnScores[priorityDir.rotateLeft().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                         turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                     }
+                    if (ENABLE_MICRO_INDICATORS) {
+                        G.indicatorString.append("LB_MICRO_P_DIR=").append(priorityDir).append(" ");
+                    }
                 }
-
                 // penalize overlap with current facing
                 turnScores[facingDirOrdinal] -= MICRO_LB_T_CURR_SAME_PENALTY;
                 turnScores[G.facing.rotateLeft().ordinal()] -= MICRO_LB_T_CURR_OVERLAP_PENALTY;
@@ -570,7 +569,6 @@ public class Motion {
                 // special lookback - defaultMicro always sets center to highest weight if can't move
                 scores[17] = turnDir;
             }
-
             // turn instruction!!!
             scores[18] = 1;
         }
@@ -632,17 +630,11 @@ public class Motion {
         if (ENABLE_MICRO_INDICATORS) {
             G.rc.setIndicatorDot(G.me, 50, 50, 50);
             MapLocation loc = G.me.add(G.me.directionTo(dest));
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 50, 50, 50);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 50, 50, 50);
             loc = G.me.add(d);
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 100, 100, 100);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 100, 100, 100);
             loc = G.me.add(G.ALL_DIRECTIONS[best]);
-            if (G.rc.onTheMap(loc)) {
-                G.rc.setIndicatorLine(G.me, loc, 180, 180, 180);
-            }
+            G.setIndicatorLineSafe(G.me, loc, 180, 180, 180);
             G.indicatorString.append("MICRO={[").append(d.ordinal()).append(":").append(dest.x).append(",").append(dest.y).append("]-[");
             for (int i = 9; --i >= 0;) {
                 G.indicatorString.append(scores[i]).append(",");
@@ -682,11 +674,8 @@ public class Motion {
             G.rc.move(dir);
             lastMoveDir = dir;
             G.updateInfos();
-            lastVisitedLocs.append(G.me.toString());
-            switch (lastVisitedLocs.length() % 8) {
-                case 6 -> lastVisitedLocs.append("  ");
-                case 7 -> lastVisitedLocs.append(" ");
-            }
+            POI.update();
+            lastVisitedLocs.add(G.me);
             return true;
         }
         return false;
@@ -697,6 +686,7 @@ public class Motion {
             G.rc.turn(dir);
             if (dir != G.facing) {
                 G.updateInfos();
+                POI.update();
             }
             lastLookingDirs.append(dir.ordinal());
             return true;

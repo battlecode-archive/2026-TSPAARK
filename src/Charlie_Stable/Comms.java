@@ -3,20 +3,25 @@ package Charlie_Stable;
 import battlecode.common.*;
 
 public class Comms {
+    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_SQUEAK_SOURCE_INDICATORS = false;
+
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
-        /** Transfer POIs for mines */
+        /** Transfer POIs for mines - also contains symmetry information */
         public static final int MINE = 1;
-        /** Warn of opponent bots */
+        /** Warn of opponent bots - also contains symmetry information */
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
+        /** For rat soldiers to communicate large cheese finds to the king */
+        public static final int DUAL_MINE_LOCATION = 4;
     }
 
     public static class ArrayLocation {
         /**
-         * King locations<br>
+         * King locations. Kings will automatically allocate themselves. DON'T READ THIS MANUALLY!!!<br>
          * - 1 bit flag, 8 bit location
          */
         public static final int KING_LOCATION_START = 0;
@@ -30,10 +35,28 @@ public class Comms {
          */
         public static final int KING_MINE_BROADCAST_START = 5;
         /**
+         * Rotating opponent sector broadcasts. All kings merge their info. Counts are divided by 2.<br>
+         * - stride of 5: 5 bit row / 5 bit count (5 bit count, 5 bit count)x2
+         */
+        public static final int KING_OPP_BROADCAST_START = 15;
+        /**
+         * Symmetry flag. Kings write and sync their symmetry with this<br>
+         * - 2 bits known symmetry (0 being unknown, 1-3 being symmetry types), 3 bits possible symmetry
+         */
+        public static final int SYMMETRY_FLAG = 18;
+        /**
          * Target location to create new king near.<br>
          * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
-        public static final int NEW_KING_LOCATION = 15;
+        public static final int NEW_KING_LOCATION = 19;
+        /**
+         * Flag to indicate if spawning a second king was triggered (set and never resets)
+         */
+        public static final int NEW_KING_SPAWN_IN_PROGRESS = 21;
+        /**
+         * Target soldier count broadcast by the king.
+         */
+        public static final int TARGET_SOLDIER_COUNT = 22;
     }
 
     // global array helpers
@@ -45,6 +68,7 @@ public class Comms {
 
     public static void updateTurn() throws GameActionException {
         squeakCount = 0;
+        final boolean isBabyRat = G.rc.getType() == UnitType.BABY_RAT;
 
         // read king locations every 3 rounds
         if (G.round % 3 == 1) {
@@ -60,30 +84,102 @@ public class Comms {
             }
         }
 
+        // cheese mines get rotated through array each turn (rat king reads from it too)
+        for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+            int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
+            int mineX = G.rc.readSharedArray(rIndex);
+            if (mineX > 0) { // 0 is no position
+                int mineY = G.rc.readSharedArray(rIndex + 1);
+                POI.addCheeseMine(new MapLocation(mineX & 0b111111, mineY), false);
+            }
+        }
+
+        // sync symmetry from array
+        int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
+        if (currentSymmetrySync > 0 && POI.knownSymmetry == -1) {
+            // if it's 0 it's probably uninitialized
+            int knownSymmetry = (currentSymmetrySync >> 3) - 1;
+            if (knownSymmetry > 0) {
+                POI.onKnownSymmetry(knownSymmetry);
+                G.indicatorString.append("!ARR_SYM! ");
+            } else {
+                if (POI.symmetry[0] != (POI.symmetry[0] = (currentSymmetrySync & 0b100) > 0))
+                    POI.predictedCheeseMines[0].clear();
+                if (POI.symmetry[1] != (POI.symmetry[1] = (currentSymmetrySync & 0b010) > 0))
+                    POI.predictedCheeseMines[1].clear();
+                if (POI.symmetry[2] != (POI.symmetry[2] = (currentSymmetrySync & 0b001) > 0))
+                    POI.predictedCheeseMines[2].clear();
+            }
+        }
+
+        // sync opponent locations every 3 rounds
+        if (G.round % 2 == 1) {
+            int opponentA = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START);
+            int opponentB = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1);
+            int opponentC = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2);
+            int sectorRow = (opponentA >> 5) * 5;
+            int sector;
+            // im not using the unreadable mess lol
+            if ((sector = (opponentA & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentB >> 5)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentB & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentC >> 5)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+            if ((sector = (opponentC & 0b11111)) > POI.opponentSectors[sectorRow])
+                POI.opponentSectors[sectorRow++] = sector;
+        }
+
+        // read a bunch of squeaks
         nearbyKingNuclei.clear();
         squeaks = G.rc.readSqueaks(-1);
-        int thisId = G.rc.getID(), roundCutoff = G.round - 1;
+        int roundCutoff = G.round - 1;
         for (Message squeak : squeaks) {
-            if (squeak.getSenderID() != thisId && squeak.getRound() >= roundCutoff) {
+            if (squeak.getRound() >= roundCutoff) {
                 int message = squeak.getBytes();
                 switch (extractMessageType(message)) {
                     case MessageType.CAT -> {
                         // idk
                     }
                     case MessageType.MINE -> {
-                        MapLocation loc = unpackLocation12(extractMessageData(message));
-                        if (G.cheeseMines.add(loc) && G.rc.getType() == UnitType.BABY_RAT) {
-                            G.newCheeseMineQueue.offer(loc);
-                        }
+                        int data = extractMessageData(message);
+                        MapLocation loc = unpackLocation12(data);
+                        POI.addCheeseMine(loc, isBabyRat);
+                        // encoded symmetry data in all infos
+                        readSymmetryInfo(data);
                     }
                     case MessageType.OPPONENT -> {
-                        // TODO: opponent grid
+                        POI.mergeOpponentTracking(extractMessageData(message));
                     }
                     case MessageType.KING_NUCLEUS -> {
                         nearbyKingNuclei.add(squeak.getSource());
                     }
+                    case MessageType.DUAL_MINE_LOCATION -> {
+                        if (!isBabyRat) {
+                            if (G.rc.readSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS) == 0) {
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS, 1);
+                                MapLocation loc = unpackLocation12(extractMessageData(message));
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION, loc.x);
+                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION + 1, loc.y);
+                            }
+                        }
+                    }
+                }
+                if (ENABLE_SQUEAK_SOURCE_INDICATORS) {
+                    G.rc.setIndicatorLine(G.me, squeak.getSource(), 255, 255, 255 - extractMessageType(message) * 64);
                 }
             }
+        }
+    }
+
+    // symmetry information is added to most squeak messages
+    private static void readSymmetryInfo(int data) {
+        int symmetry = (data >> 12) - 1;
+        if (symmetry != -1 && POI.knownSymmetry == -1) {
+            POI.onKnownSymmetry(symmetry);
+            G.indicatorString.append("COMM_!SYM! ");
         }
     }
 
@@ -101,15 +197,15 @@ public class Comms {
     }
 
     public static int constructMessage(int type, int data) {
-        return data << 3 | type;
+        return data << 4 | type;
     }
 
     public static int extractMessageType(int message) {
-        return message & 0b111;
+        return message & 0b1111;
     }
 
     public static int extractMessageData(int message) {
-        return message >>> 3;
+        return message >>> 4;
     }
 
     // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)

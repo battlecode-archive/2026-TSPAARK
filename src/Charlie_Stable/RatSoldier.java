@@ -3,8 +3,8 @@ package Charlie_Stable;
 import battlecode.common.*;
 
 public class RatSoldier {
-    public static final boolean ENABLE_INDICATORS = false;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
 
     /**
      * State machine of rat soldier. Documentation here!!!
@@ -25,7 +25,7 @@ public class RatSoldier {
         /**
          * Fallback exploration logic from Alfa
          */
-        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // dark green
+        ALFA_EXPLORE(0, 180, 0, "EXP_A"), // green
         /**
          * Go to a cheese mine
          */
@@ -39,7 +39,11 @@ public class RatSoldier {
          */
         RETURN_KING(255, 255, 0, "RET"), // yellow
         /**
-         * Aggressive combat
+         * Return to king for reporting two new mines.
+         */
+        RETURN_KING_DUAL_MINE(255, 105, 180, "RET_DM"), // hot pink
+        /**
+         * Move to the new target location broadcasted by the king.
          */
         COMBAT(255, 0, 0, "ATK"), // red
         /**
@@ -92,6 +96,7 @@ public class RatSoldier {
             case ECON_MINE -> checkEconMine();
             case ECON_COLLECT -> checkEconCollect();
             case RETURN_KING -> checkReturnKing();
+            case RETURN_KING_DUAL_MINE -> checkReturnKingDualMine();
             case COMBAT -> checkCombat();
             case COMBAT_CAT -> checkCombatCat();
             case BAIT_CAT -> checkBaitCat();
@@ -106,6 +111,7 @@ public class RatSoldier {
             case ECON_MINE -> runEconMine();
             case ECON_COLLECT -> runEconCollect();
             case RETURN_KING -> runReturnKing();
+            case RETURN_KING_DUAL_MINE -> runReturnKingDualMine();
             case COMBAT -> runCombat();
             case COMBAT_CAT -> runCombatCat();
             case BAIT_CAT -> runBaitCat();
@@ -117,6 +123,9 @@ public class RatSoldier {
     /* -------- COMMON -------- */
 
     public static MapLocation kingLocation;
+    private static int newKingBroadcastX = 0;
+    private static int newKingBroadcastY = 0;
+    private static int lastOpponentSeenTurn = 0;
 
     private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
@@ -130,24 +139,11 @@ public class RatSoldier {
 
     /* -------- PRE -------- */
 
-    public static final double NEW_KING_DROP_EXP_CHEESE_FAC = 4.0; // OPTNET_PARAM
-
     private static void runPre() throws GameActionException {
-        runComms();
-
-        checkBaitCatConditions();
-        checkCombatCatConditions();
-        checkCombatConditions();
-        checkKingSpamConditions();
-
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
-        for (int i = G.allyRobots.size(); --i >= 0;) {
-            RobotInfo robot = G.allyRobots.get(i);
-            if (robot.type == UnitType.RAT_KING) {
-                kingLocation = robot.getLocation();
-                break;
-            }
+        if (G.allyKings.size() > 0) {
+            kingLocation = G.allyKings.get(0).location;
         }
 
         // if no king is nearby, get the location from the shared array
@@ -165,20 +161,24 @@ public class RatSoldier {
             kingLocation = closest;
         }
 
+        if (G.rc.getRawCheese() >= 100) {
+            mode = Mode.RETURN_KING;
+        }
+        runComms();
+
+        checkReturnKingDualMineConditions();
+        checkBaitCatConditions();
+        checkCombatCatConditions();
+        checkCombatConditions();
+        checkCreateKingConditions();
+
         tryPickupCheese();
     }
 
     private static void runComms() throws GameActionException {
-        // cheese mines get rotated through array each turn
-        for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-            int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
-            int mineX = G.rc.readSharedArray(rIndex);
-            if (mineX > 0) { // 0 is no position
-                int mineY = G.rc.readSharedArray(rIndex + 1);
-                G.cheeseMines.add(new MapLocation(mineX & 0b111111, mineY));
-                // Do NOT add to G.newCheeseMineQueue as it came from the king
-            }
-        }
+
+        newKingBroadcastX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
+        newKingBroadcastY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
     }
 
     /* -------- CARDINAL EXPLORE -------- */
@@ -250,13 +250,13 @@ public class RatSoldier {
     private static int lastExploreDirSwitchTurn = 0;
 
     private static void checkExplore() throws GameActionException {
-        if (!G.cheeseMines.isEmpty() && (turnStartedExploring != -1 && G.round - turnStartedExploring > 100 || G.round > 250 || G.rc.getID() % 2 == 1 && G.round > 150)) {
+        if (!POI.cheeseMines.isEmpty() && (turnStartedExploring != -1 && G.round - turnStartedExploring > 100 || G.round > 250 || G.rc.getID() % 2 == 1 && G.round > 150)) {
             mode = Mode.ECON_MINE;
             checkEconMine();
             return;
         }
 
-        if (!G.newCheeseMineQueue.isEmpty()) {
+        if (POI.seenNewCheeseMine) {
             mode = Mode.RETURN_KING;
         }
 
@@ -297,7 +297,7 @@ public class RatSoldier {
             }
             lastExploreDirSwitchTurn = G.round;
 
-            if (exploreDirSwitchCount >= 4) {
+            if (exploreDirSwitchCount >= 5) {
                 mode = Mode.ALFA_EXPLORE;
                 // reset counter
                 exploreDirSwitchCount = 0;
@@ -431,7 +431,7 @@ public class RatSoldier {
         if (alfaExploreTarget != null && G.me.distanceSquaredTo(alfaExploreTarget) <= 18) {
             forceGenerateAlfaExplore();
         }
-        if (!G.newCheeseMineQueue.isEmpty()) {
+        if (POI.seenNewCheeseMine) {
             mode = Mode.RETURN_KING;
         }
         // if (previousLocation != null && G.me.distanceSquaredTo(previousLocation) < 2) {
@@ -465,7 +465,7 @@ public class RatSoldier {
         // previousLocation = G.me;
 
         if (ENABLE_INDICATORS) {
-            G.rc.setIndicatorLine(G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, alfaExploreTarget, mode.r, mode.g, mode.b);
         }
     }
 
@@ -488,16 +488,24 @@ public class RatSoldier {
 
     private static void checkEconMine() throws GameActionException {
         if (gatherTargetMine == null) {
-            if (G.cheeseMines.isEmpty()) {
+            if (POI.cheeseMines.isEmpty()) {
                 mode = Mode.EXPLORE;
                 return;
             }
 
             // avoid kings sitting on top of mines
             ZArrayList<MapLocation> availableMines = new ZArrayList<>();
-            for (int i = 0; i < G.cheeseMines.size(); i++) {
-                MapLocation mine = G.cheeseMines.get(i);
-                if (kingLocation == null || G.getChebyshevDistance(mine, kingLocation) > 1) {
+            for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                MapLocation mine = POI.cheeseMines.get(i);
+                boolean isNearKing = false;
+                for (int k = 0; k < Comms.kingCount; k++) { // Iterate through all active kings
+                    MapLocation kingLoc = Comms.kings[k];
+                    if (kingLoc != null && G.getChebyshevDistance(mine, kingLoc) <= 3) {
+                        isNearKing = true;
+                        break; // Found a king too close, break from inner loop
+                    }
+                }
+                if (!isNearKing) {
                     availableMines.add(mine);
                 }
             }
@@ -552,7 +560,7 @@ public class RatSoldier {
 
     private static void runEconMine() throws GameActionException {
         if (gatherTargetMine == null) {
-            gatherTargetMine = G.cheeseMines.get(ZRandom.rand() % G.cheeseMines.size());
+            gatherTargetMine = POI.cheeseMines.get(ZRandom.rand() % POI.cheeseMines.size());
         }
         // move to mine
         Motion.bugnavTowards(gatherTargetMine, Motion.lookbackMicro);
@@ -582,11 +590,18 @@ public class RatSoldier {
     /* -------- RETURN TO KING -------- */
 
     public static final int RET_PASS_DIRT_CHEESE_THRESH = 1000; // OPTNET_PARAM
+    public static final int RETURN_KING_ECO_THRESHOLD = 2;
+    private static int currReturnCount = 0;
 
     private static void checkReturnKing() throws GameActionException {
-        if (G.me.distanceSquaredTo(kingLocation) <= 12 && G.rc.getRawCheese() == 0 && G.newCheeseMineQueue.isEmpty()) {
-            mode = Mode.ECON_MINE;
-            checkEconMine();
+        if (POI.newCheeseMineQueue.isEmpty() && G.rc.getRawCheese() == 0 && G.me.distanceSquaredTo(kingLocation) <= 12) {
+            currReturnCount++;
+            if (currReturnCount - G.rc.getID() % 2 >= RETURN_KING_ECO_THRESHOLD) {
+                mode = Mode.ECON_MINE;
+                checkEconMine();
+            } else {
+                mode = Mode.EXPLORE;
+            }
         }
 
         // if the king has placed dirt around itself we don't want to get stuck
@@ -609,11 +624,96 @@ public class RatSoldier {
                 }
             }
             // Squeak new mine locations
-            if (Comms.canSqueak() && !G.newCheeseMineQueue.isEmpty()) {
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.poll())));
+            if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
+                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
             }
         }
         Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
+        if (ENABLE_INDICATORS) {
+            G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
+        }
+    }
+
+    /* -------- DUAL MINE THING idk -------- */
+
+    public static MapLocation dualMineLocationToReport = null;
+
+    private static void checkReturnKingDualMineConditions() throws GameActionException {
+        if (POI.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
+            for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
+                for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
+                    MapLocation mine1 = POI.newCheeseMineQueue.get(i);
+                    MapLocation mine2 = POI.newCheeseMineQueue.get(j);
+
+                    if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                        int dist1 = G.getChebyshevDistance(mine1, kingLocation);
+                        int dist2 = G.getChebyshevDistance(mine2, kingLocation);
+
+                        if (dist1 >= 20 && dist2 >= 20) {
+                            if (mode != Mode.RETURN_KING_DUAL_MINE) {
+                                dualMineLocationToReport = mine1; // report the first one
+                                mode = Mode.RETURN_KING_DUAL_MINE;
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private static void checkReturnKingDualMine() throws GameActionException {
+        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
+            // omg king
+            if (Comms.canSqueak() && dualMineLocationToReport != null) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.DUAL_MINE_LOCATION, Comms.packLocation12(dualMineLocationToReport)));
+                dualMineLocationToReport = null;
+            }
+            if (POI.newCheeseMineQueue.isEmpty()) {
+                mode = Mode.EXPLORE;
+                // DO NOT CALL A BUNCH OF CHEKC MODES IT WASTES BYTECODE
+            }
+        } else {
+            // re-check if there is any valid dual mine pair
+            boolean found_pair = false;
+            if (POI.newCheeseMineQueue.size() >= 2) {
+                for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
+                    for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
+                        MapLocation mine1 = POI.newCheeseMineQueue.get(i);
+                        MapLocation mine2 = POI.newCheeseMineQueue.get(j);
+
+                        if (G.getChebyshevDistance(mine1, mine2) < 20) {
+                            if (kingLocation == null)
+                                continue;
+                            int dist1 = G.getChebyshevDistance(mine1, kingLocation);
+                            int dist2 = G.getChebyshevDistance(mine2, kingLocation);
+
+                            if (dist1 >= 20 && dist2 >= 20) {
+                                dualMineLocationToReport = mine1; // update to new valid target
+                                found_pair = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (found_pair)
+                        break;
+                }
+            }
+
+            if (!found_pair) {
+                dualMineLocationToReport = null;
+                mode = Mode.EXPLORE;
+            }
+        }
+
+        Motion.treatDirtAsPassable = true; // get there ASAP
+        Motion.allowDigging = true;
+    }
+
+    private static void runReturnKingDualMine() throws GameActionException {
+        // reuse runReturnKing
+        runReturnKing();
         if (ENABLE_INDICATORS) {
             G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
         }
@@ -625,10 +725,14 @@ public class RatSoldier {
 
     private static void checkCombatConditions() throws GameActionException {
         if (G.rc.getCarrying() != null) {
+            if (mode == Mode.COMBAT) {
+                mode = Mode.EXPLORE;
+            }
             doThrowMicro();
             return;
         }
         if (G.opponentRobots.length > 0) {
+            lastOpponentSeenTurn = G.round;
             mode = Mode.COMBAT;
             // Find the closest enemy
             int minPlayerDistSq = Integer.MAX_VALUE;
@@ -664,7 +768,7 @@ public class RatSoldier {
 
     private static void runCombat() throws GameActionException {
         // Defensive trap placement
-        if (G.round < 500) {
+        if (G.round < 100) {
             if (kingLocation != null) {
                 int opponentsNearKing = 0;
                 for (int i = 0; i < G.opponentRobots.length; i++) {
@@ -732,12 +836,14 @@ public class RatSoldier {
                     targetLoc.add(counterDirection.opposite().rotateRight().rotateRight())
             };
             negativeTargets = new MapLocation[] {
-                    targetLoc.add(counterDirection), targetLoc.add(counterDirection.rotateLeft()), targetLoc.add(counterDirection.rotateRight())
+                    targetLoc.add(counterDirection),
+                    targetLoc.add(counterDirection.rotateLeft()),
+                    targetLoc.add(counterDirection.rotateRight())
             };
         }
 
         if (ENABLE_THROW_MICRO_INDICATORS) {
-            G.rc.setIndicatorLine(G.me, targetLoc, mode.r, mode.g, mode.b);
+            G.setIndicatorLineSafe(G.me, targetLoc, mode.r, mode.g, mode.b);
             for (MapLocation neg : negativeTargets) {
                 G.setIndicatorDotSafe(neg, 255, 0, 0);
             }
@@ -806,7 +912,7 @@ public class RatSoldier {
             if (strafeLocationFound) {
                 Motion.bugnavTowards(targetLoc);
             } else if (dangerFlag) {
-                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 500) {
+                if (G.rc.isActionReady() && G.rc.getGlobalCheese() > 750) {
                     MapLocation trapLoc = G.me;
                     if (G.rc.canMove(G.me.directionTo(targetLoc).opposite())) {
                         Motion.move(G.me.directionTo(targetLoc).opposite());
@@ -939,7 +1045,7 @@ public class RatSoldier {
                 MapLocation scanLoc = G.me.translate(dir.dx * i, dir.dy * i);
                 if (!G.rc.onTheMap(scanLoc)) {
                     if (!opponentBonus) {
-                        // G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
+                        // G.setIndicatorLineSafe(G.me, scanLoc, 0, 0, 0);
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
@@ -1256,28 +1362,29 @@ public class RatSoldier {
         // --- End of existing Alfa-ported trap placement logic ---
 
         // --- New baiting logic ---
-        if (G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
-            if (baitCatMoveAwayCounter == 0) { // Only set counter and squeak once
-                baitCatMoveAwayCounter = 5;
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc))); // Generic cat baiting message
-            }
-            if (baitCatMoveAwayCounter > 0) {
-                Motion.bugnavAway(kingLocation, Motion.lookbackMicro);
-                baitCatMoveAwayCounter--;
-            }
-        } else {
-            // Reset counter if condition is no longer met
-            baitCatMoveAwayCounter = 0;
+        // if (G.me.distanceSquaredTo(kingLocation) > catLoc.distanceSquaredTo(kingLocation)) {
+        // if (baitCatMoveAwayCounter == 0) { // Only set counter and squeak once
+        // baitCatMoveAwayCounter = 5;
+        // Comms.squeak(Comms.constructMessage(Comms.MessageType.CAT, Comms.packLocation12(catLoc))); //
+        // Generic cat baiting message
+        // }
+        // if (baitCatMoveAwayCounter > 0) {
+        // Motion.bugnavAway(kingLocation, Motion.lookbackMicro);
+        // baitCatMoveAwayCounter--;
+        // }
+        // } else {
+        // Reset counter if condition is no longer met
+        baitCatMoveAwayCounter = 0;
 
-            // MapLocation awayFromKingTarget = G.translateByStepsCount(kingLocation,
-            // kingLocation.directionTo(catLoc), 2 * G.getChebyshevDistance(kingLocation, catLoc));
-            Motion.bugnavAround(catLoc, 4, 81, Motion.lookbackMicro);
-            if (ENABLE_INDICATORS) {
-                G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
-            }
-            // G.rc.setIndicatorLine(G.me, awayFromKingTarget, 255, 0, 255); // prio target
-            // Motion.bugnavAround(catLoc, 4, 81, awayFromKingTarget); // bugnavAround with prioritization
+        // MapLocation awayFromKingTarget = G.translateByStepsCount(kingLocation,
+        // kingLocation.directionTo(catLoc), 2 * G.getChebyshevDistance(kingLocation, catLoc));
+        Motion.bugnavAround(catLoc, 4, 81, Motion.lookbackMicro);
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
         }
+        // G.rc.setIndicatorLine(G.me, awayFromKingTarget, 255, 0, 255); // prio target
+        // Motion.bugnavAround(catLoc, 4, 81, awayFromKingTarget); // bugnavAround with prioritization
+        // }
     }
 
     private static ZArrayList<MapLocation> getLine(MapLocation start, MapLocation end) {
@@ -1312,6 +1419,8 @@ public class RatSoldier {
 
     /* -------- KING CREATION -------- */
 
+    public static final int NEW_KING_DROP_CHEESE_RATE = 20; // OPTNET_PARAM
+    public static final int NEW_KING_DROP_DIST = 225; // OPTNET_PARAM
     public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
     private static MapLocation newKingTarget = null;
@@ -1321,10 +1430,12 @@ public class RatSoldier {
     private static boolean isKingNucleus = false;
     private static int nucleusSearchCooldown = 0;
 
-    private static void checkKingSpamConditions() throws GameActionException {
+    private static void checkCreateKingConditions() throws GameActionException {
         // this can be triggered at any point
         int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
         if (spamX > 0) {
+            int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
+            MapLocation target = new MapLocation(spamX & 0b111111, spamY);
             // drop all explore but only do economy if cheese sufficient
             // returning to king means slow rats + we need the cheese
             switch (mode) {
@@ -1332,18 +1443,19 @@ public class RatSoldier {
                 case EXPLORE:
                 case SCOUT_CHEESE:
                 case ALFA_EXPLORE:
+                case RETURN_KING_DUAL_MINE:
                     // all of these cna be interrupted by create king call
                     mode = Mode.CREATE_KING;
                     break;
                 case ECON_MINE:
-                case ECON_COLLECT:
                 case COMBAT_CAT:
                 case BAIT_CAT:
                     // these only get interrupted with sufficient cheese
-                    if (G.rc.getAllCheese() >= NEW_KING_DROP_EXP_CHEESE_FAC * (2000 - G.round)) {
+                    if (G.cheeseRate >= NEW_KING_DROP_CHEESE_RATE || G.me.distanceSquaredTo(target) <= NEW_KING_DROP_DIST) {
                         mode = Mode.CREATE_KING;
                     }
                     break;
+                case ECON_COLLECT:
                 case RETURN_KING:
                 case COMBAT:
                 case CREATE_KING:
@@ -1355,8 +1467,7 @@ public class RatSoldier {
 
     private static void checkCreateKing() throws GameActionException {
         // yeah we ain't leaving if we can help it
-        int spamX = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION);
-        if (spamX == 0) {
+        if (newKingBroadcastX == 0) {
             mode = Mode.EXPLORE;
             newKingTarget = null;
             lastArrayNewKingTarget = null;
@@ -1365,8 +1476,7 @@ public class RatSoldier {
             isKingNucleus = false;
             return;
         }
-        int spamY = G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1);
-        MapLocation target = new MapLocation(spamX & 0b111111, spamY);
+        MapLocation target = new MapLocation(newKingBroadcastX & 0b111111, newKingBroadcastY);
         if (newKingTarget == null || !target.equals(lastArrayNewKingTarget)) {
             newKingTarget = target;
             newKingTargetObstructed = false;
@@ -1378,7 +1488,7 @@ public class RatSoldier {
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;
 
-        Motion.treatDirtAsPassable = G.rc.getAllCheese() > NEW_KING_PASS_DIRT_CHEESE_THRESH;
+        Motion.treatDirtAsPassable = true;
         Motion.allowDigging = true;
     }
 
@@ -1501,8 +1611,9 @@ public class RatSoldier {
                 G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
             }
             // Squeak new mine locations
-            if (Comms.canSqueak() && !G.newCheeseMineQueue.isEmpty()) {
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.poll())));
+            if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
+                int message = (POI.knownSymmetry + 1) << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
             }
         }
     }
@@ -1593,14 +1704,11 @@ public class RatSoldier {
 
     /* -------- POST -------- */
 
-    private static int mineSqueakIndex = 0;
-
     private static void runPost() throws GameActionException {
         tryPickupCheese();
 
-        // combat info takes priority over POI
+        // combat info takes priority over POI, so spreading it here blocks later POI update
         broadcastCombatInfo();
-        spreadPOIInfo();
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
@@ -1608,11 +1716,4 @@ public class RatSoldier {
     }
 
     public static void broadcastCombatInfo() {}
-
-    public static void spreadPOIInfo() {
-        if (G.allyRobots.length > 0 && !G.newCheeseMineQueue.isEmpty()) {
-            mineSqueakIndex %= G.newCheeseMineQueue.size();
-            Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, Comms.packLocation12(G.newCheeseMineQueue.get(mineSqueakIndex++))));
-        }
-    }
 }

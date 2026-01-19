@@ -3,7 +3,7 @@ package Charlie_Stable;
 import battlecode.common.*;
 
 public class RatKirk {
-    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_INDICATORS = true;
 
     /**
      * State machine of rat king. Documentation here!!!
@@ -44,6 +44,7 @@ public class RatKirk {
     }
 
     private static Mode mode = Mode.EXPLORE;
+    private static int targetSoldierCount;
 
     public static void run() throws GameActionException {
         runPre();
@@ -61,7 +62,6 @@ public class RatKirk {
         }
         runPost();
     }
-
 
     /* -------- COMMON -------- */
 
@@ -89,24 +89,14 @@ public class RatKirk {
     private static int kingIndex = -1;
     private static int mineWriteIndex = 0;
     private static int lastNumKings = 0;
-    private static int initialTrapsBuilt = 0;
-    private static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
-    private static int cheeseRate = 0;
+    private static int remoteMinePairValidCounter = 0;
+    private static MapLocation potentialNewKingLocation = null;
 
     private static void runPre() throws GameActionException {
-        // cheese rate is tracked over 20 turns to reduce randomness
-        switch (cheeseHistory.size()) {
-            case 0 -> {
-                cheeseRate = G.rc.getAllCheese();
-            }
-            case 20 -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
-                cheeseHistory.offer(G.rc.getAllCheese());
-            }
-            default -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
-                cheeseHistory.offer(G.rc.getAllCheese());
-            }
+        if (G.round <= G.roundSpawned + 1) {
+            // This is our first turn as a king. Stop the spam.
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
         }
 
         runComms();
@@ -115,8 +105,20 @@ public class RatKirk {
             hasSeenCat = true;
         }
 
+        targetSoldierCount = 16;
+        if (G.rc.getRoundNum() < 50) {
+            targetSoldierCount = 20;
+        } else if (G.rc.getGlobalCheese() < 500) {
+            targetSoldierCount = 8;
+        } else if (G.rc.getGlobalCheese() < 2000) {
+            targetSoldierCount = 16;
+        } else {
+            targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
+        }
+        targetSoldierCount += (Comms.kingCount - 1) * 8;
+        G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
+
         tryPickupCheese();
-//        placeInitialTraps();
     }
 
     private static void runComms() throws GameActionException {
@@ -144,10 +146,10 @@ public class RatKirk {
         }
 
         // rotating cheese
-        if (!G.cheeseMines.isEmpty() && kingIndex >= 0) {
+        if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
             // 7th bit ensures >0
-            mineWriteIndex %= G.cheeseMines.size();
-            MapLocation loc = G.cheeseMines.get(mineWriteIndex++);
+            mineWriteIndex %= POI.cheeseMines.size();
+            MapLocation loc = POI.cheeseMines.get(mineWriteIndex++);
             int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
             G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
             G.rc.writeSharedArray(wrIndex + 1, loc.y);
@@ -155,7 +157,7 @@ public class RatKirk {
 
         // Create lots of kings and spawn rats if possible after round 1900
         // only do this if you're the first king (if that king dies a new king becomes the first king btw)
-        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0) {
+        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && G.cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0 && Comms.kingCount < 2 && G.round < 1200) {
             G.indicatorString.append("KING_SPAM ");
             // update location when new king is made
             if (Comms.kingCount > lastNumKings && Comms.kingCount < 5) {
@@ -166,7 +168,7 @@ public class RatKirk {
                 MapLocation newLoc = getNewKingLocationCodegen();
                 G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
                 if (newLoc == null) {
-                    newLoc = G.getClosest(G.cheeseMines.getKeys());
+                    newLoc = G.getClosest(POI.cheeseMines.getKeys());
                 }
                 if (newLoc == null) {
                     G.indicatorString.append("KING_SPAM_FAIL! ");
@@ -193,22 +195,111 @@ public class RatKirk {
             }
             lastNumKings = Comms.kingCount;
         }
-    }
 
-    private static void placeInitialTraps() throws GameActionException {
-        // from Alfa
-        if (initialTrapsBuilt < 8 && G.rc.getRoundNum() < 50 && G.rc.getRoundNum() % 2 == 1 && G.rc.getRoundNum() > 5) {
-            if (G.rc.isActionReady()) {
-                for (Direction dir : G.DIRECTIONS) {
-                    MapLocation trapLoc = G.me.add(dir).add(dir);
-                    if (G.rc.canPlaceCatTrap(trapLoc)) {
-                        G.rc.placeCatTrap(trapLoc);
-                        initialTrapsBuilt++;
+        // Emergency new king logic
+        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && G.rc.getHealth() < 100 && G.rc.getAllCheese() > 1000 && Comms.kingCount == 1) {
+            MapLocation closestMine = null;
+            int minDistSq = Integer.MAX_VALUE;
+
+            for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                MapLocation mine = POI.cheeseMines.get(i);
+                int distSq = G.me.distanceSquaredTo(mine);
+                if (distSq < minDistSq) {
+                    minDistSq = distSq;
+                    closestMine = mine;
+                }
+            }
+
+            if (closestMine != null) {
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, closestMine.x);
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, closestMine.y);
+                if (ENABLE_INDICATORS) {
+                    G.setIndicatorDotSafe(closestMine, 255, 100, 0); // Orange indicator for new king location
+                }
+                remoteMinePairValidCounter = 0;
+                potentialNewKingLocation = null;
+                return; // Early exit from runComms if an emergency king location is set.
+            }
+        }
+        // Check for remote mine pairs to set up a new king
+        boolean foundValidPair = false;
+        MapLocation newPotentialLocation = null;
+        if (Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
+            if (POI.cheeseMines.size() >= 2) {
+                int chebyshevModifier = (G.rc.getAllCheese() - 1500) / 500;
+                for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                    for (int j = i + 1; j < POI.cheeseMines.size(); j++) {
+                        MapLocation mine1 = POI.cheeseMines.get(i);
+                        MapLocation mine2 = POI.cheeseMines.get(j);
+
+                        // Check if mines are close to each other
+                        if (G.getChebyshevDistance(mine1, mine2) < 30 + chebyshevModifier && G.rc.getGlobalCheese() > 1500 + Comms.kingCount * 1000) {
+                            boolean allKingsFar = true;
+                            // Check if both mines are far from ALL kings
+                            // Also check our own location
+                            if (G.getChebyshevDistance(mine1, G.me) <= 20 - chebyshevModifier || G.getChebyshevDistance(mine2, G.me) <= 20 - chebyshevModifier) {
+                                allKingsFar = false;
+                            } else {
+                                for (int k = 0; k < Comms.kingCount; k++) {
+                                    MapLocation kingLoc = Comms.kings[k];
+                                    if (kingLoc != null) {
+                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 15 - chebyshevModifier || G.getChebyshevDistance(mine2, kingLoc) <= 15 - chebyshevModifier) {
+                                            allKingsFar = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (allKingsFar) {
+                                foundValidPair = true;
+                                newPotentialLocation = mine1;
+                                break;
+                            }
+                        }
+                    }
+                    if (foundValidPair) {
                         break;
                     }
                 }
             }
         }
+
+        if (foundValidPair) {
+            if (potentialNewKingLocation != null && potentialNewKingLocation.equals(newPotentialLocation)) {
+                remoteMinePairValidCounter++;
+            } else {
+                potentialNewKingLocation = newPotentialLocation;
+                remoteMinePairValidCounter = 1;
+            }
+        } else {
+            potentialNewKingLocation = null;
+            remoteMinePairValidCounter = 0;
+        }
+
+        if (remoteMinePairValidCounter >= 3) {
+            // Found a good spot. Broadcast it for a new king.
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, potentialNewKingLocation.x);
+            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, potentialNewKingLocation.y);
+            if (ENABLE_INDICATORS) {
+                G.setIndicatorDotSafe(potentialNewKingLocation, 255, 100, 0);
+            }
+            remoteMinePairValidCounter = 0;
+            potentialNewKingLocation = null;
+        }
+
+        // symmetry sync
+        int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
+        int newSymmetrySync = (POI.knownSymmetry + 1) << 3 | (POI.symmetry[0] ? 1 : 0) << 2 | (POI.symmetry[1] ? 1 : 0) << 1 | (POI.symmetry[0] ? 1 : 0);
+        if (currentSymmetrySync != newSymmetrySync)
+            G.rc.writeSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG, newSymmetrySync);
+
+        // opponent sync
+        int row = G.round % 5;
+        int r = row * 5;
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | POI.opponentSectors[r++] & 0b11111);
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
     }
 
     private static MapLocation getNewKingLocationCodegen() throws GameActionException {
@@ -311,7 +402,7 @@ public class RatKirk {
         for (int i = G.allyRobots.size(); --i >= 0;) {
             if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
                 // oops relative
-                ratKings.add(r.getLocation().translate(-G.me.x + 3, -G.me.y + 3));
+                ratKings.add(r.location.translate(-G.me.x + 3, -G.me.y + 3));
             }
         }
         ZLocationSet filtered = locs;
@@ -339,6 +430,8 @@ public class RatKirk {
 
     /* -------- EXPLORE -------- */
 
+    private static int numInitialRatsSpawned = 0;
+    private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static int mineCenterMovementStartRound = 0;
     // TODO: make spawning its own thing so we dont runExplore() a ton and bytecode
     private static Direction spawnDirection = Direction.NORTH;
@@ -353,16 +446,32 @@ public class RatKirk {
     }
 
     private static void runExplore() throws GameActionException {
+        // Spawn 4 cardinal rats at the beginning of a new king's life
+        if (G.round < G.roundSpawned + 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
+            for (int i = 0; i < 4; i++) {
+                if (!initialCardinalRatsSpawned[i]) {
+                    Direction spawnDir = G.CARDINAL_DIRECTIONS[i];
+                    MapLocation spawnLoc = G.me.add(spawnDir).add(spawnDir);
+                    if (G.rc.canBuildRat(spawnLoc)) {
+                        G.rc.buildRat(spawnLoc);
+                        initialCardinalRatsSpawned[i] = true;
+                        numInitialRatsSpawned++;
+                        return; // Action consumed
+                    }
+                }
+            }
+        }
+
         // TODO: i have no idea why this is so complicated
 
         if (!hasSeenCat && G.rc.getRoundNum() > 100) { // Check if we should even consider this logic
-            if (G.cheeseMines.isEmpty()) {
+            if (POI.cheeseMines.isEmpty()) {
                 Motion.bugnavTowards(G.mapCenter);
                 return; // Don't do other explore logic
-            } else if (G.cheeseMines.size() > 1) {
+            } else if (POI.cheeseMines.size() > 1) {
                 java.util.ArrayList<MapLocation> mines = new java.util.ArrayList<>();
-                for (int i = 0; i < G.cheeseMines.size(); i++) {
-                    mines.add(G.cheeseMines.get(i));
+                for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                    mines.add(POI.cheeseMines.get(i));
                 }
 
                 int avgX = 0;
@@ -403,12 +512,6 @@ public class RatKirk {
                             mineCenterMovementStartRound = G.round;
                         }
                         Motion.bugnavTowards(targetCenter);
-
-                        // Normal operation: spawn rats
-                        int targetSoldierCount = 16;
-                        if (G.rc.getGlobalCheese() < 500) {
-                            targetSoldierCount = 8;
-                        }
 
                         if (G.getNumSoldiers() < targetSoldierCount) {
                             if (G.rc.isActionReady()) {
@@ -467,7 +570,9 @@ public class RatKirk {
                 MapLocation centerWall = G.me.add(lastCatDirection).add(lastCatDirection); // 2 units away
 
                 MapLocation[] wallLocs = {
-                        centerWall.add(wallDir.opposite()), centerWall, centerWall.add(wallDir)
+                        centerWall.add(wallDir.opposite()),
+                        centerWall,
+                        centerWall.add(wallDir)
                 };
 
                 for (MapLocation loc : wallLocs) {
@@ -477,14 +582,6 @@ public class RatKirk {
                     }
                 }
             }
-        }
-
-        // Normal operation: spawn rats
-        int targetSoldierCount = 16;
-        if (G.rc.getRoundNum() < 50) {
-            targetSoldierCount = 20;
-        } else if (G.rc.getGlobalCheese() < 500) {
-            targetSoldierCount = 8;
         }
 
         if (G.getNumSoldiers() < targetSoldierCount) {
@@ -586,8 +683,42 @@ public class RatKirk {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
 
-            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()));
-            else {}
+            if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
+                ;
+            else if (G.rc.isActionReady()) {
+                Direction[] checks = new Direction[] {
+                        dirAway,
+                        dirAway.rotateRight(),
+                        dirAway.rotateLeft()
+                };
+                int minDirt = 4;
+                Direction bestDirection = Direction.CENTER;
+                for (Direction dir : checks) {
+                    int dirt = 0;
+                    MapLocation shiftedMe = G.me.add(dir);
+                    if (G.getMapData(shiftedMe.add(dir)).isDirt()) {
+                        dirt++;
+                    }
+                    if (G.getMapData(shiftedMe.add(dir.rotateLeft())).isDirt()) {
+                        dirt++;
+                    }
+                    if (G.getMapData(shiftedMe.add(dir.rotateRight())).isDirt()) {
+                        dirt++;
+                    }
+                    if (dirt < minDirt) {
+                        minDirt = dirt;
+                        bestDirection = dir;
+                    }
+                }
+                MapLocation shiftedMe = G.me.add(bestDirection);
+                if (G.rc.canRemoveDirt(shiftedMe.add(bestDirection))) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection));
+                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateLeft())).isDirt()) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateLeft()));
+                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateRight())).isDirt()) {
+                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateRight()));
+                }
+            }
 
             if (G.rc.isActionReady()) {
                 // New logic for placing trap
@@ -719,16 +850,10 @@ public class RatKirk {
         // running explore again because king doesn't spawn bots when fleeing
         // TODO: this is weird and spawning should be separate
         runExplore();
-        // Set mode indicators AFTER moving
         tryPickupCheese();
+        // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
-
-            // Mine Indicators from Alfa
-            for (int i = 0; i < G.cheeseMines.size(); i++) {
-                MapLocation mine = G.cheeseMines.get(i);
-                G.setIndicatorDotSafe(mine, 0, 255, 0);
-            }
         }
     }
 }
