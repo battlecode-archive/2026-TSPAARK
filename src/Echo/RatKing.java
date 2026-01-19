@@ -686,38 +686,46 @@ public class RatKing {
             if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
                 ;
             else if (G.rc.isActionReady()) {
+                MapLocation[] inefficient = new MapLocation[] {
+                        G.me.add(Direction.NORTH),
+                        G.me.add(Direction.EAST),
+                        G.me.add(Direction.SOUTH),
+                        G.me.add(Direction.WEST),
+                        G.me.add(Direction.NORTHEAST),
+                        G.me.add(Direction.SOUTHEAST),
+                        G.me.add(Direction.SOUTHWEST),
+                        G.me.add(Direction.NORTHWEST),
+                };
                 Direction[] checks = new Direction[] {
                         dirAway,
                         dirAway.rotateRight(),
                         dirAway.rotateLeft()
                 };
-                int minDirt = 4;
-                Direction bestDirection = Direction.CENTER;
-                for (Direction dir : checks) {
-                    int dirt = 0;
-                    MapLocation shiftedMe = G.me.add(dir);
-                    if (G.getMapData(shiftedMe.add(dir)).isDirt()) {
-                        dirt++;
+                @SuppressWarnings("unchecked")
+                ZArrayList<MapLocation>[] removals = new ZArrayList[] {
+                        new ZArrayList<MapLocation>(5),
+                        new ZArrayList<MapLocation>(5),
+                        new ZArrayList<MapLocation>(5)
+                };
+                int lowestDirt = 1000;
+                int bestIndex = 0;
+                MapLocation check;
+                @SuppressWarnings("unused")
+                boolean unused;
+                for (int dirIndex = 3; --dirIndex >= 0;) {
+                    Direction dir = checks[dirIndex];
+                    ZArrayList<MapLocation> rms = removals[dirIndex];
+                    for (int i = 8; --i >= 0;) {
+                        unused = G.rc.onTheMap(check = inefficient[i].add(dir)) && G.getMapData(check).isDirt() && rms.add(check);
                     }
-                    if (G.getMapData(shiftedMe.add(dir.rotateLeft())).isDirt()) {
-                        dirt++;
-                    }
-                    if (G.getMapData(shiftedMe.add(dir.rotateRight())).isDirt()) {
-                        dirt++;
-                    }
-                    if (dirt < minDirt) {
-                        minDirt = dirt;
-                        bestDirection = dir;
+                    if (rms.length < lowestDirt) {
+                        lowestDirt = rms.length;
+                        bestIndex = dirIndex;
                     }
                 }
-                MapLocation shiftedMe = G.me.add(bestDirection);
-                if (G.rc.canRemoveDirt(shiftedMe.add(bestDirection))) {
-                    G.rc.removeDirt(shiftedMe.add(bestDirection));
-                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateLeft())).isDirt()) {
-                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateLeft()));
-                } else if (G.getMapData(shiftedMe.add(bestDirection.rotateRight())).isDirt()) {
-                    G.rc.removeDirt(shiftedMe.add(bestDirection.rotateRight()));
-                }
+                MapLocation ohno = removals[bestIndex].get(0); // unsafe, can be null
+                if (ohno != null && G.rc.canRemoveDirt(ohno))
+                    G.rc.removeDirt(ohno);
             }
 
             if (G.rc.isActionReady()) {
