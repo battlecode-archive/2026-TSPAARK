@@ -17,7 +17,7 @@ class colors:
 TEAM_COLORS = [colors.BLUE, colors.MAGENTA, colors.CYAN, colors.YELLOW, colors.GREEN]
 
 # The authorization token. It's better to load this from a config file or environment variable.
-AUTH_TOKEN = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY4NjgyMDE2LCJpYXQiOjE3NjgyNTAwMTYsImp0aSI6Ijk5ODA0ZTU0NzFjYzQ2Y2JhMjE0ZWE1YjA0MzMwMTc2IiwidXNlcl9pZCI6MjUxMX0.dnZ2drsnYWp7LwuQjnauiWUF3oTJ_TCs3vBddwbEu9c'
+AUTH_TOKEN = 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzY5MTM4NDc5LCJpYXQiOjE3Njg3MDY0NzksImp0aSI6IjQzMjYxYWYxNWZlMzQ2NGFiM2I4MmM3MWM4ZTVmYmU2IiwidXNlcl9pZCI6MjUxMX0.N189G_ScYJU6YMR5RSLwveeIwzcdCexakxJ_WqfD89s'
 DEFAULT_MAPS = [
     "trapped", "starvation", "DefaultMedium", "DefaultSmall", "evileye",
     "cheeseguardians", "cheesefarm", "DefaultLarge", "UglySweater", "Fossil"

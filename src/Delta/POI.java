@@ -117,7 +117,7 @@ public class POI {
     /** Process symmetries and consolidate opponent tracking at the end of the turn */
     public static void updateEndTurn() throws GameActionException {
         if (knownSymmetry == -1) {
-            if (mineSymmetry == -1) { // mine symmetry not yet determined
+            if (mineSymmetry == -1 && predictedCheeseMines[0].size() > 2) { // mine symmetry not yet determined
                 // Check if all predicted mines are the same for remaining symmetries
                 ZArrayList<Integer> activeSymmetries = new ZArrayList<>();
                 if (symmetry[0]) activeSymmetries.add(0);
