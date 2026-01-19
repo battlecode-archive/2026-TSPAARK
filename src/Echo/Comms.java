@@ -145,8 +145,7 @@ public class Comms {
                     }
                     case MessageType.MINE -> {
                         int data = extractMessageData(message);
-                        MapLocation loc = unpackLocation12(data);
-                        POI.addCheeseMine(loc, isBabyRat);
+                        POI.addCheeseMine(unpackLocation12(data), isBabyRat);
                         POI.mergeSymmetryBitmask(data >> 12);
                     }
                     case MessageType.OPPONENT -> {

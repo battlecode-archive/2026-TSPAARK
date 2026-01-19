@@ -72,11 +72,10 @@ public class RatKing {
     private static boolean hasSeenCat = false;
 
     private static void tryPickupCheese() throws GameActionException {
-        for (MapInfo mapInfo : G.visibleMapInfos) {
-            if (mapInfo.getCheeseAmount() > 0) {
-                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
-                    G.rc.pickUpCheese(mapInfo.getMapLocation());
-                }
+        MapLocation loc;
+        for (int i = 8; --i >= 0;) {
+            if (G.rc.canPickUpCheese(loc = G.me.add(G.DIRECTIONS[i]))) {
+                G.rc.pickUpCheese(loc);
             }
         }
     }
@@ -94,34 +93,11 @@ public class RatKing {
 
     private static void runPre() throws GameActionException {
         if (G.round <= G.roundSpawned + 1) {
-            // This is our first turn as a king. Stop the spam.
+            // stop new king creation (saves a few turns)
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
         }
 
-        runComms();
-
-        if (!G.cats.isEmpty()) {
-            hasSeenCat = true;
-        }
-
-        targetSoldierCount = 16;
-        if (G.rc.getRoundNum() < 50) {
-            targetSoldierCount = 20;
-        } else if (G.rc.getGlobalCheese() < 500) {
-            targetSoldierCount = 8;
-        } else if (G.rc.getGlobalCheese() < 2000) {
-            targetSoldierCount = 16;
-        } else {
-            targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
-        }
-        targetSoldierCount += (Comms.kingCount - 1) * 8;
-        G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
-
-        tryPickupCheese();
-    }
-
-    private static void runComms() throws GameActionException {
         // allocating kings to array
         switch (G.round % 3) {
             case 0 -> {
@@ -155,7 +131,9 @@ public class RatKing {
             G.rc.writeSharedArray(wrIndex + 1, loc.y);
         }
 
-        // Create lots of kings and spawn rats if possible after round 1900
+        // TODO: merge king spam and emergency king
+
+        // create lots of kings and spawn rats if possible after round 1900
         // only do this if you're the first king (if that king dies a new king becomes the first king btw)
         if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && G.cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0 && Comms.kingCount < 2 && G.round < 1200) {
             G.indicatorString.append("KING_SPAM ");
@@ -196,8 +174,8 @@ public class RatKing {
             lastNumKings = Comms.kingCount;
         }
 
-        // Emergency new king logic
-        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && G.rc.getHealth() < 100 && G.rc.getAllCheese() > 1000 && Comms.kingCount == 1) {
+        // emergency new king
+        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && G.rc.getHealth() < 200 && G.rc.getAllCheese() > 1000 && Comms.kingCount == 1) {
             MapLocation closestMine = null;
             int minDistSq = Integer.MAX_VALUE;
 
@@ -221,6 +199,9 @@ public class RatKing {
                 return; // Early exit from runComms if an emergency king location is set.
             }
         }
+
+        // TODO: new thing for this, don't bother with 2 mines thing just make it pick ONE mine
+
         // Check for remote mine pairs to set up a new king
         boolean foundValidPair = false;
         MapLocation newPotentialLocation = null;
@@ -264,7 +245,6 @@ public class RatKing {
                 }
             }
         }
-
         if (foundValidPair) {
             if (potentialNewKingLocation != null && potentialNewKingLocation.equals(newPotentialLocation)) {
                 remoteMinePairValidCounter++;
@@ -276,7 +256,6 @@ public class RatKing {
             potentialNewKingLocation = null;
             remoteMinePairValidCounter = 0;
         }
-
         if (remoteMinePairValidCounter >= 3) {
             // Found a good spot. Broadcast it for a new king.
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, potentialNewKingLocation.x);
@@ -300,6 +279,25 @@ public class RatKing {
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | POI.opponentSectors[r++] & 0b11111);
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
+
+        if (!G.cats.isEmpty()) {
+            hasSeenCat = true;
+        }
+
+        targetSoldierCount = 16;
+        if (G.rc.getRoundNum() < 50) {
+            targetSoldierCount = 20;
+        } else if (G.rc.getGlobalCheese() < 500) {
+            targetSoldierCount = 8;
+        } else if (G.rc.getGlobalCheese() < 2000) {
+            targetSoldierCount = 16;
+        } else {
+            targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
+        }
+        targetSoldierCount += (Comms.kingCount - 1) * 8;
+        G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
+
+        tryPickupCheese();
     }
 
     private static MapLocation getNewKingLocationCodegen() throws GameActionException {

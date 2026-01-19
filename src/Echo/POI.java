@@ -202,7 +202,7 @@ public class POI {
                 G.indicatorString.append("!SYM! ");
             }
         }
-        G.indicatorString.append("SYM=").append(symmetry[0] ? '+' : 'X').append(symmetry[1] ? '+' : 'X').append(symmetry[2] ? '+' : 'X').append(knownSymmetry).append(' ');
+        G.indicatorString.append("SYM=").append(symmetry[0] ? '#' : 'x').append(symmetry[1] ? '#' : 'x').append(symmetry[2] ? '#' : 'x').append(knownSymmetry).append(' ');
 
         // update opponent tracking fully
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;

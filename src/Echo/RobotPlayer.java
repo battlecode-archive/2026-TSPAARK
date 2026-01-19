@@ -50,6 +50,7 @@ public class RobotPlayer {
                 rc.setIndicatorString(G.indicatorString.toString());
                 G.indicatorString = new StringBuilder();
                 Clock.yield();
+                // while (rc.getRoundNum() == r);
             }
         } catch (GameActionException e) {
             System.err.println("Unexpected GameActionException");
