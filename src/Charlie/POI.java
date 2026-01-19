@@ -4,15 +4,19 @@ import battlecode.common.*;
 
 public class POI {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_SECTOR_GRID = true;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
+    public static final boolean ENABLE_SECTOR_GRID = false;
 
     // * Known cheese mines are CYAN
     // * New cheese mines in queue are TURQUOISE
     // * Predicted cheese mines are ORANGE
     // * Opponent kings are SCARLET
 
-    /** All known cheese mines (quantized to /4 due to comms transmission) */
+    /**
+     * All known cheese mines from observation. Symmetry mines are stored in their respective
+     * predictedCheeseMines. If the symmetry is known (through knownSymmetry) mines in
+     * predictedCheeseMines can be treated as known mines.
+     */
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();
     /** New cheese mines that were just added, to be transferred to king */
     public static final ZRingBuffer<MapLocation> newCheeseMineQueue = new ZRingBuffer<MapLocation>(5);
@@ -33,7 +37,7 @@ public class POI {
     // prevents re-processing locations we've seen before
     private static final ZMonotonicLocationSet symmetryCheckedLocs = new ZMonotonicLocationSet();
 
-    /** Predicted locations from symmetry to try and explore */
+    /** Predicted locations from symmetry. If a symmetry is invalid its set will be empty. */
     public static final ZIndexableLocationSet[] predictedCheeseMines = new ZIndexableLocationSet[] {
             new ZIndexableLocationSet(),
             new ZIndexableLocationSet(),
@@ -193,56 +197,18 @@ public class POI {
         opponentSectors[sector] += G.opponentRobots.size();
         if (G.opponentKings.size() > 0)
             opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
-        opponentSectors[0] -= opponentSectors[0] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[1] -= opponentSectors[1] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[2] -= opponentSectors[2] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[3] -= opponentSectors[3] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[4] -= opponentSectors[4] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[5] -= opponentSectors[5] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[6] -= opponentSectors[6] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[7] -= opponentSectors[7] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[8] -= opponentSectors[8] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[9] -= opponentSectors[9] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[10] -= opponentSectors[10] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[11] -= opponentSectors[11] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[12] -= opponentSectors[12] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[13] -= opponentSectors[13] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[14] -= opponentSectors[14] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[15] -= opponentSectors[15] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[16] -= opponentSectors[16] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[17] -= opponentSectors[17] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[18] -= opponentSectors[18] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[19] -= opponentSectors[19] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[20] -= opponentSectors[20] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[21] -= opponentSectors[21] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[22] -= opponentSectors[22] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[23] -= opponentSectors[23] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentSectors[24] -= opponentSectors[24] / OPPONENT_SECTOR_DECAY_FAC;
-        opponentKings[0]--;
-        opponentKings[1]--;
-        opponentKings[2]--;
-        opponentKings[3]--;
-        opponentKings[4]--;
-        opponentKings[5]--;
-        opponentKings[6]--;
-        opponentKings[7]--;
-        opponentKings[8]--;
-        opponentKings[9]--;
-        opponentKings[10]--;
-        opponentKings[11]--;
-        opponentKings[12]--;
-        opponentKings[13]--;
-        opponentKings[14]--;
-        opponentKings[15]--;
-        opponentKings[16]--;
-        opponentKings[17]--;
-        opponentKings[18]--;
-        opponentKings[19]--;
-        opponentKings[20]--;
-        opponentKings[21]--;
-        opponentKings[22]--;
-        opponentKings[23]--;
-        opponentKings[24]--;
+        // ok fine only 1/5
+        int r = (G.round % 5) * 5;
+        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentSectors[r] -= opponentSectors[r++] / OPPONENT_SECTOR_DECAY_FAC;
+        opponentKings[--r]--;
+        opponentKings[--r]--;
+        opponentKings[--r]--;
+        opponentKings[--r]--;
+        opponentKings[--r]--;
 
         spreadPOIInfo();
 
