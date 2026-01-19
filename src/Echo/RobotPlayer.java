@@ -20,7 +20,7 @@ public class RobotPlayer {
                     POI.updateTurn();
                     G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
                     switch (rc.getType()) {
-                        case RAT_KING -> RatKirk.run();
+                        case RAT_KING -> RatKing.run();
                         case BABY_RAT -> RatSoldier.run();
                         default -> {
                         }

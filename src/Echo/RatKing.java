@@ -2,7 +2,7 @@ package Echo;
 
 import battlecode.common.*;
 
-public class RatKirk {
+public class RatKing {
     public static final boolean ENABLE_INDICATORS = true;
 
     /**
