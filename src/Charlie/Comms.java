@@ -208,7 +208,7 @@ public class Comms {
         return message >>> 4;
     }
 
-    // bitpacking utilities (NOT SAME AS SERIALIZING IN G.java)
+    // bitpacking utilities (NOT SAME AS SERIALIZING IN G)
 
     /** Bitshift pack a location into 8 bits, with 4x quantization */
     public static int packLocation8(MapLocation loc) {
@@ -221,6 +221,11 @@ public class Comms {
         return new MapLocation((n & 0b1111) * 4 + 1, ((n >>> 4) & 0b1111) * 4 + 1);
     }
 
+    /** Helper for comparing locations with lossy compressed 8-bit locations */
+    public static MapLocation quantizeToLocation8(MapLocation loc) {
+        return new MapLocation((loc.x / 4) * 4, (loc.y / 4) * 4);
+    }
+
     /** Bitshift pack a location into 12 bits */
     public static int packLocation12(MapLocation loc) {
         return loc.y << 6 | loc.x;
@@ -231,8 +236,18 @@ public class Comms {
         return new MapLocation(n & 0b111111, (n >>> 6) & 0b111111);
     }
 
-    /** Helper for comparing locations with lossy compressed 8-bit locations */
-    public static MapLocation quantizeToLocation8(MapLocation loc) {
-        return new MapLocation((loc.x / 4) * 4, (loc.y / 4) * 4);
+    /** Serialize a location relative to the center and within an 11x11 square around it into 7 bits */
+    public static int packRelativeLocation7(MapLocation loc, MapLocation center) {
+        return (loc.y - center.y + 5) * 11 + (loc.x - center.x + 5);
+    }
+
+    /** Serialize a location relative to the robot and within an 11x11 square around it into 7 bits */
+    public static int packRelativeLocation7(MapLocation loc) {
+        return (loc.y - G.me.y + 5) * 11 + (loc.x - G.me.x + 5);
+    }
+
+    /** Deserialize a location from 7 bits relative to the center */
+    public static MapLocation unpackRelativeLocation7(int n, MapLocation center) {
+        return new MapLocation((n % 11) + center.x - 5, (n / 11) + center.y - 5);
     }
 }

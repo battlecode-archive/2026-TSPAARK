@@ -762,7 +762,7 @@ public class RatSoldier {
         }
 
         // CASE 1: WE CAN MOVE THIS TURN
-        boolean turnAvailable = false;
+        // boolean turnAvailable = false;
         boolean strafeLocationFound = false;
         if (G.rc.isMovementReady()) {
             if (ENABLE_THROW_MICRO_INDICATORS) {
@@ -776,12 +776,12 @@ public class RatSoldier {
             // if (G.getMapData(pos))
             // }
             for (MapLocation pos : positiveTargets) {
-                Direction strafeDirection = G.me.directionTo(pos);
+                // Direction strafeDirection = G.me.directionTo(pos);
                 if (Motion.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
-                    if (G.rc.getDirection() == strafeDirection) {
-                        turnAvailable = true;
-                    }
+                    // if (G.rc.getDirection() == strafeDirection) {
+                    //     turnAvailable = true;
+                    // }
                     Motion.move(G.me.directionTo(pos)); // force move, even if it means strafing
                     if (!G.rc.canSenseRobot(attackTarget.getID())) {
                         if (Motion.turn(G.me.directionTo(targetLoc))) {
@@ -1086,7 +1086,7 @@ public class RatSoldier {
 
         Direction bestDir = null;
         int closestTargetDist = 6; // max search distance + 1
-        MapLocation throwTarget = null;
+        // MapLocation throwTarget = null;
         boolean opponentBonus = false;
 
         for (Direction dir : G.DIRECTIONS) {
@@ -1172,7 +1172,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS)
                             G.indicatorString.append("M").append(dir.ordinal()).append(" ");
@@ -1200,13 +1200,13 @@ public class RatSoldier {
                     if (!opponentBonus) {
                         closestTargetDist = i;
                         bestDir = dir;
-                        throwTarget = scanLoc;
+                        // throwTarget = scanLoc;
                         opponentBonus = true;
                     } else {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                     }
                     break; // found opponent, so stop scan
@@ -1217,7 +1217,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS) {
                             G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
