@@ -29,22 +29,22 @@ public class RobotPlayer {
                     POI.updateEndTurn();
                     G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
                 } catch (GameActionException e) {
-                    System.err.println("Unexpected GameActionException");
+                    // System.err.println("Unexpected GameActionException");
                     G.indicatorString.append("[!] GAErr!");
-                    e.printStackTrace();
-                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    // e.printStackTrace();
+                    // G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("GAEr: " + e.getMessage(), 255, 0, 0);
                 } catch (Exception e) {
-                    System.err.println("Unexpected Exception");
+                    // System.err.println("Unexpected Exception");
                     G.indicatorString.append("[!] Err!");
-                    e.printStackTrace();
-                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    // e.printStackTrace();
+                    // G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("Err: " + e.getMessage(), 255, 0, 0);
                 }
                 if (rc.getRoundNum() != r) {
-                    System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
+                    // System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
                     G.indicatorString.append("[!] BYTE=").append(r);
-                    G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
+                    // G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("Bytecode!", 255, 0, 255);
                 }
                 rc.setIndicatorString(G.indicatorString.toString());

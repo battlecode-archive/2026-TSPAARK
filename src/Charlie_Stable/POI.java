@@ -3,7 +3,7 @@ package Charlie_Stable;
 import battlecode.common.*;
 
 public class POI {
-    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
     public static final boolean ENABLE_SECTOR_GRID = false;
     public static final boolean ENABLE_SECTOR_STRINGS = false;
 
