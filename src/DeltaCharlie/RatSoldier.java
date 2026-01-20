@@ -564,6 +564,11 @@ public class RatSoldier {
             }
         }
 
+        if (G.rc.getGlobalCheese() < 500 && G.rc.getRawCheese() > (ECON_RET_TURN_THRESH / 2) && highestCheese > 1500) {
+            mode = Mode.RETURN_KING;
+            return;
+        }
+
         Charlie.Motion.treatDirtAsPassable = Charlie.G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
         Charlie.Motion.allowDigging = true;
     }
@@ -576,10 +581,6 @@ public class RatSoldier {
         Charlie.Motion.bugnavTowards(gatherTargetMine, Charlie.Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
             Charlie.G.setIndicatorLineClamped(Charlie.G.me, gatherTargetMine, mode.r, mode.g, mode.b);
-        }
-
-        if (G.rc.getGlobalCheese() < 500 && G.rc.getRawCheese() > 0 && highestCheese > 1500) {
-            mode = Mode.RETURN_KING;
         }
     }
 
@@ -597,10 +598,11 @@ public class RatSoldier {
             Charlie.Motion.bugnavTowards(bestCheese, Charlie.Motion.lookbackMicro);
         } else {
             // move randomly around the mine
-            if (G.rc.getGlobalCheese() < 500 && G.rc.getRawCheese() > 0 && highestCheese > 1500) {
-                mode = Mode.RETURN_KING;
+            if (gatherTargetMine != null) {
+                Charlie.Motion.bugnavAround(gatherTargetMine, 4, 9, Charlie.Motion.lookbackMicro);
+            } else {
+                Charlie.Motion.moveRandomly();
             }
-            Charlie.Motion.moveRandomly();
         }
     }
 
