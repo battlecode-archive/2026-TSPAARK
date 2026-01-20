@@ -9,25 +9,25 @@ public class RobotPlayer {
             G.init(rc);
             POI.init();
             // init bytecode count
-            G.indicatorString.append("INIT=" + Clock.getBytecodeNum() + " ");
-            while (true) {
-                int r = rc.getRoundNum();
+            G.indicatorString.append("INIT=").append(Clock.getBytecodeNum()).append(' ');
+            for (;; Clock.yield()) { // trololol
+                int r = G.rc.getRoundNum();
                 try {
                     G.updateTurn();
-                    G.indicatorString.append("GLOBALS=" + Clock.getBytecodeNum() + " ");
+                    G.indicatorString.append("GLOBALS=").append(Clock.getBytecodeNum()).append(' ');
                     Comms.updateTurn();
-                    G.indicatorString.append("COMMS=" + Clock.getBytecodeNum() + " ");
+                    G.indicatorString.append("COMMS=").append(Clock.getBytecodeNum()).append(' ');
                     POI.updateTurn();
-                    G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
-                    switch (rc.getType()) {
+                    G.indicatorString.append("POI=").append(Clock.getBytecodeNum()).append(' ');
+                    switch (G.rc.getType()) {
                         case RAT_KING -> RatKing.run();
                         case BABY_RAT -> RatSoldier.run();
                         default -> {
                         }
                     }
-                    G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
+                    G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
                     POI.updateEndTurn();
-                    G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
+                    G.indicatorString.append("POI=").append(Clock.getBytecodeNum()).append(' ');
                 } catch (GameActionException e) {
                     System.err.println("Unexpected GameActionException");
                     G.indicatorString.append("[!] GAErr!");
@@ -42,15 +42,13 @@ public class RobotPlayer {
                     G.rc.setTimelineMarker("Err: " + e.getMessage(), 255, 0, 0);
                 }
                 if (rc.getRoundNum() != r) {
-                    System.err.println("Bytecode overflow! (Round " + r + ", " + rc.getType() + ", " + rc.getLocation() + ")");
+                    System.err.println("Bytecode overflow! (Round " + r + ", " + G.rc.getType() + ", " + G.rc.getLocation() + ")");
                     G.indicatorString.append("[!] BYTE=").append(r);
                     G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
                     G.rc.setTimelineMarker("Bytecode!", 255, 0, 255);
                 }
-                rc.setIndicatorString(G.indicatorString.toString());
+                G.rc.setIndicatorString(G.indicatorString.toString());
                 G.indicatorString = new StringBuilder();
-                Clock.yield();
-                // while (rc.getRoundNum() == r);
             }
         } catch (GameActionException e) {
             System.err.println("Unexpected GameActionException");

@@ -18,14 +18,6 @@ public class G {
     // the all-important indicator string
     public static StringBuilder indicatorString;
 
-    public static MapInfo[] visibleMapInfos;
-    /**
-     * MapData contains MapInfo for the entire map, updated as often as possible. It can be accessed
-     * using serialized ints from G.serializeLocation12, and moving through the array can be done by
-     * adding dx + dy * mapWidth.
-     */
-    public static final MapInfo[] mapData = new MapInfo[3600]; // o god the expensive
-
     // should be the same as ordered in the API (if its not we die)
     public static final Direction[] DIRECTIONS = {
             Direction.NORTH,
@@ -104,6 +96,17 @@ public class G {
     public static MapLocation me;
     public static Direction facing;
     public static int round;
+
+    // map data
+    public static MapInfo[] visibleMapInfos;
+    /**
+     * MapData contains MapInfo for the entire map, updated at the beginning of a turn and on every
+     * movement. It can be accessed using serialized ints from G.serializeLocation12, and moving through
+     * the array can be done by adding dx + dy * mapWidth.
+     */
+    public static final MapInfo[] mapData = new MapInfo[3600]; // o god the expensive
+
+    // bot tracking
     public static final ZArrayList<RobotInfo> allyRobots = new ZArrayList<>(32);
     public static final ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(32);
     public static final ZArrayList<RobotInfo> allyKings = new ZArrayList<>(2);

@@ -48,13 +48,13 @@ public class RatKing {
 
     public static void run() throws GameActionException {
         runPre();
-        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE -> checkExplore();
             case DEFEND_CAT -> checkDefendCat();
             case DEFEND_RAT -> checkDefendRat();
         }
-        G.indicatorString.append(mode.shortname).append(" ");
+        G.indicatorString.append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE -> runExplore();
             case DEFEND_CAT -> runDefendCat();
@@ -65,6 +65,8 @@ public class RatKing {
 
     /* -------- COMMON -------- */
 
+    public static final int EMERGENCY_KING_HP_THRESH = 200;
+    public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
     private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;
     private static Direction lastCatDirection = null;
@@ -82,14 +84,8 @@ public class RatKing {
 
     /* -------- PRE -------- */
 
-    public static final int KING_SPAM_START_ROUND = 1900; // OPTNET_PARAM
-    public static final int KING_SPAM_MIN_CHEESE = 1000; // OPTNET_PARAM
-    public static final int KING_SPAM_MIN_CHEESE_RATE = 10; // OPTNET_PARAM
     private static int kingIndex = -1;
     private static int mineWriteIndex = 0;
-    private static int lastNumKings = 0;
-    private static int remoteMinePairValidCounter = 0;
-    private static MapLocation potentialNewKingLocation = null;
 
     private static void runPre() throws GameActionException {
         if (G.round <= G.roundSpawned + 1) {
@@ -131,141 +127,31 @@ public class RatKing {
             G.rc.writeSharedArray(wrIndex + 1, loc.y);
         }
 
-        // TODO: merge king spam and emergency king
-
-        // create lots of kings and spawn rats if possible after round 1900
-        // only do this if you're the first king (if that king dies a new king becomes the first king btw)
-        if (G.round >= KING_SPAM_START_ROUND && G.rc.getAllCheese() > KING_SPAM_MIN_CHEESE && G.cheeseRate > KING_SPAM_MIN_CHEESE_RATE && kingIndex == 0 && Comms.kingCount < 2 && G.round < 1200) {
-            G.indicatorString.append("KING_SPAM ");
-            // update location when new king is made
-            if (Comms.kingCount > lastNumKings && Comms.kingCount < 5) {
-                G.indicatorString.append("NEW_KING_LOCATION ");
-                G.rc.setTimelineMarker("New king location", 255, 180, 0);
-                // first try to place near king within vision radius so it won't be obstructed
-                // oh no the bytecode
-                MapLocation newLoc = getNewKingLocationCodegen();
-                G.indicatorString.append("LOC_GEN=").append(Clock.getBytecodeNum()).append(" ");
-                if (newLoc == null) {
-                    newLoc = G.getClosest(POI.cheeseMines.getKeys());
-                }
-                if (newLoc == null) {
-                    G.indicatorString.append("KING_SPAM_FAIL! ");
-                    // last ditch just put it on self and hope it works
-                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x | 0b1000000);
-                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
-                    if (ENABLE_INDICATORS) {
-                        G.setIndicatorDotSafe(G.me, 255, 100, 0);
-                    }
-                } else {
-                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
-                    G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
-                    if (ENABLE_INDICATORS) {
-                        G.setIndicatorDotSafe(newLoc, 255, 100, 0);
-                        G.setIndicatorLineSafe(G.me, newLoc, 255, 100, 0);
-                    }
-                }
-            }
-            if (Comms.kingCount > lastNumKings && Comms.kingCount == 5) {
-                // ok thats enough
-                // i have no idea if this will work as intended this whole thing is jank
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
-            }
-            lastNumKings = Comms.kingCount;
-        }
-
         // emergency new king
-        if (G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && G.rc.getHealth() < 200 && G.rc.getAllCheese() > 1000 && Comms.kingCount == 1) {
-            MapLocation closestMine = null;
-            int minDistSq = Integer.MAX_VALUE;
-
-            for (int i = 0; i < POI.cheeseMines.size(); i++) {
-                MapLocation mine = POI.cheeseMines.get(i);
-                int distSq = G.me.distanceSquaredTo(mine);
-                if (distSq < minDistSq) {
-                    minDistSq = distSq;
-                    closestMine = mine;
-                }
-            }
-
-            if (closestMine != null) {
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, closestMine.x);
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, closestMine.y);
+        if (Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
+            G.indicatorString.append("EMERGENCY_KING ");
+            MapLocation newLoc = G.getClosest(POI.cheeseMines.getKeys());
+            if (newLoc == null)
+                newLoc = getNewKingLocationCodegen();
+            if (newLoc == null) {
+                // last ditch just put it on self and hope it works
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x); // coords shouldn't be 0 anyway
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
                 if (ENABLE_INDICATORS) {
-                    G.setIndicatorDotSafe(closestMine, 255, 100, 0); // Orange indicator for new king location
+                    G.setIndicatorDotSafe(G.me, 255, 100, 0);
                 }
-                remoteMinePairValidCounter = 0;
-                potentialNewKingLocation = null;
-                return; // Early exit from runComms if an emergency king location is set.
-            }
-        }
-
-        // TODO: new thing for this, don't bother with 2 mines thing just make it pick ONE mine
-
-        // Check for remote mine pairs to set up a new king
-        boolean foundValidPair = false;
-        MapLocation newPotentialLocation = null;
-        if (Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
-            if (POI.cheeseMines.size() >= 2) {
-                int chebyshevModifier = (G.rc.getAllCheese() - 1500) / 500;
-                for (int i = 0; i < POI.cheeseMines.size(); i++) {
-                    for (int j = i + 1; j < POI.cheeseMines.size(); j++) {
-                        MapLocation mine1 = POI.cheeseMines.get(i);
-                        MapLocation mine2 = POI.cheeseMines.get(j);
-
-                        // Check if mines are close to each other
-                        if (G.getChebyshevDistance(mine1, mine2) < 30 + chebyshevModifier && G.rc.getGlobalCheese() > 1500 + Comms.kingCount * 1000) {
-                            boolean allKingsFar = true;
-                            // Check if both mines are far from ALL kings
-                            // Also check our own location
-                            if (G.getChebyshevDistance(mine1, G.me) <= 20 - chebyshevModifier || G.getChebyshevDistance(mine2, G.me) <= 20 - chebyshevModifier) {
-                                allKingsFar = false;
-                            } else {
-                                for (int k = 0; k < Comms.kingCount; k++) {
-                                    MapLocation kingLoc = Comms.kings[k];
-                                    if (kingLoc != null) {
-                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 15 - chebyshevModifier || G.getChebyshevDistance(mine2, kingLoc) <= 15 - chebyshevModifier) {
-                                            allKingsFar = false;
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-
-                            if (allKingsFar) {
-                                foundValidPair = true;
-                                newPotentialLocation = mine1;
-                                break;
-                            }
-                        }
-                    }
-                    if (foundValidPair) {
-                        break;
-                    }
-                }
-            }
-        }
-        if (foundValidPair) {
-            if (potentialNewKingLocation != null && potentialNewKingLocation.equals(newPotentialLocation)) {
-                remoteMinePairValidCounter++;
             } else {
-                potentialNewKingLocation = newPotentialLocation;
-                remoteMinePairValidCounter = 1;
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
+                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
+                if (ENABLE_INDICATORS) {
+                    G.setIndicatorDotSafe(newLoc, 255, 100, 0);
+                    G.setIndicatorLineSafe(G.me, newLoc, 255, 100, 0);
+                }
             }
-        } else {
-            potentialNewKingLocation = null;
-            remoteMinePairValidCounter = 0;
         }
-        if (remoteMinePairValidCounter >= 3) {
-            // Found a good spot. Broadcast it for a new king.
-            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, potentialNewKingLocation.x);
-            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, potentialNewKingLocation.y);
-            if (ENABLE_INDICATORS) {
-                G.setIndicatorDotSafe(potentialNewKingLocation, 255, 100, 0);
-            }
-            remoteMinePairValidCounter = 0;
-            potentialNewKingLocation = null;
-        }
+
+        // TODO: create a new king on a mine if the calculated benefits are good
+        // we can do this slowly, sampling 1 mine every round
 
         // symmetry sync
         int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
@@ -295,7 +181,6 @@ public class RatKing {
             targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
         }
         targetSoldierCount += (Comms.kingCount - 1) * 8;
-        G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
 
         tryPickupCheese();
     }
@@ -724,6 +609,11 @@ public class RatKing {
                 MapLocation ohno = removals[bestIndex].get(0); // unsafe, can be null
                 if (ohno != null && G.rc.canRemoveDirt(ohno))
                     G.rc.removeDirt(ohno);
+                if (ohno == null) {
+                    // oh no we're backed up against a wall
+                    if (!Motion.move(dirAway.rotateLeft().rotateLeft()))
+                        Motion.move(dirAway.rotateRight().rotateRight());
+                }
             }
 
             if (G.rc.isActionReady()) {

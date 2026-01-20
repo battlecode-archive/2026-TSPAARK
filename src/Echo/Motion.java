@@ -145,11 +145,7 @@ public class Motion {
     }
 
     public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared) throws GameActionException {
-        // int a = Clock.getBytecodeNum();
         bugnavAround(dest, minRadiusSquared, maxRadiusSquared, defaultMicro);
-        // bugBytecodeTotal += Clock.getBytecodeNum() - a;
-        // bugExecutionsTotal++;
-        // G.indicatorString.append("BUG-BT=").append(bugBytecodeTotal / bugExecutionsTotal).append(" ");
     }
 
     public static void bugnavAround(MapLocation dest, int minRadiusSquared, int maxRadiusSquared, Micro m) throws GameActionException {
@@ -235,7 +231,7 @@ public class Motion {
             com1Reset();
         }
         // hey we've been here before!!!
-        if (visitedList.indexOf("" + getBugState()) != -1) {
+        if (visitedList.lastIndexOf("" + getBugState()) != -1) {
             com1Reset();
         }
         visitedList.append("" + getBugState());
@@ -525,7 +521,7 @@ public class Motion {
                         turnScores[priorityDir.rotateRight().ordinal()] += MICRO_LB_T_PRIORITY_DIR_WEIGHT;
                     }
                     if (ENABLE_MICRO_INDICATORS) {
-                        G.indicatorString.append("LB_MICRO_P_DIR=").append(priorityDir).append(" ");
+                        G.indicatorString.append("LB_MICRO_P_DIR=").append(priorityDir).append(' ');
                     }
                 }
                 // penalize overlap with current facing

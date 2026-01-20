@@ -79,7 +79,7 @@ public class RatSoldier {
 
     public static void run() throws GameActionException {
         runPre();
-        G.indicatorString.append("CHK_").append(mode.shortname).append(" ");
+        G.indicatorString.append("CHK_").append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE_CARDINAL -> checkExploreCardinal();
             case EXPLORE -> checkExplore();
@@ -92,7 +92,7 @@ public class RatSoldier {
             case BAIT_CAT -> checkBaitCat();
             case CREATE_KING -> checkCreateKing();
         }
-        G.indicatorString.append(mode.shortname).append(" ");
+        G.indicatorString.append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE_CARDINAL -> runExploreCardinal();
             case EXPLORE -> runExplore();
@@ -154,52 +154,39 @@ public class RatSoldier {
         }
 
         // reverse priority
+        Mode now = mode;
         checkCreateKingConditions();
         checkBaitCatConditions();
         checkCombatCatConditions();
         checkCombatConditions();
+        if (mode != now) {
+            G.indicatorString.append("PRE->").append(mode.shortname).append(' ');
+        }
 
         tryPickupCheese();
     }
 
     /* -------- CARDINAL EXPLORE -------- */
 
-    private static Direction directionToExplore;
-    private static MapLocation targetCardinalLocation;
+    public static final int C_EXPLORE_DISTANCE = 10;
+    public static final int C_EXPLORE_TIME = 50;
+    private static MapLocation cardinalExploreTarget;
 
     private static void checkExploreCardinal() throws GameActionException {
-        if (G.roundSpawned > 11) {
-            mode = Mode.EXPLORE;
-            checkExplore();
-            return;
-        }
         // return if really far (its probably safe)
-        if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > 80) {
+        if (G.me.x <= 2 || G.me.x >= G.mapWidth - 3 || G.me.y <= 2 || G.me.y >= G.mapHeight - 3 || G.round - G.roundSpawned > C_EXPLORE_TIME) {
             mode = Mode.RETURN_KING;
             checkReturnKing();
             return;
         }
 
-        // if 3 units out in our mapinfo array in G.java in the direction we're moving we have
-        // mapinfo.iswall
-        if (directionToExplore == null) {
-            directionToExplore = G.rc.getDirection();
+        // king will spawn rat facing in direction it wants and we get the target first turn
+        if (cardinalExploreTarget == null) {
+            cardinalExploreTarget = G.translateByStepsCount(G.me, G.rc.getDirection(), 10);
         }
-        MapLocation loc3 = G.translateByStepsCount(G.me, directionToExplore, 3);
-        if (G.rc.onTheMap(loc3)) {
-            MapInfo info = G.getMapData(loc3);
-            if (info != null && info.isWall()) {
-                mode = Mode.RETURN_KING;
-                checkReturnKing();
-            }
-        }
-
-        for (int i = G.visibleMapInfos.length; --i >= 0;) {
-            if (G.visibleMapInfos[i].hasCheeseMine()) {
-                mode = Mode.RETURN_KING;
-                checkReturnKing();
-                break;
-            }
+        if (G.me.distanceSquaredTo(cardinalExploreTarget) <= 5) {
+            mode = Mode.RETURN_KING;
+            checkReturnKing();
         }
     }
 
@@ -207,58 +194,18 @@ public class RatSoldier {
         Motion.treatDirtAsPassable = true;
         Motion.allowDigging = true;
 
-        // Move in the direction opposite to the king.
-        if (directionToExplore == null || targetCardinalLocation == null) {
-            directionToExplore = G.rc.getDirection();
-            targetCardinalLocation = G.translateByStepsCount(G.me, directionToExplore, 100);
-        }
-
-        Motion.bugnavTowards(targetCardinalLocation, Motion.lookbackMicro);
         if (ENABLE_INDICATORS) {
-            MapLocation loc = G.me.add(directionToExplore);
-            G.setIndicatorLineClamped(G.me, loc, mode.r, mode.g, mode.b);
+            G.setIndicatorLineClamped(G.me, cardinalExploreTarget, mode.r, mode.g, mode.b);
         }
-        G.indicatorString.append("DIR=").append(directionToExplore).append(" ");
     }
 
     /* -------- EXPLORE -------- */
 
     public static final int EXPL_PASS_DIRT_CHEESE_THRESH = 500; // OPTNET_PARAM
     private static MapLocation exploreTarget = null;
-    private static int turnStartedExploring = -1;
 
     private static void checkExplore() throws GameActionException {
         // TODO: rewrite
-
-        if (!POI.cheeseMines.isEmpty() && (turnStartedExploring != -1 && G.round - turnStartedExploring > 100 || G.round > 250 || G.rc.getID() % 2 == 1 && G.round > 150)) {
-            mode = Mode.ECON_MINE;
-            checkEconMine();
-            return;
-        }
-
-        if (POI.seenNewCheeseMine) {
-            mode = Mode.RETURN_KING;
-        }
-
-        // if we see cheese we go look for the mine
-        MapLocation farthestCheese = null;
-        int maxDist = -1;
-        for (MapInfo info : G.visibleMapInfos) {
-            if (info.getCheeseAmount() > 0 && !info.hasCheeseMine()) {
-                int distSq = G.me.distanceSquaredTo(info.getMapLocation());
-                if (distSq > maxDist) {
-                    maxDist = distSq;
-                    farthestCheese = info.getMapLocation();
-                }
-            }
-        }
-
-        if (farthestCheese != null) {
-            mode = Mode.SCOUT_CHEESE;
-            scoutingTarget = farthestCheese;
-            scoutingStartedTurn = G.round;
-            return;
-        }
     }
 
     private static void runExplore() throws GameActionException {
@@ -268,6 +215,10 @@ public class RatSoldier {
         if (ENABLE_INDICATORS) {
             G.setIndicatorLineClamped(G.me, exploreTarget, mode.r, mode.g, mode.b);
         }
+    }
+
+    private static void generateExploreTarget() {
+
     }
 
     /* -------- CHEESE SCOUTING -------- */
@@ -416,17 +367,11 @@ public class RatSoldier {
 
     public static final int RET_PASS_DIRT_CHEESE_THRESH = 1000; // OPTNET_PARAM
     public static final int RETURN_KING_ECO_THRESHOLD = 2;
-    private static int currReturnCount = 0;
 
     private static void checkReturnKing() throws GameActionException {
         if (POI.newCheeseMineQueue.isEmpty() && G.rc.getRawCheese() == 0 && G.me.distanceSquaredTo(kingLocation) <= 12) {
-            currReturnCount++;
-            if (currReturnCount - G.rc.getID() % 2 >= RETURN_KING_ECO_THRESHOLD) {
-                mode = Mode.ECON_MINE;
-                checkEconMine();
-            } else {
-                mode = Mode.EXPLORE;
-            }
+            mode = Mode.EXPLORE;
+            generateExploreTarget();
         }
     }
 
@@ -454,6 +399,17 @@ public class RatSoldier {
             G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
         }
     }
+
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
+    // DO NOT TOUCH DELTA WILL UPDATE THESE
 
     /* -------- COMBAT (RATS) -------- */
 
@@ -1234,7 +1190,7 @@ public class RatSoldier {
         if (!foundKingNucleus && !Comms.nearbyKingNuclei.isEmpty() && nucleusSearchCooldown <= 0) {
             newKingTarget = G.getClosest(Comms.nearbyKingNuclei.getKeys());
             foundKingNucleus = true;
-            G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(" ");
+            G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(' ');
         }
         if (isKingNucleus) {
             // isKingNucleus not necessarily already on the target
@@ -1291,7 +1247,7 @@ public class RatSoldier {
                     Comms.squeak(Comms.constructMessage(Comms.MessageType.KING_NUCLEUS, 0));
                     // probably go sit on it
                     Motion.bugnavTowards(newKingTarget, Motion.lookbackMicro);
-                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
+                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(' ');
                     if (ENABLE_INDICATORS) {
                         G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
                         G.setIndicatorLineSafe(G.me, newKingTarget, 255, 100, 0);
@@ -1326,7 +1282,7 @@ public class RatSoldier {
                 if (G.me.equals(newKingTarget)) {
                     foundKingNucleus = true;
                     isKingNucleus = true;
-                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(" ");
+                    G.indicatorString.append("IS_NUCLEUS=").append(newKingTarget).append(' ');
                     if (ENABLE_INDICATORS) {
                         G.setIndicatorDotSafe(newKingTarget, 255, 100, 0);
                         G.setIndicatorLineSafe(G.me.add(Direction.NORTHWEST), G.me.add(Direction.NORTHEAST), 255, 100, 0);

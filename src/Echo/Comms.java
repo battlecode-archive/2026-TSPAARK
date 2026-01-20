@@ -15,8 +15,6 @@ public class Comms {
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
-        /** For rat soldiers to communicate large cheese finds to the king */
-        public static final int DUAL_MINE_LOCATION = 4;
     }
 
     public static class ArrayLocation {
@@ -31,7 +29,7 @@ public class Comms {
         public static final int KING_LOCATION_LENGTH = 5;
         /**
          * Rotating mine broadcasts.<br>
-         * - stride of 2: 1 bit flag, 6 bit location x / 6 bit location y
+         * - stride of 2: 6 bit location x / 6 bit location y (coords shouldn't be 0 anyway)
          */
         public static final int KING_MINE_BROADCAST_START = 5;
         /**
@@ -49,22 +47,17 @@ public class Comms {
          * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
         public static final int NEW_KING_LOCATION = 19;
-        /**
-         * Flag to indicate if spawning a second king was triggered (set and never resets)
-         */
-        public static final int NEW_KING_SPAWN_IN_PROGRESS = 21;
-        /**
-         * Target soldier count broadcast by the king.
-         */
-        public static final int TARGET_SOLDIER_COUNT = 22;
     }
 
-    // global array helpers
+    // stuff from global array
 
-    public final static MapLocation[] kings = new MapLocation[ArrayLocation.KING_LOCATION_LENGTH];
+    public static final MapLocation[] kings = new MapLocation[ArrayLocation.KING_LOCATION_LENGTH];
     public static int kingCount = 0;
     public static Message[] squeaks;
-    public final static ZLocationSet nearbyKingNuclei = new ZLocationSet();
+    final static public ZLocationSet nearbyKingNuclei = new ZLocationSet();
+
+    // avoid double-reading squeaks
+    private static final StringBuilder processedSqueaks = new StringBuilder();
 
     public static void updateTurn() throws GameActionException {
         squeakCount = 0;
@@ -136,8 +129,11 @@ public class Comms {
         nearbyKingNuclei.clear();
         squeaks = G.rc.readSqueaks(-1);
         int roundCutoff = G.round - 1;
+        String squeakHash;
         for (Message squeak : squeaks) {
-            if (squeak.getRound() >= roundCutoff) {
+            squeakHash = "^" + squeak.getSenderID() + '-' + squeak.getRound();
+            if (squeak.getRound() >= roundCutoff && processedSqueaks.lastIndexOf(squeakHash) == -1) {
+                processedSqueaks.append(squeakHash);
                 int message = squeak.getBytes();
                 switch (extractMessageType(message)) {
                     case MessageType.CAT -> {
@@ -153,16 +149,6 @@ public class Comms {
                     }
                     case MessageType.KING_NUCLEUS -> {
                         nearbyKingNuclei.add(squeak.getSource());
-                    }
-                    case MessageType.DUAL_MINE_LOCATION -> {
-                        if (!isBabyRat) {
-                            if (G.rc.readSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS) == 0) {
-                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_SPAWN_IN_PROGRESS, 1);
-                                MapLocation loc = unpackLocation12(extractMessageData(message));
-                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION, loc.x);
-                                G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION + 1, loc.y);
-                            }
-                        }
                     }
                 }
                 if (ENABLE_SQUEAK_SOURCE_INDICATORS) {
