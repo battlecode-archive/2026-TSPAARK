@@ -13,6 +13,8 @@ public class RobotPlayer {
             for (;; Clock.yield()) { // trololol
                 int r = G.rc.getRoundNum();
                 try {
+                    G.updateMap();
+                    G.indicatorString.append("MAP=").append(Clock.getBytecodeNum()).append(' ');
                     G.updateTurn();
                     G.indicatorString.append("GLOBALS=").append(Clock.getBytecodeNum()).append(' ');
                     Comms.updateTurn();

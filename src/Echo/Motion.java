@@ -669,8 +669,7 @@ public class Motion {
         if (G.rc.canMove(dir) && dir != Direction.CENTER) {
             G.rc.move(dir);
             lastMoveDir = dir;
-            G.updateInfos();
-            POI.update();
+            G.updateMap();
             lastVisitedLocs.add(G.me);
             return true;
         }
@@ -680,10 +679,8 @@ public class Motion {
     public static boolean turn(Direction dir) throws GameActionException {
         if (G.rc.canTurn(dir)) {
             G.rc.turn(dir);
-            if (dir != G.facing) {
-                G.updateInfos();
-                POI.update();
-            }
+            if (dir != G.facing) 
+                G.updateMap();
             lastLookingDirs.append(dir.ordinal());
             return true;
         }
