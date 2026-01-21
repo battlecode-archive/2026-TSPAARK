@@ -371,6 +371,7 @@ public class RatSoldier {
     public static final int RETURN_KING_ECO_THRESHOLD = 2;
 
     private static void checkReturnKing() throws GameActionException {
+        // this threshold is a little more arbitrary
         if (POI.newCheeseMineQueue.isEmpty() && G.rc.getRawCheese() == 0 && G.me.distanceSquaredTo(kingLocation) <= 12) {
             mode = Mode.EXPLORE;
             generateExploreTarget();
@@ -382,7 +383,7 @@ public class RatSoldier {
         Motion.treatDirtAsPassable = G.me.distanceSquaredTo(kingLocation) <= 20 || G.rc.getAllCheese() > RET_PASS_DIRT_CHEESE_THRESH;
         Motion.allowDigging = true;
 
-        if (G.me.distanceSquaredTo(kingLocation) <= 12) {
+        if (G.me.distanceSquaredTo(kingLocation) <= GameConstants.CHEESE_TRANSFER_RADIUS_SQUARED) {
             // very aggressively transfer cheese
             // spin if we're at the king but can't see it
             if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
@@ -1240,7 +1241,7 @@ public class RatSoldier {
                 // greedily grab locations (using all the bytecode in the world to do so)
                 Motion.spreadRandomly();
                 G.indicatorString.append("OBSTRUCTED ");
-                MapLocation seedLoc = getNewKingNucleusLocationCodegen();
+                MapLocation seedLoc = getNewKingNucleusLocation();
                 if (seedLoc != null) {
                     newKingTarget = seedLoc;
                     foundKingNucleus = true;
@@ -1308,73 +1309,21 @@ public class RatSoldier {
         }
     }
 
-    private static MapLocation getNewKingNucleusLocationCodegen() throws GameActionException {
-        // middle square is put first since getting is just get first
-        ZLocationSet locs = new ZLocationSet();
-        locs.add(new MapLocation(1, 1));
-        locs.add(new MapLocation(0, 0));
-        locs.add(new MapLocation(1, 0));
-        locs.add(new MapLocation(2, 0));
-        locs.add(new MapLocation(2, 1));
-        locs.add(new MapLocation(2, 2));
-        locs.add(new MapLocation(1, 2));
-        locs.add(new MapLocation(0, 2));
-        locs.add(new MapLocation(0, 1));
-        int i, w = G.mapWidth, m = G.me.y * w + G.me.x;
-        if (((!G.rc.onTheMap(G.me.translate(-2, -2)) || (G.mapData[(i = m + -2 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || (G.mapData[(i = m + -2 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, -2)) || (G.mapData[(i = m + -2 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, -2)) || (G.mapData[(i = m + -2 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -2)) || (G.mapData[(i = m + -2 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, -1)) || (G.mapData[(i = m + -1 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, -1)) || (G.mapData[(i = m + -1 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
-                        && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, -1)) || (G.mapData[(i = m + -1 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true)
-                        && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, -1)) || (G.mapData[(i = m + -1 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true)
-                        && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -1)) || (G.mapData[(i = m + -1 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 0)) || (G.mapData[(i = m + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 0)) || (G.mapData[(i = m + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
-                        && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 0)) || (G.mapData[(i = m)] != null && G.mapData[i].isWall())) && (locs.remove(0, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 0) || true)
-                        && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 0)) || (G.mapData[(i = m + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 0) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 0) || true)
-                        && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 0)) || (G.mapData[(i = m + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 0) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 1)) || (G.mapData[(i = m + 1 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 1)) || (G.mapData[(i = m + 1 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
-                        && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 1)) || (G.mapData[(i = m + 1 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true)
-                        && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 1)) || (G.mapData[(i = m + 1 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 1) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true)
-                        && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 1)) || (G.mapData[(i = m + 1 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 1) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 2)) || (G.mapData[(i = m + 2 * w + -2)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 2)) || (G.mapData[(i = m + 2 * w + -1)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 2)) || (G.mapData[(i = m + 2 * w)] != null && G.mapData[i].isWall())) && (locs.remove(0, 2) || true) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 2)) || (G.mapData[(i = m + 2 * w + 1)] != null && G.mapData[i].isWall())) && (locs.remove(1, 2) || true) && (locs.remove(2, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 2)) || (G.mapData[(i = m + 2 * w + 2)] != null && G.mapData[i].isWall())) && (locs.remove(2, 2) || true)))
-            ; // remove the last && false to stop "dead code" warnings
+    private static MapLocation getNewKingNucleusLocation() throws GameActionException {
+        ZLocationSet locs = Codegen.getNewKingNucleusLocationCodegen();
         if (locs.isEmpty())
             return null;
         // non-codegen king exclusion (still expensive)
-        ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
-        RobotInfo r;
-        for (i = G.allyRobots.size(); --i >= 0;) {
-            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
-                // different relative
-                ratKings.add(r.getLocation().translate(-G.me.x + 1, -G.me.y + 1));
-            }
-        }
         ZLocationSet filtered = locs;
-        if (!ratKings.isEmpty()) {
+        if (!G.allyKings.isEmpty()) {
             // expensive copy
             filtered = new ZLocationSet();
             filtered.union(locs);
-            for (MapLocation check : locs) {
-                for (i = ratKings.size(); --i >= 0;) {
-                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+            MapLocation check;
+            for (int i = locs.size(); --i >= 0;) {
+                check = locs.get(i);
+                for (int j = G.allyKings.size(); --j >= 0;) {
+                    if (G.getChebyshevDistance(check, G.allyKings.get(j).getLocation().translate(-G.me.x + 1, -G.me.y + 1)) <= 2) {
                         filtered.remove(check);
                     }
                 }
@@ -1399,7 +1348,7 @@ public class RatSoldier {
 
         // combat info takes priority
         broadcastCombatInfo();
-        // also try to transfer info to kings if possible
+        // also try to transfer info to kings if possible (transfer radius is 12)
         if (G.me.distanceSquaredTo(kingLocation) <= 12 && Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {
             // 12 bit loc, 3 bit symmetry mask, 2 bit known symmetry
             int message = POI.getSymmetryBitmask() << 12 | Comms.packLocation12(POI.newCheeseMineQueue.poll());

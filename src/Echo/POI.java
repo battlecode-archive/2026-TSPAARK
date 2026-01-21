@@ -24,9 +24,9 @@ public class POI {
     public static boolean seenNewCheeseMine = false;
 
     // symmetry detection bitmask shenanigans
-    private static final long[] walls = new long[60];
-    private static final long[] mines = new long[60];
-    private static final long[] explored = new long[66]; // extra indices for when king writes near edge of map
+    public static final long[] walls = new long[60];
+    public static final long[] mines = new long[60];
+    public static final long[] explored = new long[66]; // extra indices for when king writes near edge of map
     public static final boolean[] symmetry = new boolean[] {
             true,
             true,
@@ -34,8 +34,8 @@ public class POI {
     };
     /** The symmetry of the map (0 = horizontal, 1 = vertical, 2 = rotational) */
     public static int knownSymmetry = -1;
-    // prevents re-processing locations we've seen before
-    private static final ZMonotonicLocationSet symmetryCheckedLocs = new ZMonotonicLocationSet();
+    /**A set of all locations we've ever seen */
+    public static final ZMonotonicLocationSet seenLocs = new ZMonotonicLocationSet();
     /** The number of tiles we've seen in total */
     public static int exploredArea = 0;
 
@@ -76,7 +76,6 @@ public class POI {
     /** Updates POI stuff at the start of a turn */
     public static void updateTurn() throws GameActionException {
         seenNewCheeseMine = false;
-        update();
         // only update king to avoid double-counting
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
         if (G.opponentKings.size() > 0)
@@ -93,80 +92,6 @@ public class POI {
             for (int i = 5; --i >= 0;) {
                 G.rc.setIndicatorLine(new MapLocation(0, i * sectorHeight), new MapLocation(G.mapWidth - 1, i * sectorHeight), 0, 0, 50);
                 G.rc.setIndicatorLine(new MapLocation(i * sectorWidth, 0), new MapLocation(i * sectorWidth, G.mapHeight - 1), 0, 0, 50);
-            }
-        }
-    }
-
-    /** Updates POI on move */
-    public static void update() throws GameActionException {
-        if (G.rc.getType() == UnitType.RAT_KING && G.round > G.roundSpawned) {
-            // rat kings use optimization from 2025, only check edge after moving (when not init)
-            final int rx = G.me.x, ry = G.me.y;
-            MapInfo info;
-            MapLocation loc;
-            // about 3k bytecode, if we're really pressed we can unroll this easily
-            for (int i = G.RAT_KING_VISION_FRINGE.length; --i >= 0;) {
-                loc = G.RAT_KING_VISION_FRINGE[i].translate(rx, ry);
-                if (!symmetryCheckedLocs.contains(loc) && G.rc.onTheMap(loc)) {
-                    info = G.mapData[loc.y * G.mapWidth + loc.x];
-                    if (info.hasCheeseMine()) {
-                        addCheeseMine(loc, false);
-                    }
-                    if (info.isWall()) {
-                        walls[loc.y] |= 0b1L << loc.x;
-                    }
-                    // just do this for now
-                    explored[loc.y] |= 0b1L << loc.x;
-                    symmetryCheckedLocs.add(loc);
-                    exploredArea++;
-                }
-            }
-            // ok this is too complicated and not enough time
-            // we're running low on bytecode so uh
-            // avoid bit shifting with negative numbers or it will bork
-            // wrapping is intentional; prevents negative indices when subtracting and writes outside 0-59 range
-            // switch (rx) {
-            // case 1 -> {
-            // }
-            // case 2 -> {
-            // }
-            // case 3 -> {
-            // }
-            // case 4 -> {
-            // }
-            // default -> {
-            // explored[ry] |= 0b11111111111L << rx - 5;
-            // explored[ry + 1] |= 0b111111111L << rx - 4;
-            // explored[ry + 2] |= 0b111111111L << rx - 4;
-            // explored[ry + 3] |= 0b111111111L << rx - 4;
-            // explored[(ry + 65) % 66] |= 0b111111111L << rx - 4;
-            // explored[(ry + 64) % 66] |= 0b111111111L << rx - 4;
-            // explored[(ry + 63) % 66] |= 0b111111111L << rx - 4;
-            // explored[ry + 4] |= 0b1111111L << rx - 3;
-            // explored[(ry + 62) % 66] |= 0b1111111L << rx - 3;
-            // explored[ry + 5] |= 0b1L << rx;
-            // explored[(ry + 61) % 66] |= 0b1L << rx;
-            // }
-            // }
-            // because of the wrapping the Y at 0-5 doesn't actually work
-            // SPAARK has a bunch of complicated switches and even that doesn't cover all cases
-        } else {
-            MapLocation loc;
-            for (int i = G.visibleMapInfos.length; --i >= 0;) {
-                loc = G.visibleMapInfos[i].getMapLocation();
-                if (!symmetryCheckedLocs.contains(loc)) {
-                    if (G.visibleMapInfos[i].hasCheeseMine()) {
-                        addCheeseMine(loc, true);
-                    }
-                    if (G.visibleMapInfos[i].isWall()) {
-                        walls[loc.y] |= 0b1L << loc.x;
-                    }
-                    // this is a bit bytecode intense but with 8 turning directions I'm not writing a massive codegen
-                    // + the location set should reduce computation of this part
-                    explored[loc.y] |= 0b1L << loc.x;
-                    symmetryCheckedLocs.add(loc);
-                    exploredArea++;
-                }
             }
         }
     }

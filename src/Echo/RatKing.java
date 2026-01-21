@@ -147,7 +147,7 @@ public class RatKing {
             G.indicatorString.append("EMERGENCY_KING ");
             MapLocation newLoc = G.getClosest(POI.cheeseMines.getKeys());
             if (newLoc == null)
-                newLoc = getNewKingLocationCodegen();
+                newLoc = getNewKingLocation();
             if (newLoc == null) {
                 // last ditch just put it on self and hope it works
                 G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x); // coords shouldn't be 0 anyway
@@ -184,117 +184,21 @@ public class RatKing {
         tryPickupCheese();
     }
 
-    private static MapLocation getNewKingLocationCodegen() throws GameActionException {
-        ZLocationSet locs = new ZLocationSet();
-        locs.add(1, 6);
-        locs.add(2, 6);
-        locs.add(3, 6);
-        locs.add(4, 6);
-        locs.add(5, 6);
-        locs.add(6, 1);
-        locs.add(6, 2);
-        locs.add(6, 3);
-        locs.add(6, 4);
-        locs.add(6, 5);
-        locs.add(1, 0);
-        locs.add(2, 0);
-        locs.add(3, 0);
-        locs.add(4, 0);
-        locs.add(5, 0);
-        locs.add(0, 1);
-        locs.add(0, 2);
-        locs.add(0, 3);
-        locs.add(0, 4);
-        locs.add(0, 5);
-        int w = G.mapWidth, m = G.me.y * w + G.me.x;
-        if (((!G.rc.onTheMap(G.me.translate(-3, -4)) || G.mapData[m + -4 * w + -3].isWall()) && (locs.remove(1, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, -4)) || G.mapData[m + -4 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, -4)) || G.mapData[m + -4 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, -4)) || G.mapData[m + -4 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, -4)) || G.mapData[m + -4 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -4)) || G.mapData[m + -4 * w + 2].isWall()) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, -4)) || G.mapData[m + -4 * w + 3].isWall()) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, -3)) || G.mapData[m + -3 * w + -4].isWall()) && (locs.remove(0, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, -3)) || G.mapData[m + -3 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, -3)) || G.mapData[m + -3 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, -3)) || G.mapData[m + -3 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, -3)) || G.mapData[m + -3 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, -3)) || G.mapData[m + -3 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -3)) || G.mapData[m + -3 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, -3)) || G.mapData[m + -3 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, -3)) || G.mapData[m + -3 * w + 4].isWall()) && (locs.remove(6, 1) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, -2)) || G.mapData[m + -2 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, -2)) || G.mapData[m + -2 * w + -3].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, -2)) || G.mapData[m + -2 * w + -2].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, -2)) || G.mapData[m + -2 * w + -1].isWall()) && (locs.remove(1, 0) || true) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, -2)) || G.mapData[m + -2 * w].isWall()) && (locs.remove(2, 0) || true) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, -2)) || G.mapData[m + -2 * w + 1].isWall()) && (locs.remove(3, 0) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -2)) || G.mapData[m + -2 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(4, 0) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, -2)) || G.mapData[m + -2 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(5, 0) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, -2)) || G.mapData[m + -2 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, -1)) || G.mapData[m + -1 * w + -4].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, -1)) || G.mapData[m + -1 * w + -3].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, -1)) || G.mapData[m + -1 * w + -2].isWall()) && (locs.remove(0, 1) || true) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, -1)) || G.mapData[m + -1 * w + 2].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, -1)) || G.mapData[m + -1 * w + 3].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, -1)) || G.mapData[m + -1 * w + 4].isWall()) && (locs.remove(6, 1) || true) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, 0)) || G.mapData[m + -4].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, 0)) || G.mapData[m + -3].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 0)) || G.mapData[m + -2].isWall()) && (locs.remove(0, 2) || true) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 0)) || G.mapData[m + 2].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, 0)) || G.mapData[m + 3].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, 0)) || G.mapData[m + 4].isWall()) && (locs.remove(6, 2) || true) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, 1)) || G.mapData[m + 1 * w + -4].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, 1)) || G.mapData[m + 1 * w + -3].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 1)) || G.mapData[m + 1 * w + -2].isWall()) && (locs.remove(0, 3) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 1)) || G.mapData[m + 1 * w + 2].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, 1)) || G.mapData[m + 1 * w + 3].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, 1)) || G.mapData[m + 1 * w + 4].isWall()) && (locs.remove(6, 3) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, 2)) || G.mapData[m + 2 * w + -4].isWall()) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, 2)) || G.mapData[m + 2 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 2)) || G.mapData[m + 2 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 4) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 2)) || G.mapData[m + 2 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 2)) || G.mapData[m + 2 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 2)) || G.mapData[m + 2 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 2)) || G.mapData[m + 2 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, 2)) || G.mapData[m + 2 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, 2)) || G.mapData[m + 2 * w + 4].isWall()) && (locs.remove(6, 4) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-4, 3)) || G.mapData[m + 3 * w + -4].isWall()) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, 3)) || G.mapData[m + 3 * w + -3].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 3)) || G.mapData[m + 3 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(0, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 3)) || G.mapData[m + 3 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 3)) || G.mapData[m + 3 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 3)) || G.mapData[m + 3 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 3)) || G.mapData[m + 3 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, 3)) || G.mapData[m + 3 * w + 3].isWall()) && (locs.remove(5, 6) || true) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(4, 3)) || G.mapData[m + 3 * w + 4].isWall()) && (locs.remove(6, 5) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-3, 4)) || G.mapData[m + 4 * w + -3].isWall()) && (locs.remove(1, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-2, 4)) || G.mapData[m + 4 * w + -2].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(-1, 4)) || G.mapData[m + 4 * w + -1].isWall()) && (locs.remove(1, 6) || true) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(0, 4)) || G.mapData[m + 4 * w].isWall()) && (locs.remove(2, 6) || true) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(1, 4)) || G.mapData[m + 4 * w + 1].isWall()) && (locs.remove(3, 6) || true) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(2, 4)) || G.mapData[m + 4 * w + 2].isWall()) && (locs.remove(4, 6) || true) && (locs.remove(5, 6) || true) && false)
-                || ((!G.rc.onTheMap(G.me.translate(3, 4)) || G.mapData[m + 4 * w + 3].isWall()) && (locs.remove(5, 6) || true)))
-            ; // remove the last && false to stop "dead code" warnings
+    private static MapLocation getNewKingLocation() throws GameActionException {
+        ZLocationSet locs = Codegen.getNewKingLocationCodegen();
         if (locs.isEmpty())
             return null;
         // non-codegen king exclusion (this is like 4k bytecode lmao)
-        ZArrayList<MapLocation> ratKings = new ZArrayList<>(5);
-        RobotInfo r;
-        for (int i = G.allyRobots.size(); --i >= 0;) {
-            if ((r = G.allyRobots.get(i)).getType() == UnitType.RAT_KING) {
-                // oops relative
-                ratKings.add(r.location.translate(-G.me.x + 3, -G.me.y + 3));
-            }
-        }
         ZLocationSet filtered = locs;
-        if (!ratKings.isEmpty()) {
+        if (!G.allyKings.isEmpty()) {
             // expensive copy
             filtered = new ZLocationSet();
             filtered.union(locs);
-            for (MapLocation check : locs) {
-                for (int i = ratKings.size(); --i >= 0;) {
-                    if (G.getChebyshevDistance(check, ratKings.get(i)) <= 2) {
+            MapLocation check;
+            for (int i = locs.size(); --i >= 0;) {
+                check = locs.get(i);
+                for (int j = G.allyKings.size(); --j >= 0;) {
+                    if (G.getChebyshevDistance(check, G.allyKings.get(j).location.translate(-G.me.x + 3, -G.me.y + 3)) <= 2) {
                         filtered.remove(check);
                     }
                 }

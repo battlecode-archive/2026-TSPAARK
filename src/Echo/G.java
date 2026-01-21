@@ -53,45 +53,6 @@ public class G {
             Direction.SOUTHWEST
     };
 
-    public static final MapLocation[] RAT_KING_VISION_FRINGE = new MapLocation[] {
-            new MapLocation(-5, 0),
-            new MapLocation(-4, -3),
-            new MapLocation(-4, -2),
-            new MapLocation(-4, -1),
-            new MapLocation(-4, 0),
-            new MapLocation(-4, 1),
-            new MapLocation(-4, 2),
-            new MapLocation(-4, 3),
-            new MapLocation(-3, 3),
-            new MapLocation(5, 0),
-            new MapLocation(4, -3),
-            new MapLocation(4, -2),
-            new MapLocation(4, -1),
-            new MapLocation(4, 0),
-            new MapLocation(4, 1),
-            new MapLocation(4, 2),
-            new MapLocation(4, 3),
-            new MapLocation(3, -3),
-            new MapLocation(0, 5),
-            new MapLocation(-3, 4),
-            new MapLocation(-2, 4),
-            new MapLocation(-1, 4),
-            new MapLocation(0, 4),
-            new MapLocation(1, 4),
-            new MapLocation(2, 4),
-            new MapLocation(3, 4),
-            new MapLocation(3, 3),
-            new MapLocation(0, -5),
-            new MapLocation(-3, -4),
-            new MapLocation(-2, -4),
-            new MapLocation(-1, -4),
-            new MapLocation(0, -4),
-            new MapLocation(1, -4),
-            new MapLocation(2, -4),
-            new MapLocation(3, -4),
-            new MapLocation(-3, -3),
-    };
-
     // things that change every turn
     public static MapLocation me;
     public static Direction facing;
@@ -269,7 +230,6 @@ public class G {
             cats.add(visibleCats[i]);
             catLocationString.append(visibleCats[i].location.toString());
         }
-        updateMapData();
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
@@ -323,31 +283,14 @@ public class G {
                 catLocationString.append(visibleCats[i].location.toString());
             }
         }
-        updateMapData();
     }
 
-    /** Update the mapInfo grid */
-    public static void updateMapData() throws GameActionException {
+    /**Updates both mapData and POI information */
+    public static void updateMap() throws GameActionException {
         visibleMapInfos = rc.senseNearbyMapInfos();
-        if (G.rc.getType() == UnitType.RAT_KING && G.round > G.roundSpawned) {
-            // rat kings use optimization from 2025, only check edge after moving (when not init)
-            MapLocation loc;
-            int rx = G.me.x, ry = G.me.y;
-            for (int i = RAT_KING_VISION_FRINGE.length; --i >= 0;) {
-                loc = RAT_KING_VISION_FRINGE[i].translate(rx, ry);
-                if (G.rc.canSenseLocation(loc)) {
-                    mapData[loc.y * mapWidth + loc.x] = G.rc.senseMapInfo(loc);
-                }
-            }
-        } else {
-            MapLocation loc;
-            for (int i = visibleMapInfos.length; --i >= 0;) {
-                loc = visibleMapInfos[i].getMapLocation();
-                mapData[loc.y * mapWidth + loc.x] = visibleMapInfos[i];
-            }
-        }
+        Codegen.updateMap();
     }
-
+    
     /** Here in case for whatever reason adding MapInfo manually is necessary */
     public static void patchMapData(MapInfo info) {
         MapLocation loc = info.getMapLocation();
@@ -519,6 +462,16 @@ public class G {
             G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 0, 255, 255);
             G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 255);
             G.rc.setIndicatorDot(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 255, 0);
+        }
+    }
+
+    public static void OBLITERATE() throws GameActionException {
+        int r = rc.getRoundNum();
+        while (r == rc.getRoundNum()) {
+            G.rc.setIndicatorLine(me, mapCenter, 0, 0, 0);
+            G.rc.setTimelineMarker(
+                    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    0, 0, 0);
         }
     }
 }

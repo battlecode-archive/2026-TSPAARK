@@ -29,15 +29,13 @@ function append(...coords) {
     // if it is null then something is fucked
     // G.mapData[].isWall() (wall thing)
     // remove all relevant locations
-    const sections = [`(!G.rc.onTheMap(G.me.translate(${x}, ${y})) || G.mapData[m${y != 0 ? ` + ${y} * w` : ''}${x != 0 ? ` + ${x}` : ''}].isWall())`];
+    const sections = [];
     for (const [dx, dy] of locations) {
         // offset locs by 3 to avoid negative map positions (MapLocationSet borks)
-        // remove || true because remove doesnt always return true buh
-        if (Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= 1) sections.push(`(locs.remove(${dx + 3}, ${dy + 3}) || true)`);
+        if (Math.max(Math.abs(dx - x), Math.abs(dy - y)) <= 1) sections.push(`locs.remove(${dx + 3}, ${dy + 3});`);
     }
-    sections.push('false');
-    if (sections.length > 2)
-        parts.push(`(${sections.join(' && ')})`);
+    if (sections.length > 0)
+        parts.push(`if (!G.rc.onTheMap(G.me.translate(${x}, ${y})) || G.mapData[m${y != 0 ? ` + ${y} * w` : ''}${x != 0 ? ` + ${x}` : ''}].isWall()) {${sections.join('')}}`);
 }
 const mapInfos = [
     '.#######.',
@@ -55,4 +53,4 @@ for (let y = 0; y < mapInfos.length; y++) {
         if (mapInfos[y][x] == '#') append(x - 4, y - 4);
     }
 } 
-console.log(`int w = G.mapWidth, m = G.me.y * w + G.me.x; if (${parts.join(' || ')});`);
+console.log(`int w = G.mapWidth, m = G.me.y * w + G.me.x;\n${parts.join('\n')}`);
