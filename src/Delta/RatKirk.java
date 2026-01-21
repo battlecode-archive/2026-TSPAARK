@@ -2,6 +2,8 @@ package Delta;
 
 import battlecode.common.*;
 
+import java.util.Map;
+
 public class RatKirk {
     public static final boolean ENABLE_INDICATORS = true;
 
@@ -100,6 +102,10 @@ public class RatKirk {
             bonusTargetRats = 0;
         }
 
+        if (kingIndex > 0 && G.rc.getGlobalCheese() <= 10) {
+            G.rc.disintegrate();
+        }
+
         if (G.round <= G.roundSpawned + 1) {
             // This is our first turn as a king. Stop the spam.
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
@@ -112,15 +118,16 @@ public class RatKirk {
             hasSeenCat = true;
         }
 
-        targetSoldierCount = 16;
+        targetSoldierCount = 12;
         if (G.rc.getRoundNum() < 50) {
-            targetSoldierCount = 20;
+            targetSoldierCount = 12;
         } else if (G.rc.getGlobalCheese() < 500) {
             targetSoldierCount = 8;
-        } else if (G.rc.getGlobalCheese() < 2000) {
-            targetSoldierCount = 16;
+        } else if (G.rc.getGlobalCheese() < 1000) {
+            targetSoldierCount = 12;
         } else {
-            targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
+            targetSoldierCount = 12 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
+            targetSoldierCount += 4 * POI.cheeseMines.size() / 4;
         }
         targetSoldierCount += bonusTargetRats;
         G.rc.writeSharedArray(Comms.ArrayLocation.TARGET_SOLDIER_COUNT, targetSoldierCount);
@@ -231,29 +238,30 @@ public class RatKirk {
         // Check for remote mine pairs to set up a new king
         boolean foundValidPair = false;
         MapLocation newPotentialLocation = null;
-        if (Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
-            if (POI.cheeseMines.size() >= 2) {
+        G.indicatorString.append(G.rc.getGlobalCheese()).append(" ");
+        if (G.rc.getGlobalCheese() > 1500 + Comms.kingCount * 1000 && Comms.kingCount < 5 && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0 && (G.round < 1200 || Comms.kingCount < 2)) {
+            if (POI.cheeseMines.size() >= Math.max(2, Comms.kingCount * 2 + 2)) {
                 int chebyshevModifier = (G.rc.getAllCheese() - 1500) / 500;
                 for (int i = 0; i < POI.cheeseMines.size(); i++) {
                     for (int j = i + 1; j < POI.cheeseMines.size(); j++) {
                         MapLocation mine1 = POI.cheeseMines.get(i);
                         MapLocation mine2 = POI.cheeseMines.get(j);
-                        if (POI.mineSymmetry != -1 && (POI.predictedCheeseMines[POI.mineSymmetry].contains(mine1) || POI.predictedCheeseMines[POI.mineSymmetry].contains(mine2))) {
-                            continue;
-                        }
+//                        if (POI.mineSymmetry != -1 && (POI.predictedCheeseMines[POI.mineSymmetry].contains(mine1) || POI.predictedCheeseMines[POI.mineSymmetry].contains(mine2))) {
+//                            continue;
+//                        }
 
                         // Check if mines are close to each other
-                        if (G.getChebyshevDistance(mine1, mine2) < 30 + chebyshevModifier && G.rc.getGlobalCheese() > 1500 + Comms.kingCount * 1000) {
+                        if (G.getChebyshevDistance(mine1, mine2) < 30 + chebyshevModifier) {
                             boolean allKingsFar = true;
                             // Check if both mines are far from ALL kings
                             // Also check our own location
-                            if (G.getChebyshevDistance(mine1, G.me) <= 20 - chebyshevModifier || G.getChebyshevDistance(mine2, G.me) <= 20 - chebyshevModifier) {
+                            if (G.getChebyshevDistance(mine1, G.me) <= 8 || G.getChebyshevDistance(mine2, G.me) <= 8) {
                                 allKingsFar = false;
                             } else {
                                 for (int k = 0; k < Comms.kingCount; k++) {
                                     MapLocation kingLoc = Comms.kings[k];
                                     if (kingLoc != null) {
-                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 15 - chebyshevModifier || G.getChebyshevDistance(mine2, kingLoc) <= 15 - chebyshevModifier) {
+                                        if (G.getChebyshevDistance(mine1, kingLoc) <= 8 || G.getChebyshevDistance(mine2, kingLoc) <= 8) {
                                             allKingsFar = false;
                                             break;
                                         }
@@ -263,7 +271,11 @@ public class RatKirk {
 
                             if (allKingsFar) {
                                 foundValidPair = true;
-                                newPotentialLocation = mine1;
+                                if (G.getChebyshevDistance(mine1, G.me) < G.getChebyshevDistance(mine2, G.me)) {
+                                    newPotentialLocation = mine1;
+                                } else {
+                                    newPotentialLocation = mine2;
+                                }
                                 break;
                             }
                         }
@@ -449,24 +461,83 @@ public class RatKirk {
     }
 
     private static void runExplore() throws GameActionException {
-        // Movement
-        MapLocation closestMine = null;
-        int minDistanceSq = Integer.MAX_VALUE;
-        if (!POI.cheeseMines.isEmpty()) {
-            for (int i = 0; i < POI.cheeseMines.size(); i++) {
-                MapLocation mine = POI.cheeseMines.get(i);
-                int distSq = G.me.distanceSquaredTo(mine);
-                if (distSq < minDistanceSq) {
-                    minDistanceSq = distSq;
-                    closestMine = mine;
+        
+        // Spawning
+        // Find the rat with the most cheese
+        RobotInfo richestRat = null;
+        int maxCheese = -1;
+        for (RobotInfo robot : G.allyRobots) {
+            if (robot.getType() == UnitType.BABY_RAT && G.rc.getLocation().distanceSquaredTo(robot.getLocation()) <= G.rc.getType().getVisionRadiusSquared()) {
+                int cheese = robot.getRawCheeseAmount();
+                if (cheese > maxCheese) {
+                    maxCheese = cheese;
+                    richestRat = robot;
                 }
             }
         }
-        if (closestMine != null && minDistanceSq > 0) {
-            Motion.bugnavTowards(closestMine);
+
+        boolean waitForTransfer = false;
+        if (richestRat != null && richestRat.getRawCheeseAmount() > 0) {
+            // Now, perform a BFS/flood fill from the richest rat to see if it can reach the king
+            // within 3 Chebyshev units
+            ZLocationSet visited = new ZLocationSet();
+            ZArrayList<MapLocation> queue = new ZArrayList<>();
+            queue.add(richestRat.getLocation());
+            visited.add(richestRat.getLocation());
+
+            boolean reachable = false;
+            int head = 0; // Use head pointer for ZArrayList as a queue
+            while (head < queue.size()) {
+                MapLocation current = queue.get(head++);
+
+                if (G.getChebyshevDistance(current, G.rc.getLocation()) <= 3) {
+                    reachable = true;
+                    break;
+                }
+
+                for (Direction dir : G.DIRECTIONS) {
+                    MapLocation next = current.add(dir);
+                    // Only explore within vision radius and on passable terrain
+                    if (G.rc.getLocation().distanceSquaredTo(next) <= G.rc.getType().getVisionRadiusSquared() && G.rc.onTheMap(next) && !visited.contains(next)) {
+                        MapInfo info = G.getMapData(next);
+                        if (info != null && info.isPassable()) {
+                            visited.add(next);
+                            queue.add(next);
+                        }
+                    }
+                }
+            }
+
+            if (!reachable) {
+                // If the richest rat cannot reach the king, move the king towards the rat
+                Motion.fuzzyMove(G.rc.getLocation().directionTo(richestRat.getLocation()));
+                waitForTransfer = true;
+                if (ENABLE_INDICATORS) {
+                    G.setIndicatorLineClamped(G.rc.getLocation(), richestRat.getLocation(), 255, 165, 0); // Orange line
+                }
+            }
+        }
+        // Movement
+        if (G.round - G.roundSpawned > 100) {
+            MapLocation closestMine = null;
+            int minDistanceSq = Integer.MAX_VALUE;
+            if (!POI.cheeseMines.isEmpty()) {
+                for (int i = 0; i < POI.cheeseMines.size(); i++) {
+                    MapLocation mine = POI.cheeseMines.get(i);
+                    int distSq = G.me.distanceSquaredTo(mine);
+                    if (distSq < minDistanceSq) {
+                        minDistanceSq = distSq;
+                        closestMine = mine;
+                    }
+                }
+            }
+
+            if (closestMine != null && minDistanceSq > 0 && !waitForTransfer) {
+                Motion.bugnavTowards(closestMine);
+            }
         }
         
-        // Spawning
+
         // Spawn 4 cardinal rats at the beginning of a new king's life
         if (G.round < G.roundSpawned + 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
             for (int i = 0; i < 4; i++) {
@@ -493,7 +564,7 @@ public class RatKirk {
                     }
                 } else {
                     // Late game spawning: use 16-tile search logic
-                    java.util.ArrayList<MapLocation> spawnRing = new java.util.ArrayList<>();
+                    ZArrayList<MapLocation> spawnRing = new ZArrayList<>(16);
                     for (int x = -2; x <= 2; x++) {
                         for (int y = -2; y <= 2; y++) {
                             if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
@@ -520,6 +591,20 @@ public class RatKirk {
 
                     if (bestLoc != null) {
                         G.rc.buildRat(bestLoc);
+                    }
+                }
+            }
+        }
+
+        if (G.rc.isActionReady()) {
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -2; y <= 2; y++) {
+                    if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
+                        MapLocation dirtLoc = new MapLocation(G.me.x + x, G.me.y + y);
+                        if (G.rc.canRemoveDirt(dirtLoc)) {
+                            G.rc.removeDirt(new MapLocation(G.me.x + x, G.me.y + y));
+                            break;
+                        }
                     }
                 }
             }
@@ -564,6 +649,7 @@ public class RatKirk {
             if (Motion.move(dirAway) || Motion.move(dirAway.rotateRight()) || Motion.move(dirAway.rotateLeft()))
                 ;
             else if (G.rc.isActionReady()) {
+                dirAway = catLocation.directionTo(G.me);
                 Direction[] checks = new Direction[] {
                         dirAway,
                         dirAway.rotateRight(),
@@ -650,7 +736,7 @@ public class RatKirk {
                 if (bestTrapLoc != null) {
                     if (G.rc.canPlaceCatTrap(bestTrapLoc)) {
                         G.rc.placeCatTrap(bestTrapLoc);
-                    } else if (G.rc.canPlaceDirt(bestTrapLoc)) {
+                    } else if (G.rc.canPlaceDirt(bestTrapLoc) && (G.me.directionTo(bestTrapLoc) == G.me.directionTo(catLocation) || G.me.directionTo(bestTrapLoc) == G.me.directionTo(catLocation).rotateRight() || G.me.directionTo(bestTrapLoc) == G.me.directionTo(catLocation).rotateLeft())) {
                         G.rc.placeDirt(bestTrapLoc);
                     }
                 }
@@ -699,7 +785,7 @@ public class RatKirk {
                     }
 
                     // If outnumbered, spawn more rats (BABY_RATs)
-                    if (allyBabyRatsCount < G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
+                    if (allyBabyRatsCount < 2 * G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
                         for (Direction dir : G.DIRECTIONS) {
                             MapLocation spawnLoc = G.me.add(dir).add(dir);
                             if (G.rc.canBuildRat(spawnLoc)) {

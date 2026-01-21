@@ -17,6 +17,8 @@ public class Comms {
         public static final int KING_NUCLEUS = 3;
         /** For rat soldiers to communicate large cheese finds to the king */
         public static final int DUAL_MINE_LOCATION = 4;
+        /** For rat soldiers to communicate large cheese finds to the king */
+        public static final int CARRIED = 5;
     }
 
     public static class ArrayLocation {
@@ -141,6 +143,26 @@ public class Comms {
                                 MapLocation loc = unpackLocation12(extractMessageData(message));
                                 G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION, loc.x);
                                 G.rc.writeSharedArray(ArrayLocation.NEW_KING_LOCATION + 1, loc.y);
+                            }
+                        }
+                    }
+                    case MessageType.CARRIED -> {
+                        if (G.opponentRobotLocationString.indexOf(squeak.getSource().toString()) == -1) {
+                            int data = extractMessageData(message);
+                            G.opponentRobotLocationString.append(squeak.getSource().toString());
+                            Direction direction = G.DIRECTIONS[data & 0b1111];
+                            int health = (data >>> 4) & 0b1111111;
+                            int cheeseAmount = (data >>> 11) & 0b11111111;
+                            boolean addOpponent = true;
+                            for (RobotInfo opponentRobot : G.opponentRobots) {
+                                if (opponentRobot.getHealth() == health && opponentRobot.getRawCheeseAmount() == cheeseAmount) {
+                                    addOpponent = false;
+                                    break;
+                                }
+                            }
+                            if (addOpponent && (!G.rc.canSenseLocation(squeak.getSource()) || G.rc.senseRobotAtLocation(squeak.getSource()) != null && G.rc.senseRobotAtLocation(squeak.getSource()).getTeam() == G.opponentTeam)) {
+                                RobotInfo generatedOpponent = new RobotInfo(0, G.opponentTeam, UnitType.BABY_RAT, health, squeak.getSource(), direction, 0, cheeseAmount, null);
+                                G.opponentRobots.add(generatedOpponent);
                             }
                         }
                     }

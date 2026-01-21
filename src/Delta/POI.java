@@ -230,9 +230,9 @@ public class POI {
             }
             // rats will maybe go to these?
             switch (knownSymmetry) {
-                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1), fromSensing);
-                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y), fromSensing);
-                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1), fromSensing);
+//                case 0 -> addCheeseMine(new MapLocation(loc.x, G.mapHeight - loc.y - 1), fromSensing);
+//                case 1 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, loc.y), fromSensing);
+//                case 2 -> addCheeseMine(new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1), fromSensing);
                 default -> {
                     if (symmetry[0]) {
                         MapLocation loc2 = new MapLocation(loc.x, G.mapHeight - loc.y - 1);

@@ -171,7 +171,7 @@ public class RatSoldier {
             kingLocation = closest;
         }
 
-        if (G.rc.getRawCheese() >= 100) {
+        if (G.rc.getRawCheese() >= 40) {
             mode = Mode.RETURN_KING;
         }
         runComms();
@@ -266,9 +266,9 @@ public class RatSoldier {
             return;
         }
 
-        if (POI.seenNewCheeseMine) {
-            mode = Mode.RETURN_KING;
-        }
+//        if (POI.seenNewCheeseMine) {
+//            mode = Mode.RETURN_KING;
+//        }
 
         // if we see cheese we go look for the mine
         MapLocation farthestCheese = null;
@@ -533,6 +533,15 @@ public class RatSoldier {
             } else {
                 gatherTargetMine = availableMines.get(ZRandom.rand() % availableMines.size());
             }
+        } else {
+            for (int k = 0; k < Comms.kingCount; k++) { // Iterate through all active kings
+                MapLocation kingLoc = Comms.kings[k];
+                if (kingLoc != null && G.getChebyshevDistance(gatherTargetMine, kingLoc) <= 3) {
+                    gatherTargetMine = null;
+                    checkEconMine();
+                    return;
+                }
+            }
         }
 
         if (G.me.distanceSquaredTo(gatherTargetMine) <= 2) {
@@ -654,7 +663,7 @@ public class RatSoldier {
     public static MapLocation dualMineLocationToReport = null;
 
     private static void checkReturnKingDualMineConditions() throws GameActionException {
-        if (POI.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
+        if (POI.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20 && G.rc.getGlobalCheese() > 1500 + 500 * Comms.kingCount && G.round < 1000) {
             for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
                 for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
                     MapLocation mine1 = POI.newCheeseMineQueue.get(i);
@@ -736,6 +745,7 @@ public class RatSoldier {
     /* -------- COMBAT (RATS) -------- */
 
     private static RobotInfo attackTarget = null;
+    private static RobotInfo previousAttackTarget = null;
 
     private static void checkCombatConditions() throws GameActionException {
         if (G.rc.getCarrying() != null) {
@@ -764,11 +774,34 @@ public class RatSoldier {
                     }
                 }
             }
+            if (attackTarget != null) {
+                previousAttackTarget = attackTarget;
+            }
             attackTarget = closestEnemy;
         }
     }
 
     private static void checkCombat() throws GameActionException {
+        if (previousAttackTarget != null && !G.rc.canSenseRobot(previousAttackTarget.getID()) && previousAttackTarget.getHealth() > 10) {
+            MapLocation prevLoc = previousAttackTarget.getLocation();
+            MapLocation closestLoc = null;
+            int closestDist = Integer.MAX_VALUE;
+            for (Direction dir : G.DIRECTIONS) {
+                if (!G.rc.canSenseLocation(prevLoc.add(dir))) {
+                    int dist = G.getChebyshevDistance(prevLoc.add(dir), G.me);
+                    if (closestLoc == null || closestDist > dist) {
+                        closestLoc = prevLoc.add(dir);
+                        closestDist = dist;
+                    }
+                }
+            }
+            if (closestLoc != null && closestLoc.distanceSquaredTo(G.me) <= 13) {
+                Motion.turn(G.me.directionTo(closestLoc));
+                if (G.rc.canSenseRobot(previousAttackTarget.getID())) {
+                    attackTarget = G.rc.senseRobot(previousAttackTarget.getID());
+                }
+            }
+        }
         if (attackTarget == null || !G.rc.canSenseRobot(attackTarget.getID())) {
             mode = Mode.EXPLORE;
             attackTarget = null;
@@ -818,6 +851,18 @@ public class RatSoldier {
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);
+        if (previousAttackTarget != null) {
+            if (attackTarget.getRawCheeseAmount() == previousAttackTarget.getRawCheeseAmount() - 20 && G.isInViewSectorOf(attackTarget)) {
+                Motion.move(toTarget.opposite());
+                return;
+            }
+        }
+        if (G.opponentRobots.length >= 3 && G.getChebyshevDistance(kingLocation, targetLoc) > 6 && G.getChebyshevDistance(G.me, targetLoc) > 2) {
+            if (G.rc.getRawCheese() >= 40) {
+                G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
+            }
+            Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
+        }
 
         if (attackTarget.getType() == UnitType.RAT_KING) {
             if (G.getChebyshevDistance(G.me, targetLoc) == 2) {
@@ -835,6 +880,12 @@ public class RatSoldier {
                         G.rc.attack(G.me.add(toTarget));
                     }
                 }
+            } else if (G.getChebyshevDistance(G.me, targetLoc) == 4 && G.rc.canMove(toTarget) && G.rc.isActionReady()) {
+                Motion.turn(toTarget);
+                Motion.move(toTarget);
+                if (G.rc.canPlaceRatTrap(G.me.add(toTarget))) {
+                    G.rc.placeRatTrap(G.me.add(toTarget));
+                }
             } else {
                 Motion.lookbackPriorityTarget = targetLoc;
                 Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
@@ -849,7 +900,7 @@ public class RatSoldier {
                 break;
             }
         }
-        if (useThrow) {
+        if (useThrow || G.getChebyshevDistance(targetLoc, kingLocation) <= 5 && G.rc.getID() % 2 == 0) {
             runCombatThrow();
             return;
         }
@@ -865,33 +916,93 @@ public class RatSoldier {
             // this should never happen in this situation
             if (!G.rc.isTurningReady()) G.rc.setTimelineMarker("MICRO ERROR: CANNOT TURN IN COMBAT", mode.r, mode.g, mode.b);
             if (G.getChebyshevDistance(G.me, targetLoc) > 2) {
-                Motion.fuzzyMove(toTarget, true, true);
-                if (G.rc.isActionReady() && attackTarget.getHealth() > 50 && !hasTrapBetween(G.me, targetLoc) && G.isInViewSectorOf(attackTarget)) {
-                    attemptPlaceRatTrap();
+                if (attackTarget.getHealth() - 10 > G.rc.getHealth() && (G.rc.getRawCheese() < 20 || !G.rc.isActionReady())) {
+                    Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                } else {
+                    if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
+                        if (G.rc.getHealth() >= attackTarget.getHealth() - 40 && G.rc.isActionReady() || !G.isInViewSectorOf(attackTarget)) {
+                            Motion.fuzzyMove(toTarget, true, true);
+                        }
+                    } else {
+                        Motion.fuzzyMove(toTarget, true, true);
+                    }
+                    if (G.rc.isActionReady() && (attackTarget.getHealth() > 50 || attackTarget.getHealth() - 10 > G.rc.getHealth()) && !hasTrapBetween(G.me, targetLoc) && G.isInViewSectorOf(attackTarget)) {
+                        attemptPlaceRatTrap();
+                    }
                 }
             } else if (G.getChebyshevDistance(G.me, targetLoc) == 2) {
                 if (G.rc.isActionReady()) {
-                    if (attackTarget.getHealth() > 50 && !hasTrapBetween(G.me, targetLoc) && G.isInViewSectorOf(attackTarget)) {
+                    boolean canBeSeen = G.isInViewSectorOf(attackTarget);
+                    if (attackTarget.getHealth() > 50 && !hasTrapBetween(G.me, targetLoc) && canBeSeen) {
                         Motion.turn(toTarget);
                         attemptPlaceRatTrap();
+                    } else if (canBeSeen && attackTarget.getHealth() - 10 > G.rc.getHealth()) {
+                        if (G.rc.getRawCheese() >= 20) {
+                            Motion.turn(toTarget);
+                            attemptPlaceRatTrap();
+                        } else {
+                            Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                        }
                     } else {
-                        Motion.turn(toTarget);
-                        Motion.move(toTarget);
-                        handleAttack(attackTarget);
+                        MapLocation expectedLocation = G.me.add(toTarget);
+                        if (!isCardinal(expectedLocation.directionTo(targetLoc))) {
+                            if (G.rc.getDirection() != toTarget) {
+                                Motion.turn(toTarget);
+                            }
+                            Motion.move(toTarget);
+                            if (G.rc.canTurn()) {
+                                Motion.turn(G.me.directionTo(targetLoc));
+                            }
+                            handleAttack(attackTarget);
+                        } else if (!canBeSeen) {
+                            runCombatThrow();
+                        } else {
+                            MapLocation moveTarget = null;
+                            for (Direction dir : G.DIAGONAL_DIRECTIONS) {
+                                MapLocation temp = targetLoc.add(dir);
+                                if (G.getChebyshevDistance(G.me, temp) == 1) {
+                                    moveTarget = temp;
+                                    break;
+                                }
+                            }
+
+                            if (moveTarget != null) {
+                                toTarget = G.me.directionTo(moveTarget);
+                                if (G.rc.getDirection() != toTarget) {
+                                    Motion.turn(toTarget);
+                                }
+                                Motion.move(toTarget);
+                                if (G.rc.canTurn()) {
+                                    Motion.turn(G.me.directionTo(targetLoc));
+                                }
+                                handleAttack(attackTarget);
+                            } else {
+                                Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                            }
+
+                        }
                     }
                 } else {
                     Motion.fuzzyMove(toTarget.opposite());
                 }
             } else if (G.getChebyshevDistance(G.me, targetLoc) < 2) {
+                if (G.rc.getHealth() < attackTarget.getHealth() - 10) {
+                    runCombatThrow();
+                }
                 if (G.rc.isActionReady()) {
                     if (attackTarget.getHealth() > 50 && G.isInViewSectorOf(attackTarget)) {
                         Motion.fuzzyMove(toTarget.opposite());
                         Motion.turn(toTarget);
                         attemptPlaceRatTrap();
                     } else {
-                        handleAttack(attackTarget);
-                        if (G.isInViewSectorOf(attackTarget)) {
-                            Motion.fuzzyMove(toTarget.opposite());
+                        if (isCardinal(attackTarget.getDirection())) {
+                            runCombatThrow();
+                        } else {
+                            Motion.turn(toTarget);
+                            handleAttack(attackTarget);
+                            if (G.isInViewSectorOf(attackTarget) && !isCardinal(toTarget)) {
+                                Motion.fuzzyMove(toTarget.opposite());
+                            }
                         }
                     }
                 }
@@ -901,6 +1012,15 @@ public class RatSoldier {
         }
 
         handleAttack(attackTarget);
+    }
+
+    private static boolean isCardinal(Direction dir) {
+        for (Direction d : G.CARDINAL_DIRECTIONS) {
+            if (d == dir) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void runCombatThrow() throws GameActionException {
@@ -1258,16 +1378,16 @@ public class RatSoldier {
     /* -------- COMBAT (CATS) -------- */
 
     private static void checkCombatCatConditions() throws GameActionException {
-        // TODO: re-implement this mode? cats are too difficult to kite now
-        // if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
-        // RobotInfo cat = G.cats.get(0);
-        // Direction catDir = cat.getDirection();
-        // Direction dirToMe = cat.getLocation().directionTo(G.me);
-        // int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-        // if (angle > 2 && angle < 6) { // cat is facing away
-        // mode = Mode.COMBAT_CAT;
-        // }
-        // }
+//         TODO: re-implement this mode? cats are too difficult to kite now
+         if (G.cats.length > 0 && G.rc.getRawCheese() <= 20) {
+             RobotInfo cat = G.cats.get(0);
+             Direction catDir = cat.getDirection();
+             Direction dirToMe = cat.getLocation().directionTo(G.me);
+             int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
+             if (G.rc.getGlobalCheese() > 1500 && angle > 2 && angle < 6 || G.rc.isCooperation()) { // cat is facing away
+                mode = Mode.COMBAT_CAT;
+             }
+         }
     }
 
     private static void checkCombatCat() throws GameActionException {
@@ -1283,18 +1403,53 @@ public class RatSoldier {
     private static void runCombatCat() throws GameActionException {
         if (G.cats.length > 0) {
             RobotInfo cat = G.cats.get(0);
+            MapLocation attackLoc = G.me.add(G.me.directionTo(cat.getLocation()));
             MapLocation catLoc = cat.getLocation();
 
+            MapLocation[] catBody = new MapLocation[4];
+            catBody[0] = cat.getLocation();
+            catBody[1] = new MapLocation(cat.getLocation().x + 1, cat.getLocation().y);
+            catBody[2] = new MapLocation(cat.getLocation().x, cat.getLocation().y + 1);
+            catBody[3] = new MapLocation(cat.getLocation().x + 1, cat.getLocation().y + 1);
+
+            if (G.rc.isCooperation()) {
+                for (MapLocation body : catBody) {
+                    for (Direction dir : G.ALL_DIRECTIONS) {
+                        if (G.rc.canPlaceCatTrap(body.add(dir))) {
+                            G.rc.placeCatTrap(body.add(dir));
+                        } else if (G.rc.canTurn()) {
+                            Motion.turn(G.me.directionTo(body.add(dir)));
+                            if (G.rc.canPlaceCatTrap(body.add(dir))) {
+                                G.rc.placeCatTrap(body.add(dir));
+                            }
+                        }
+                    }
+                }
+                Motion.bugnavTowards(catLoc);
+                for (MapLocation body : catBody) {
+                    for (Direction dir : G.ALL_DIRECTIONS) {
+                        if (G.rc.canPlaceCatTrap(body.add(dir))) {
+                            G.rc.placeCatTrap(body.add(dir));
+                        } else if (G.rc.canTurn()) {
+                            Motion.turn(G.me.directionTo(body.add(dir)));
+                            if (G.rc.canPlaceCatTrap(body.add(dir))) {
+                                G.rc.placeCatTrap(body.add(dir));
+                            }
+                        }
+                    }
+                }
+                return;
+            }
             // if already in a blind spot and can attack, do it
-            if (!G.rc.isActionReady() || G.rc.canAttack(catLoc)) {
+            if (!G.rc.isActionReady() || G.rc.canAttack(attackLoc)) {
                 Direction catDir = cat.getDirection();
                 Direction dirToMe = cat.getLocation().directionTo(G.me);
                 Motion.turn(dirToMe.opposite());
                 int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
                 if (ENABLE_INDICATORS)
                     G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
-                if (angle > 2 && angle < 6 && G.rc.canAttack(catLoc)) { // cat is facing away
-                    G.rc.attack(catLoc);
+                if (angle > 2 && angle < 6 && G.rc.canAttack(attackLoc)) { // cat is facing away
+                    G.rc.attack(attackLoc);
                     return;
                 }
             }
@@ -1304,11 +1459,6 @@ public class RatSoldier {
             MapLocation targetLoc = cat.getLocation().add(behindCatDir);
 
             // find a bordering tile that is a blind spot
-            MapLocation[] catBody = new MapLocation[4];
-            catBody[0] = cat.getLocation();
-            catBody[1] = new MapLocation(cat.getLocation().x + 1, cat.getLocation().y);
-            catBody[2] = new MapLocation(cat.getLocation().x, cat.getLocation().y + 1);
-            catBody[3] = new MapLocation(cat.getLocation().x + 1, cat.getLocation().y + 1);
 
             MapLocation bestTarget = null;
             int bestDist = Integer.MAX_VALUE;
@@ -1336,6 +1486,9 @@ public class RatSoldier {
             } else {
                 // if no such tile, just move behind
                 Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
+            }
+            if (G.rc.canAttack(G.me.add(G.me.directionTo(cat.getLocation())))) {
+                G.rc.attack(G.me.add(G.me.directionTo(cat.getLocation())));
             }
         }
     }
@@ -1715,6 +1868,8 @@ public class RatSoldier {
             // very aggressively transfer cheese
             if (G.rc.canTransferCheese(kingLocation, G.rc.getRawCheese())) {
                 G.rc.transferCheese(kingLocation, G.rc.getRawCheese());
+            }if (G.rc.canTransferCheese(kingLocation.add(kingLocation.directionTo(G.me)), G.rc.getRawCheese())) {
+                G.rc.transferCheese(kingLocation.add(kingLocation.directionTo(G.me)), G.rc.getRawCheese());
             }
             // Squeak new mine locations
             if (Comms.canSqueak() && !POI.newCheeseMineQueue.isEmpty()) {

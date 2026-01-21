@@ -107,8 +107,8 @@ public class G {
     public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
     public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
     public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
-    private static StringBuilder allyRobotLocationString;
-    private static StringBuilder opponentRobotLocationString;
+    public static StringBuilder allyRobotLocationString;
+    public static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
 
     public static int target_rats = 16;
