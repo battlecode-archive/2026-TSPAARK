@@ -17,8 +17,10 @@ public class Comms {
         public static final int KING_NUCLEUS = 3;
         /** For rat soldiers to communicate large cheese finds to the king */
         public static final int DUAL_MINE_LOCATION = 4;
-        /** For rat soldiers to communicate large cheese finds to the king */
+        /** For rat soldiers to communicate their location and the unit carrying them if being carried */
         public static final int CARRIED = 5;
+        /** For units to broadcast the location of the opponent king */
+        public static final int OPPONENT_KING_LOCATION = 6;
     }
 
     public static class ArrayLocation {
@@ -120,6 +122,12 @@ public class Comms {
             if (squeak.getRound() >= roundCutoff) {
                 int message = squeak.getBytes();
                 switch (extractMessageType(message)) {
+                    case MessageType.OPPONENT_KING_LOCATION -> {
+                        MapLocation opponentKingLoc = unpackLocation12(extractMessageData(message));
+                        RatSoldier_Rush.rushTarget = opponentKingLoc;
+                        RatSoldier_Rush.RUSH_THRESHOLD = Integer.MAX_VALUE;
+                        RatSoldier_Rush.kingFound = true;
+                    }
                     case MessageType.CAT -> {
                         // idk
                     }

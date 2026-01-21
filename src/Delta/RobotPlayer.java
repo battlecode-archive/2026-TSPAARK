@@ -28,7 +28,14 @@ public class RobotPlayer {
                     } else {
                         switch (rc.getType()) {
                             case RAT_KING -> RatKirk.run();
-                            case BABY_RAT -> RatSoldier.run();
+                            case BABY_RAT -> {
+                                if (G.roundSpawned < 50) {
+                                    G.indicatorString.append("ATTEMPTING RUSH ");
+                                    RatSoldier_Rush.run();
+                                } else {
+                                    RatSoldier.run();
+                                }
+                            }
                             default -> {
                             }
                         }

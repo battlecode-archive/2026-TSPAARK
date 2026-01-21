@@ -448,6 +448,7 @@ public class RatKirk {
     private static int numInitialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static int mineCenterMovementStartRound = 0;
+    private static int ratsSpawnedForRush = 0;
     // TODO: make spawning its own thing so we dont runExplore() a ton and bytecode
     private static Direction spawnDirection = Direction.NORTH;
 
@@ -461,6 +462,40 @@ public class RatKirk {
     }
 
     private static void runExplore() throws GameActionException {
+        // Rush spawning logic
+        MapLocation rotationalEnemySpawn = getSymmetricalLocation(G.spawn, 2);
+        if (rotationalEnemySpawn != null && G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldier_Rush.RUSH_THRESHOLD * RatSoldier_Rush.RUSH_THRESHOLD) {
+            if (G.rc.isActionReady() && ratsSpawnedForRush < 28 && G.rc.getRoundNum() < 29) {
+                ZArrayList<MapLocation> spawnRing = new ZArrayList<>(16);
+                for (int x = -2; x <= 2; x++) {
+                    for (int y = -2; y <= 2; y++) {
+                        if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
+                            spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
+                        }
+                    }
+                }
+
+                MapLocation bestLoc = null;
+                int bestDist = 9999;
+
+                for (MapLocation loc : spawnRing) {
+                    if (G.rc.canBuildRat(loc)) {
+                        int dist = loc.distanceSquaredTo(G.mapCenter);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestLoc = loc;
+                        }
+                    }
+                }
+
+                if (bestLoc != null) {
+                    G.rc.buildRat(bestLoc);
+                    ratsSpawnedForRush++;
+                    return; // Action consumed
+                }
+            }
+        }
+
         
         // Spawning
         // Find the rat with the most cheese
@@ -818,6 +853,19 @@ public class RatKirk {
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
+    }
+
+    private static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
+        switch (symmetry) {
+            case 0: // Horizontal
+                return new MapLocation(loc.x, G.mapHeight - loc.y - 1);
+            case 1: // Vertical
+                return new MapLocation(G.mapWidth - loc.x - 1, loc.y);
+            case 2: // Rotational
+                return new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1);
+            default:
+                return null;
         }
     }
 }

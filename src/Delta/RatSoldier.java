@@ -795,6 +795,12 @@ public class RatSoldier {
                     }
                 }
             }
+
+//            if (closestLoc == null) {
+//                // opponent bot despawned? wtf something's wrong
+//                G.rc.resign();
+//            }
+
             if (closestLoc != null && closestLoc.distanceSquaredTo(G.me) <= 13) {
                 Motion.turn(G.me.directionTo(closestLoc));
                 if (G.rc.canSenseRobot(previousAttackTarget.getID())) {
