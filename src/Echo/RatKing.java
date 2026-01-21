@@ -44,7 +44,8 @@ public class RatKing {
     }
 
     private static Mode mode = Mode.EXPLORE;
-    private static int targetSoldierCount;
+    private static int targetRatCount;
+    private static int initialRatsSpawned = 0;
 
     public static void run() throws GameActionException {
         runPre();
@@ -67,7 +68,7 @@ public class RatKing {
 
     public static final int EMERGENCY_KING_HP_THRESH = 200;
     public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
-    private static boolean isFleeing = false;
+    private static boolean isFleeingCat = false;
     private static int turnsWithoutCat = 0;
     private static Direction lastCatDirection = null;
     private static int lastCatSightingTurn = 0;
@@ -88,11 +89,25 @@ public class RatKing {
     private static int mineWriteIndex = 0;
 
     private static void runPre() throws GameActionException {
+        // stop new king creation
         if (G.round <= G.roundSpawned + 1) {
-            // stop new king creation (saves a few turns)
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
         }
+
+        // TODO: adjust rat spawning rate based on cheese income to take advantage of more cheese
+        // how much rats??
+        targetRatCount = 16;
+        if (G.rc.getRoundNum() < 50) {
+            targetRatCount = 20;
+        } else if (G.rc.getGlobalCheese() < 500) {
+            targetRatCount = 8;
+        } else if (G.rc.getGlobalCheese() < 2000) {
+            targetRatCount = 16;
+        } else {
+            targetRatCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
+        }
+        targetRatCount += (Comms.kingCount - 1) * 8;
 
         // allocating kings to array
         switch (G.round % 3) {
@@ -103,7 +118,7 @@ public class RatKing {
                     if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
                         kingIndex = i;
                         // add a bit to avoid 0
-                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me) | 0b100000000);
+                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me));
                         break;
                     }
                 }
@@ -165,22 +180,6 @@ public class RatKing {
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | POI.opponentSectors[r++] & 0b11111);
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
-
-        if (!G.cats.isEmpty()) {
-            hasSeenCat = true;
-        }
-
-        targetSoldierCount = 16;
-        if (G.rc.getRoundNum() < 50) {
-            targetSoldierCount = 20;
-        } else if (G.rc.getGlobalCheese() < 500) {
-            targetSoldierCount = 8;
-        } else if (G.rc.getGlobalCheese() < 2000) {
-            targetSoldierCount = 16;
-        } else {
-            targetSoldierCount = 16 + (G.rc.getGlobalCheese() - 2000) / 1000 * 4;
-        }
-        targetSoldierCount += (Comms.kingCount - 1) * 8;
 
         tryPickupCheese();
     }
@@ -322,15 +321,15 @@ public class RatKing {
     private static void checkExplore() throws GameActionException {
         if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
-            isFleeing = true;
+            isFleeingCat = true;
         } else if (!G.opponentRobots.isEmpty()) {
             mode = Mode.DEFEND_RAT;
         }
     }
 
     private static void runExplore() throws GameActionException {
-        // Spawn 4 cardinal rats at the beginning of a new king's life
-        if (G.round < G.roundSpawned + 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
+        // cardinal explore
+        if (G.round < 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
             for (int i = 0; i < 4; i++) {
                 if (!initialCardinalRatsSpawned[i]) {
                     Direction spawnDir = G.CARDINAL_DIRECTIONS[i];
@@ -396,7 +395,7 @@ public class RatKing {
                         }
                         Motion.bugnavTowards(targetCenter);
 
-                        if (G.getNumSoldiers() < targetSoldierCount) {
+                        if (G.getNumSoldiers() < targetRatCount) {
                             if (G.rc.isActionReady()) {
                                 if (G.rc.getRoundNum() <= 20) {
                                     // Early game spawning: use rotating spawnDirection
@@ -444,7 +443,7 @@ public class RatKing {
         }
 
         // Post-Fleeing Wall Building from Alfa
-        if (!isFleeing) {
+        if (!isFleeingCat) {
             // Not fleeing anymore, or never was.
             // At home base
             if (lastCatDirection != null && G.rc.getRoundNum() - lastCatSightingTurn <= 50) {
@@ -467,7 +466,7 @@ public class RatKing {
             }
         }
 
-        if (G.getNumSoldiers() < targetSoldierCount) {
+        if (G.getNumSoldiers() < targetRatCount) {
             if (G.rc.isActionReady()) {
                 if (G.rc.getRoundNum() <= 20) {
                     // Early game spawning: use rotating spawnDirection
@@ -510,7 +509,7 @@ public class RatKing {
         }
 
         // Move away from the center of the map
-        if (!isFleeing && G.rc.getRoundNum() < 50) {
+        if (!isFleeingCat && G.rc.getRoundNum() < 50) {
             Direction awayFromCenter = G.mapCenter.directionTo(G.me);
             MapLocation target = G.me.translate(awayFromCenter.dx * 100, awayFromCenter.dy * 100);
 
@@ -550,7 +549,7 @@ public class RatKing {
         if (G.cats.length == 0) {
             turnsWithoutCat++;
             if (turnsWithoutCat >= 3) {
-                isFleeing = false;
+                isFleeingCat = false;
                 mode = Mode.EXPLORE;
             }
         } else {

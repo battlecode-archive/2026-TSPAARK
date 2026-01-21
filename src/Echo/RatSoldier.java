@@ -194,6 +194,8 @@ public class RatSoldier {
         Motion.treatDirtAsPassable = true;
         Motion.allowDigging = true;
 
+        Motion.bugnavTowards(cardinalExploreTarget, Motion.lookbackMicro);
+
         if (ENABLE_INDICATORS) {
             G.setIndicatorLineClamped(G.me, cardinalExploreTarget, mode.r, mode.g, mode.b);
         }

@@ -20,7 +20,7 @@ public class Comms {
     public static class ArrayLocation {
         /**
          * King locations. Kings will automatically allocate themselves. DON'T READ THIS MANUALLY!!!<br>
-         * - 1 bit flag, 8 bit location
+         * - 8 bit location (coords shouldn't be 0 anyway)
          */
         public static final int KING_LOCATION_START = 0;
         /**
@@ -81,9 +81,9 @@ public class Comms {
         for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
             int rIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + i * 2;
             int mineX = G.rc.readSharedArray(rIndex);
-            if (mineX > 0) { // 0 is no position
+            if (mineX > 0) { // can't have 0 coordinate
                 int mineY = G.rc.readSharedArray(rIndex + 1);
-                POI.addCheeseMine(new MapLocation(mineX & 0b111111, mineY), false);
+                POI.addCheeseMine(new MapLocation(mineX, mineY), false);
             }
         }
 
