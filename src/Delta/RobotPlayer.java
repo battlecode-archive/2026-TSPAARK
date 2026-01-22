@@ -18,10 +18,19 @@ public class RobotPlayer {
                     G.indicatorString.append("COMMS=" + Clock.getBytecodeNum() + " ");
                     POI.updateTurn();
                     G.indicatorString.append("POI=" + Clock.getBytecodeNum() + " ");
-                    switch (rc.getType()) {
-                        case RAT_KING -> RatKirk.run();
-                        case BABY_RAT -> RatSoldier.run();
-                        default -> {
+                    if (rc.isBeingCarried()) {
+                        RobotInfo opponent = G.rc.senseRobotAtLocation(G.me);
+                        int health = opponent.getHealth();
+                        int cheese = opponent.getRawCheeseAmount();
+                        int direction = opponent.getDirection().ordinal();
+                        int data = (cheese << 11) | (health << 4) | direction;
+                        G.rc.squeak(Comms.constructMessage(Comms.MessageType.CARRIED, data));
+                    } else {
+                        switch (rc.getType()) {
+                            case RAT_KING -> RatKirk.run();
+                            case BABY_RAT -> RatSoldier.run();
+                            default -> {
+                            }
                         }
                     }
                     G.indicatorString.append("RUN=" + Clock.getBytecodeNum() + " ");
