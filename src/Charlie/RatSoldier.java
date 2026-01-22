@@ -125,7 +125,7 @@ public class RatSoldier {
     public static MapLocation kingLocation;
     private static int newKingBroadcastX = 0;
     private static int newKingBroadcastY = 0;
-    private static int lastOpponentSeenTurn = 0;
+    // private static int lastOpponentSeenTurn = 0;
 
     private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
@@ -633,29 +633,29 @@ public class RatSoldier {
 
     public static MapLocation dualMineLocationToReport = null;
 
-    private static void checkReturnKingDualMineConditions() throws GameActionException {
-        if (POI.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
-            for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
-                for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
-                    MapLocation mine1 = POI.newCheeseMineQueue.get(i);
-                    MapLocation mine2 = POI.newCheeseMineQueue.get(j);
+    // private static void checkReturnKingDualMineConditions() throws GameActionException {
+    //     if (POI.newCheeseMineQueue.size() >= 2 && G.round - lastOpponentSeenTurn > 20) {
+    //         for (int i = 0; i < POI.newCheeseMineQueue.size(); i++) {
+    //             for (int j = i + 1; j < POI.newCheeseMineQueue.size(); j++) {
+    //                 MapLocation mine1 = POI.newCheeseMineQueue.get(i);
+    //                 MapLocation mine2 = POI.newCheeseMineQueue.get(j);
 
-                    if (G.getChebyshevDistance(mine1, mine2) < 20) {
-                        int dist1 = G.getChebyshevDistance(mine1, kingLocation);
-                        int dist2 = G.getChebyshevDistance(mine2, kingLocation);
+    //                 if (G.getChebyshevDistance(mine1, mine2) < 20) {
+    //                     int dist1 = G.getChebyshevDistance(mine1, kingLocation);
+    //                     int dist2 = G.getChebyshevDistance(mine2, kingLocation);
 
-                        if (dist1 >= 20 && dist2 >= 20) {
-                            if (mode != Mode.RETURN_KING_DUAL_MINE) {
-                                dualMineLocationToReport = mine1; // report the first one
-                                mode = Mode.RETURN_KING_DUAL_MINE;
-                                return;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    //                     if (dist1 >= 20 && dist2 >= 20) {
+    //                         if (mode != Mode.RETURN_KING_DUAL_MINE) {
+    //                             dualMineLocationToReport = mine1; // report the first one
+    //                             mode = Mode.RETURN_KING_DUAL_MINE;
+    //                             return;
+    //                         }
+    //                     }
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
 
     private static void checkReturnKingDualMine() throws GameActionException {
         if (G.me.distanceSquaredTo(kingLocation) <= 12) {
@@ -726,7 +726,7 @@ public class RatSoldier {
             return;
         }
         if (G.opponentRobots.length > 0) {
-            lastOpponentSeenTurn = G.round;
+            // lastOpponentSeenTurn = G.round;
             mode = Mode.COMBAT;
             // Find the closest enemy
             int minPlayerDistSq = Integer.MAX_VALUE;
@@ -855,7 +855,7 @@ public class RatSoldier {
         }
 
         // CASE 1: WE CAN MOVE THIS TURN
-        boolean turnAvailable = false;
+        // boolean turnAvailable = false;
         boolean strafeLocationFound = false;
         if (G.rc.isMovementReady()) {
             if (ENABLE_THROW_MICRO_INDICATORS) {
@@ -869,12 +869,12 @@ public class RatSoldier {
             // if (G.getMapData(pos))
             // }
             for (MapLocation pos : positiveTargets) {
-                Direction strafeDirection = G.me.directionTo(pos);
+                // Direction strafeDirection = G.me.directionTo(pos);
                 if (G.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
-                    if (G.rc.getDirection() == strafeDirection) {
-                        turnAvailable = true;
-                    }
+                    // if (G.rc.getDirection() == strafeDirection) {
+                        // turnAvailable = true;
+                    // }
                     Motion.move(G.me.directionTo(pos)); // force move, even if it means strafing
                     if (!G.rc.canSenseRobot(attackTarget.getID())) {
                         if (Motion.turn(G.me.directionTo(targetLoc))) {
@@ -957,7 +957,7 @@ public class RatSoldier {
 
         Direction bestDir = null;
         int closestTargetDist = 6; // max search distance + 1
-        MapLocation throwTarget = null;
+        // MapLocation throwTarget = null;
         boolean opponentBonus = false;
 
         for (Direction dir : G.DIRECTIONS) {
@@ -1043,7 +1043,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS)
                             G.indicatorString.append("M").append(dir.ordinal()).append(" ");
@@ -1071,13 +1071,13 @@ public class RatSoldier {
                     if (!opponentBonus) {
                         closestTargetDist = i;
                         bestDir = dir;
-                        throwTarget = scanLoc;
+                        // throwTarget = scanLoc;
                         opponentBonus = true;
                     } else {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                     }
                     break; // found opponent, so stop scan
@@ -1088,7 +1088,7 @@ public class RatSoldier {
                         if (i < closestTargetDist) {
                             closestTargetDist = i;
                             bestDir = dir;
-                            throwTarget = scanLoc;
+                            // throwTarget = scanLoc;
                         }
                         if (ENABLE_THROW_MICRO_INDICATORS) {
                             G.rc.setIndicatorLine(G.me, scanLoc, 0, 0, 0);
@@ -1230,7 +1230,7 @@ public class RatSoldier {
 
     /* -------- CAT BAITING -------- */
 
-    private static int baitCatMoveAwayCounter = 0;
+    // private static int baitCatMoveAwayCounter = 0;
     private static MapLocation lastCatLocation = null;
     private static int lastCatSeenTurn = 0;
 
@@ -1288,7 +1288,7 @@ public class RatSoldier {
         }
         if (G.round - lastCatSeenTurn > 5) {
             mode = Mode.EXPLORE;
-            baitCatMoveAwayCounter = 0;
+            // baitCatMoveAwayCounter = 0;
             checkExplore();
         }
 
@@ -1368,7 +1368,7 @@ public class RatSoldier {
         // }
         // } else {
         // Reset counter if condition is no longer met
-        baitCatMoveAwayCounter = 0;
+        // baitCatMoveAwayCounter = 0;
 
         // MapLocation awayFromKingTarget = G.translateByStepsCount(kingLocation,
         // kingLocation.directionTo(catLoc), 2 * G.getChebyshevDistance(kingLocation, catLoc));
