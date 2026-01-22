@@ -222,9 +222,14 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
+    // expect to have explored log(x/100+1) * scale proportion of the map over time
+    public static final double EXPL_EXPECTED_AREA_SCALE = 0.2;
+    // random chance that allows criteria to put the rat in explore mode (0-100)
+    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 20;
+    public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
     // randomly put bot in explore, more random = lower chance
-    public static final int EXPL_RANDOM_BASE = 5;
-    public static final int EXPL_RANDOM_MINE = 5;
+    public static final int EXPL_RANDOM_BASE = 1;
+    public static final int EXPL_RANDOM_MINE = 1;
     public static final int EXPL_RANDOM_KING = 10;
     // weights for exploration targets
     public static final int EXPL_KING_DIST_WEIGHT = 20;
@@ -232,10 +237,11 @@ public class RatSoldier {
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
     public static final int EXPL_INTERIOR_WEIGHT = 2;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
-    public static final int EXPL_OPP_PENALTY = 10;
+    public static final int EXPL_OPP_PENALTY = 100;
     // maximum time allowed to explore, based on distance to explore target
     public static final double EXPL_TIME_LIMIT_DIST_MULT = 1.2;
-    public static final int EXPL_TIME_LIMIT_CAP = 50;
+    // hard cap on explore time is sqrt(map area) * this
+    public static final double EXPL_TIME_LIMIT_CAP = 1.5;
     private static MapLocation exploreTarget = null;
     private static final ZRingBuffer<MapLocation> previousExploredLocations = new ZRingBuffer<>(10);
     private static int exploreTime = 0;
@@ -273,6 +279,8 @@ public class RatSoldier {
         }
 
         exploreTime++;
+
+        G.indicatorString.append("T=").append(exploreTime).append('/').append(exploreTimeLimit).append(' ');
 
         // stop exploring if we can see our target or we're taking too long
         if (G.rc.canSenseLocation(exploreTarget) || exploreTime > exploreTimeLimit) {
@@ -370,12 +378,19 @@ public class RatSoldier {
         if (previousExploredLocations.size() == previousExploredLocations.capacity())
             previousExploredLocations.poll();
         previousExploredLocations.offer(best);
-        exploreTimeLimit = Math.min((int) (Math.sqrt(G.me.distanceSquaredTo(best)) * EXPL_TIME_LIMIT_DIST_MULT), EXPL_TIME_LIMIT_CAP);
+        exploreTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(best)) * EXPL_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * EXPL_TIME_LIMIT_CAP);
     }
 
     private static void resetToExploreOrEcon() {
-        // reduce explore ratio the more mines we know of and the more rat kings we have
-        if (ZRandom.randInt(EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING) == 0) {
+        // reduce explore ratio the more mines and kings we have
+        // also try to explore if insufficent map area explored or unchecked predicted mines
+        int randBound = EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING;
+        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 100.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
+        boolean random = ZRandom.randInt(randBound) == 0;
+        boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
+        boolean hasUncheckedPredictions = !POI.predictedCheeseMines[0].isEmpty() || !POI.predictedCheeseMines[1].isEmpty() || !POI.predictedCheeseMines[2].isEmpty();
+        G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
+        if (random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE) {
             mode = Mode.EXPLORE;
             generateExploreTarget();
         } else {
@@ -435,7 +450,9 @@ public class RatSoldier {
     public static final int ECON_CHEESE_CLOSE_THRESH = 20;
     // bonus cheese threshold for every turn under the "close" threshold taken to get to mine
     public static final int ECON_CHEESE_CLOSE_BONUS = 10;
-    // limit time spent collecting (influences perferred mine status)
+    // maximum number of turns for a mine to get preferred status
+    public static final int ECON_TURN_PREFERRED_THRESH = 4; // OPTNET_PARAM
+    // limit time spent collecting with a hard cap
     public static final int ECON_TURN_THRESH = 10; // OPTNET_PARAM
     // if not picking preferred mine, avoid picking these mines
     public static final int ECON_RECENT_MINE_SIZE = 3; // OPTNET_PARAM
@@ -472,6 +489,9 @@ public class RatSoldier {
     }
 
     private static void checkEconCollect() throws GameActionException {
+        G.indicatorString.append("C=").append(G.rc.getRawCheese()).append('/').append(econCheeseThreshold).append(' ');
+        G.indicatorString.append("T=").append(econCollectTime).append('/').append(ECON_TURN_THRESH).append(' ');
+
         if (econCollectTime > ECON_TURN_THRESH) {
             mode = Mode.RETURN_KING;
             // this was not a good mine, don't add to preferred mines
@@ -485,10 +505,14 @@ public class RatSoldier {
         }
         if (G.rc.getRawCheese() >= econCheeseThreshold) {
             mode = Mode.RETURN_KING;
-            // yay
-            if (preferredMines.size() == preferredMines.capacity())
+            if (econCollectTime <= ECON_TURN_PREFERRED_THRESH) {
+                if (preferredMines.size() == preferredMines.capacity())
+                    preferredMines.poll();
+                preferredMines.offer(econTarget);
+            } else {
+                // still not fast enough
                 preferredMines.poll();
-            preferredMines.offer(econTarget);
+            }
             if (recentMines.size() == recentMines.capacity())
                 recentMines.poll();
             recentMines.offer(econTarget);
