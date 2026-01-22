@@ -109,6 +109,13 @@ public class ZLocationSet implements Iterable<MapLocation> {
         return locs;
     }
 
+    public ZLocationSet clone() {
+        ZLocationSet newSet = new ZLocationSet();
+        newSet.keys.append(keys);
+        newSet.size = size;
+        return newSet;
+    }
+
     @Override
     public Iterator<MapLocation> iterator() {
         return new ZLocationSetIterator(this);

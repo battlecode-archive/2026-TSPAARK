@@ -4,7 +4,8 @@ import java.util.Iterator;
 import battlecode.common.MapLocation;
 
 /**
- * StringBuilder location set with fast indexed access and iteration. Fast contains/indexing/iteration with add/remove.
+ * StringBuilder location set with fast indexed access and iteration. Fast
+ * contains/indexing/iteration with add/remove.
  */
 public class ZIndexableLocationSet extends ZLocationSet {
     public final ZArrayList<MapLocation> list;
@@ -81,6 +82,16 @@ public class ZIndexableLocationSet extends ZLocationSet {
             locs[i] = list.get(i); // more casting issues
         }
         return locs;
+    }
+
+    @Override
+    public ZIndexableLocationSet clone() {
+        ZIndexableLocationSet newSet = new ZIndexableLocationSet(list.capacity());
+        newSet.keys.append(keys);
+        newSet.size = size;
+        System.arraycopy(list.arr, 0, newSet.list.arr, 0, list.length);
+        newSet.list.length = list.length;
+        return newSet;
     }
 
     @Override

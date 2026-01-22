@@ -9,9 +9,9 @@ public class Comms {
     public static class MessageType {
         /** Used in cat baiting and communication of cats */
         public static final int CAT = 0;
-        /** Transfer POIs for mines - also contains symmetry information */
+        /** Transfer and sync POIs for mines - also contains symmetry information */
         public static final int MINE = 1;
-        /** Warn of opponent bots - also contains symmetry information */
+        /** Sync POIs for opponent tracking */
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
@@ -33,7 +33,7 @@ public class Comms {
          */
         public static final int KING_MINE_BROADCAST_START = 5;
         /**
-         * Rotating opponent sector broadcasts. All kings merge their info. Counts are divided by 2.<br>
+         * Rotating opponent sector broadcasts. All kings merge their info. Counts are divided by 4.<br>
          * - stride of 5: 5 bit row / 5 bit count (5 bit count, 5 bit count)x2
          */
         public static final int KING_OPP_BROADCAST_START = 15;
@@ -47,6 +47,11 @@ public class Comms {
          * - stride of 2: 1 bit presence flag, 6 bit location x / 6 bit location y
          */
         public static final int NEW_KING_LOCATION = 19;
+        /**
+         * How many rats the kings are currently targeting. All kings write the same number, but it can be
+         * useful to judge the economy status.
+         */
+        public static final int TARGET_RAT_COUNT = 21;
     }
 
     // stuff from global array
@@ -58,6 +63,9 @@ public class Comms {
 
     // avoid double-reading squeaks
     private static final StringBuilder processedSqueaks = new StringBuilder();
+
+    /** The number of squeaks processed this round - useful for counting allies */
+    public static int heardSqueaks = 0;
 
     public static void updateTurn() throws GameActionException {
         squeakCount = 0;
@@ -110,22 +118,22 @@ public class Comms {
             int opponentA = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START);
             int opponentB = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1);
             int opponentC = G.rc.readSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2);
-            int sectorRow = (opponentA >> 5) * 5;
-            int sector;
-            // im not using the unreadable mess lol
-            if ((sector = (opponentA & 0b11111)) > POI.opponentSectors[sectorRow])
-                POI.opponentSectors[sectorRow++] = sector;
-            if ((sector = (opponentB >> 5)) > POI.opponentSectors[sectorRow])
-                POI.opponentSectors[sectorRow++] = sector;
-            if ((sector = (opponentB & 0b11111)) > POI.opponentSectors[sectorRow])
-                POI.opponentSectors[sectorRow++] = sector;
-            if ((sector = (opponentC >> 5)) > POI.opponentSectors[sectorRow])
-                POI.opponentSectors[sectorRow++] = sector;
-            if ((sector = (opponentC & 0b11111)) > POI.opponentSectors[sectorRow])
-                POI.opponentSectors[sectorRow++] = sector;
+            int row = (opponentA >> 5) * 5;
+            int d;
+            if ((d = (opponentA & 0b11111) * 4) > POI.opponentSectors[row])
+                POI.opponentSectors[row] = d;
+            if ((d = ((opponentB >> 5) & 0b11111) * 4) > POI.opponentSectors[row + 1])
+                POI.opponentSectors[row + 1] = d;
+            if ((d = ((opponentB >> 10) & 0b11111) * 4) > POI.opponentSectors[row + 2])
+                POI.opponentSectors[row + 2] = d;
+            if ((d = ((opponentC >> 15) & 0b11111) * 4) > POI.opponentSectors[row + 3])
+                POI.opponentSectors[row + 3] = d;
+            if ((d = ((opponentC >> 20) & 0b11111) * 4) > POI.opponentSectors[row + 4])
+                POI.opponentSectors[row + 4] = d;
         }
 
         // read a bunch of squeaks
+        heardSqueaks = 0;
         nearbyKingNuclei.clear();
         squeaks = G.rc.readSqueaks(-1);
         int roundCutoff = G.round - 1;
@@ -154,6 +162,7 @@ public class Comms {
                 if (ENABLE_SQUEAK_SOURCE_INDICATORS) {
                     G.rc.setIndicatorLine(G.me, squeak.getSource(), 255, 255, 255 - extractMessageType(message) * 64);
                 }
+                heardSqueaks++;
             }
         }
     }

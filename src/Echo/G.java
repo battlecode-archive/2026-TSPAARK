@@ -244,6 +244,7 @@ public class G {
                 cheeseHistory.offer(G.rc.getAllCheese());
             }
         }
+        updateMap();
     }
 
     /** Updates globals during a turn */
@@ -283,6 +284,7 @@ public class G {
                 catLocationString.append(visibleCats[i].location.toString());
             }
         }
+        updateMap();
     }
 
     /**Updates both mapData and POI information */
