@@ -73,11 +73,11 @@ public class G {
     public static final ZArrayList<RobotInfo> allyKings = new ZArrayList<>(2);
     public static final ZArrayList<RobotInfo> opponentKings = new ZArrayList<>(2);
     public static final ZArrayList<RobotInfo> cats = new ZArrayList<>(4);
-    private static StringBuilder allyRobotLocationString;
-    private static StringBuilder opponentRobotLocationString;
-    private static StringBuilder allyKingLocationString;
-    private static StringBuilder opponentKingLocationString;
-    private static StringBuilder catLocationString;
+    public static final StringBuilder allyRobotLocationString = new StringBuilder();
+    public static final StringBuilder opponentRobotLocationString = new StringBuilder();
+    public static final StringBuilder allyKingLocationString = new StringBuilder();
+    public static final StringBuilder opponentKingLocationString = new StringBuilder();
+    public static final StringBuilder catLocationString = new StringBuilder();
 
     // cheese location tracker
     public static final ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
@@ -162,6 +162,10 @@ public class G {
         return new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc.x)), Math.min(mapHeight - 1, Math.max(0, loc.y)));
     }
 
+    public static boolean isInVisionConeOf(RobotInfo r) {
+        return G.me.isWithinDistanceSquared(r.location, r.type.visionConeRadiusSquared, r.direction, r.type.visionConeAngle);
+    }
+
     // global stuff things
 
     /** Run at start of game */
@@ -202,11 +206,11 @@ public class G {
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
         RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        allyRobotLocationString = new StringBuilder();
-        opponentRobotLocationString = new StringBuilder();
-        allyKingLocationString = new StringBuilder();
-        opponentKingLocationString = new StringBuilder();
-        catLocationString = new StringBuilder();
+        allyRobotLocationString.delete(0, Integer.MAX_VALUE);
+        opponentRobotLocationString.delete(0, Integer.MAX_VALUE);
+        allyKingLocationString.delete(0, Integer.MAX_VALUE);
+        opponentKingLocationString.delete(0, Integer.MAX_VALUE);
+        catLocationString.delete(0, Integer.MAX_VALUE);
         RobotInfo robot;
         for (int i = visibleAllies.length; --i >= 0;) {
             robot = visibleAllies[i];
@@ -287,12 +291,12 @@ public class G {
         updateMap();
     }
 
-    /**Updates both mapData and POI information */
+    /** Updates both mapData and POI information */
     public static void updateMap() throws GameActionException {
         visibleMapInfos = rc.senseNearbyMapInfos();
         Codegen.updateMap();
     }
-    
+
     /** Here in case for whatever reason adding MapInfo manually is necessary */
     public static void patchMapData(MapInfo info) {
         MapLocation loc = info.getMapLocation();

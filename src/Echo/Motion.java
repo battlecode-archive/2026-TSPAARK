@@ -686,4 +686,29 @@ public class Motion {
         }
         return false;
     }
+
+    public static boolean fuzzyMove(Direction dir) throws GameActionException {
+        return fuzzyMove(dir, false, false);
+    }
+
+    public static boolean fuzzyMove(Direction dir, boolean turnToMoveDir) throws GameActionException {
+        return fuzzyMove(dir, turnToMoveDir, false);
+    }
+
+    public static boolean fuzzyMove(Direction dir, boolean turnToMoveDir, boolean prio) throws GameActionException {
+        if (G.rc.canMove(dir)) {
+            if (turnToMoveDir)
+                turn(dir);
+            return move(dir);
+        } else if (G.rc.canMove(dir.rotateLeft())) {
+            if (turnToMoveDir && !prio)
+                turn(dir.rotateLeft());
+            return move(dir.rotateLeft());
+        } else if (G.rc.canMove(dir.rotateRight())) {
+            if (turnToMoveDir && !prio)
+                turn(dir.rotateRight());
+            return move(dir.rotateRight());
+        }
+        return false;
+    }
 }
