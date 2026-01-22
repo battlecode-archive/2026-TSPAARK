@@ -223,7 +223,7 @@ public class RatSoldier {
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
     // expect to have explored log(x/100+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.2;
+    public static final double EXPL_EXPECTED_AREA_SCALE = 0.4;
     // random chance that allows criteria to put the rat in explore mode (0-100)
     public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 20;
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
@@ -278,9 +278,6 @@ public class RatSoldier {
             }
         }
 
-        exploreTime++;
-
-        G.indicatorString.append("T=").append(exploreTime).append('/').append(exploreTimeLimit).append(' ');
 
         // stop exploring if we can see our target or we're taking too long
         if (G.rc.canSenseLocation(exploreTarget) || exploreTime > exploreTimeLimit) {
@@ -293,6 +290,10 @@ public class RatSoldier {
             }
             return;
         }
+
+        G.indicatorString.append("T=").append(exploreTime).append('/').append(exploreTimeLimit).append(' ');
+
+        exploreTime++;
 
         if (exploreTarget == null)
             generateExploreTarget();
@@ -458,8 +459,13 @@ public class RatSoldier {
     public static final int ECON_RECENT_MINE_SIZE = 3; // OPTNET_PARAM
     // visit fast mines more - smaller means stricter requirements to maintain preference
     public static final int ECON_PREFERRED_MINE_SIZE = 3; // OPTNET_PARAM
+    // maximum time allowed to travel, based on distance to target
+    public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
+    // hard cap on explore time is sqrt(map area) * this
+    public static final double ECON_TIME_LIMIT_CAP = 1.5;
     private static MapLocation econTarget = null;
     private static int econTravelTime = 0;
+    private static int econTravelTimeLimit = 0;
     private static int econCollectTime = 0;
     private static int econCheeseThreshold;
     // the last few mines the bot has been to
@@ -478,6 +484,20 @@ public class RatSoldier {
             generateExploreTarget();
         }
 
+        if (econTravelTime > econTravelTimeLimit) {
+            // aw hell no
+            preferredMines.poll();
+            if (recentMines.size() == recentMines.capacity())
+                recentMines.poll();
+            recentMines.offer(econTarget);
+            generateEconTarget();
+            if (econTarget == null) {
+                mode = Mode.EXPLORE;
+                generateExploreTarget();
+            }
+            return;
+        }
+
         // distance of 2 to avoid getting stuck if a king's on the mine
         if (G.getChebyshevDistance(G.me, econTarget) <= 2) {
             mode = Mode.ECON_COLLECT;
@@ -485,7 +505,10 @@ public class RatSoldier {
             setEconCheeseThreshold(econTravelTime);
             return;
         }
+
         econTravelTime++;
+
+        G.indicatorString.append("T=").append(econTravelTime).append('/').append(econTravelTimeLimit).append(' ');
     }
 
     private static void checkEconCollect() throws GameActionException {
@@ -561,6 +584,7 @@ public class RatSoldier {
         // go back to mines that we collected cheese quickly from last time
         if (preferredMines.size() > 0) {
             econTarget = preferredMines.get(ZRandom.randInt(preferredMines.size()));
+            econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
             return;
         }
         if (POI.cheeseMines.size() == 0) {
@@ -578,6 +602,7 @@ public class RatSoldier {
             return;
         }
         econTarget = mines.get(ZRandom.randInt(mines.size()));
+        econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
     }
 
     private static void setEconCheeseThreshold(int travelTime) {
