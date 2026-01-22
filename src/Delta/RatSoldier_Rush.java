@@ -4,7 +4,9 @@ import battlecode.common.*;
 
 public class RatSoldier_Rush {
     public static int RUSH_THRESHOLD = 100;
+    public static final int FOCUS_THRESHOLD = 10;
     public static MapLocation rushTarget;
+    public static int TRAP_MODIFIER = 10;
 
     private enum Mode {
         RUSH,
@@ -69,6 +71,20 @@ public class RatSoldier_Rush {
     }
 
     private static void runRush() throws GameActionException {
+        if (rushTarget != null && G.getChebyshevDistance(G.me, rushTarget) <= 3) {
+            boolean kingVisible = false;
+            for (RobotInfo robot : G.opponentRobots) {
+                if (robot.getType() == UnitType.RAT_KING) {
+                    kingVisible = true;
+                    break;
+                }
+            }
+            if (!kingVisible) {
+                RatSoldier.run();
+                return;
+            }
+        }
+
         if (rushTarget == null) {
             // Initial target is rotational symmetry
             rushTarget = getSymmetricalLocation(G.spawn, 2); // 2 for rotational
@@ -93,7 +109,11 @@ public class RatSoldier_Rush {
             }
 
             // Rush towards the target
-            Motion.bugnavTowards(rushTarget, Motion.lookbackMicro);
+            if (G.getChebyshevDistance(G.me, rushTarget) <= FOCUS_THRESHOLD) {
+                Motion.bugnavTowards(rushTarget, Motion.defaultMicro);
+            } else {
+                Motion.bugnavTowards(rushTarget, Motion.lookbackMicro);
+            }
             if (RatSoldier.ENABLE_INDICATORS) {
                 G.setIndicatorLineClamped(G.me, rushTarget, 255, 100, 100);
             }
@@ -106,11 +126,20 @@ public class RatSoldier_Rush {
     private static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
         switch (symmetry) {
             case 0: // Horizontal
-                return new MapLocation(loc.x, G.mapHeight - loc.y - 1);
+                return new MapLocation(
+                    Math.max(1, Math.min(G.mapWidth - 2, loc.x)),
+                    Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1))
+                );
             case 1: // Vertical
-                return new MapLocation(G.mapWidth - loc.x - 1, loc.y);
+                return new MapLocation(
+                    Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)),
+                    Math.max(1, Math.min(G.mapHeight - 2, loc.y))
+                );
             case 2: // Rotational
-                return new MapLocation(G.mapWidth - loc.x - 1, G.mapHeight - loc.y - 1);
+                return new MapLocation(
+                    Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)),
+                    Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1))
+                );
             default:
                 return null;
         }
@@ -252,14 +281,14 @@ public class RatSoldier_Rush {
                     } else {
                         Motion.fuzzyMove(toTarget, true, true);
                     }
-                    if (G.rc.isActionReady() && (attackTarget.getHealth() > 50 || attackTarget.getHealth() - 10 > G.rc.getHealth()) && !hasTrapBetween(G.me, targetLoc) && G.isInViewSectorOf(attackTarget)) {
+                    if (G.rc.isActionReady() && (attackTarget.getHealth() > TRAP_MODIFIER || attackTarget.getHealth() - 10 > G.rc.getHealth()) && !hasTrapBetween(G.me, targetLoc) && G.isInViewSectorOf(attackTarget)) {
                         attemptPlaceRatTrap();
                     }
                 }
             } else if (G.getChebyshevDistance(G.me, targetLoc) == 2) {
                 if (G.rc.isActionReady()) {
                     boolean canBeSeen = G.isInViewSectorOf(attackTarget);
-                    if (attackTarget.getHealth() > 50 && !hasTrapBetween(G.me, targetLoc) && canBeSeen) {
+                    if (attackTarget.getHealth() > TRAP_MODIFIER && !hasTrapBetween(G.me, targetLoc) && canBeSeen) {
                         Motion.turn(toTarget);
                         attemptPlaceRatTrap();
                     } else if (canBeSeen && attackTarget.getHealth() - 10 > G.rc.getHealth()) {
@@ -316,7 +345,7 @@ public class RatSoldier_Rush {
                     runCombatThrow();
                 }
                 if (G.rc.isActionReady()) {
-                    if (attackTarget.getHealth() > 50 && G.isInViewSectorOf(attackTarget)) {
+                    if (attackTarget.getHealth() > TRAP_MODIFIER && G.isInViewSectorOf(attackTarget)) {
                         Motion.fuzzyMove(toTarget.opposite());
                         Motion.turn(toTarget);
                         attemptPlaceRatTrap();
@@ -336,8 +365,11 @@ public class RatSoldier_Rush {
         } else {
             Motion.turn(toTarget);
         }
-
-        handleAttack(attackTarget);
+        if (G.rc.isActionReady() && G.getChebyshevDistance(G.me, targetLoc) < 4 && attackTarget.getType() == UnitType.RAT_KING) {
+            if (G.rc.canPlaceRatTrap(G.me.add(toTarget))) {
+                G.rc.placeRatTrap(G.me.add(toTarget));
+            }
+        }
     }
 
     private static void attemptPlaceRatTrap() throws GameActionException {
@@ -448,7 +480,7 @@ public class RatSoldier_Rush {
                                 G.rc.carryRat(targetLoc);
                                 doThrowMicro();
                             } else {
-                                doThrowAttack(targetLoc, attackTarget);
+                                handleAttack(attackTarget);
                                 if (G.rc.canTurn()) {
                                     Motion.turn(G.me.directionTo(targetLoc));
                                 }
@@ -459,7 +491,7 @@ public class RatSoldier_Rush {
                             G.rc.carryRat(targetLoc);
                             doThrowMicro();
                         } else {
-                            doThrowAttack(targetLoc, attackTarget);
+                            handleAttack(attackTarget);
                             if (G.rc.canTurn()) {
                                 Motion.turn(G.me.directionTo(targetLoc));
                             }
@@ -589,6 +621,14 @@ public class RatSoldier_Rush {
                 boolean currentHasOpponentBonus = false;
                 for (int j = -1; ++j < G.opponentRobots.size();) {
                     RobotInfo robot = G.opponentRobots.get(j);
+                    if (robot.getType() == UnitType.RAT_KING) {
+                        if (G.getChebyshevDistance(robot.getLocation(), scanLoc) <= 1) {
+                            closestTargetDist = i;
+                            bestDir = dir;
+                            opponentBonus = true;
+                            break;
+                        }
+                    }
                     if (robot.location.equals(scanLoc)) {
                         currentHasOpponentBonus = true;
                         break;
