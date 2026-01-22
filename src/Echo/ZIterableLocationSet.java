@@ -4,9 +4,10 @@ import java.util.Iterator;
 import battlecode.common.MapLocation;
 
 /**
- * StringBuilder location set with fast iteration. Fast contains/add/iteration with slow remove/indexing.
+ * StringBuilder location set with fast iteration. Fast contains/add/iteration with slow
+ * remove/indexing.
  */
-public class ZIterableLocationSet extends ZLocationSet{
+public class ZIterableLocationSet extends ZLocationSet {
     public final ZLinkedList<MapLocation> list;
 
     public ZIterableLocationSet() {
@@ -106,6 +107,19 @@ public class ZIterableLocationSet extends ZLocationSet{
             curr = curr.next;
         }
         return locs;
+    }
+
+    @Override
+    public ZIterableLocationSet clone() {
+        ZIterableLocationSet newSet = new ZIterableLocationSet();
+        newSet.keys.append(keys);
+        newSet.size = size;
+        ZLinkedList<MapLocation>.Node curr = list.first;
+        while (curr != null) {
+            newSet.list.add(curr.el);
+            curr = curr.next;
+        }
+        return newSet;
     }
 
     @Override

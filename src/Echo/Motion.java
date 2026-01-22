@@ -442,7 +442,7 @@ public class Motion {
     private static final int MICRO_LB_T_CURR_SAME_PENALTY = 12; // OPTNET_PARAM
     private static final int MICRO_LB_T_CURR_OVERLAP_PENALTY = 5; // OPTNET_PARAM
     private static final int MICRO_LB_T_HIST_OVERLAP_PENALTY = 6; // OPTNET_PARAM
-    private static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 4; // OPTNET_PARAM
+    private static final int MICRO_LB_T_HIST_OVERLAP_SEARCH_SIZE = 5; // OPTNET_PARAM
 
     /** Alternates move-turn and turn-move - when true, do not modify micro weights or directions */
     public static boolean lookbackStep = false;
@@ -669,7 +669,7 @@ public class Motion {
         if (G.rc.canMove(dir) && dir != Direction.CENTER) {
             G.rc.move(dir);
             lastMoveDir = dir;
-            G.updateMap();
+            G.updateInfos();
             lastVisitedLocs.add(G.me);
             return true;
         }
@@ -679,8 +679,8 @@ public class Motion {
     public static boolean turn(Direction dir) throws GameActionException {
         if (G.rc.canTurn(dir)) {
             G.rc.turn(dir);
-            if (dir != G.facing) 
-                G.updateMap();
+            if (dir != G.facing)
+                G.updateInfos();
             lastLookingDirs.append(dir.ordinal());
             return true;
         }

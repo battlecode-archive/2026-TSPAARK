@@ -43,7 +43,7 @@ public class ZArrayList<T> implements Iterable<T> {
         arr[index] = el;
     }
 
-    /**Set an item at index, barring out-of-bounds access */
+    /** Set an item at index, barring out-of-bounds access */
     public void setSafe(int index, T el) {
         if (index >= length) {
             throw new IndexOutOfBoundsException();
@@ -150,6 +150,13 @@ public class ZArrayList<T> implements Iterable<T> {
     /** Get the current capacity (max length before expansion) of the list */
     public int capacity() {
         return arr.length;
+    }
+
+    public ZArrayList<T> clone() {
+        ZArrayList<T> newList = new ZArrayList<>(arr.length);
+        System.arraycopy(arr, 0, newList.arr, 0, length);
+        newList.length = length;
+        return newList;
     }
 
     public Iterator<T> iterator() {

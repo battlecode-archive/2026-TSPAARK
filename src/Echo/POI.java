@@ -27,6 +27,7 @@ public class POI {
     public static final long[] walls = new long[60];
     public static final long[] mines = new long[60];
     public static final long[] explored = new long[66]; // extra indices for when king writes near edge of map
+    /** Currently valid symmetries (0 = horizontal, 1 = vertical, 2 = rotational) */
     public static final boolean[] symmetry = new boolean[] {
             true,
             true,
@@ -34,7 +35,7 @@ public class POI {
     };
     /** The symmetry of the map (0 = horizontal, 1 = vertical, 2 = rotational) */
     public static int knownSymmetry = -1;
-    /**A set of all locations we've ever seen */
+    /** A set of all locations we've ever seen */
     public static final ZMonotonicLocationSet seenLocs = new ZMonotonicLocationSet();
     /** The number of tiles we've seen in total */
     public static int exploredArea = 0;
@@ -46,10 +47,13 @@ public class POI {
             new ZIndexableLocationSet()
     };
 
-    // decay happens once every 25 turns so this is a bit weird
-    public static final int OPPONENT_SECTOR_GROW_RATE = 2; // OPTNET_PARAM
+    // divide the map into a 5x5 grid
+    public static int sectorWidth;
+    public static int sectorHeight;
+
+    // decay happens once every 5 turns so this is a bit weird
+    public static final int OPPONENT_SECTOR_GROW_RATE = 8; // OPTNET_PARAM
     public static final int OPPONENT_SECTOR_DECAY_RATE = 1; // OPTNET_PARAM
-    public static final int OPPONENT_KING_SECTOR_TIMER = 50; // OPTNET_PARAM
 
     /**
      * Tracks a representative "amount" of opponent bots in the map divided into a 5x5 grid. Because it
@@ -57,14 +61,6 @@ public class POI {
      * "dangerous". Is slowly lowered over time.
      */
     public static final int[] opponentSectors = new int[25];
-    public static int sectorWidth;
-    public static int sectorHeight;
-
-    /**
-     * Tracks opponent kings in the map divided into a 5x5 grid. Because it uses a timer since last seen
-     * and uses the max value when merging, there is no snowballing effect.
-     */
-    public static final int[] opponentKings = new int[25];
 
     /** Run at start of game */
     public static void init() throws GameActionException {
@@ -76,17 +72,11 @@ public class POI {
     /** Updates POI stuff at the start of a turn */
     public static void updateTurn() throws GameActionException {
         seenNewCheeseMine = false;
-        // only update king to avoid double-counting
-        int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
-        if (G.opponentKings.size() > 0)
-            opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
         // put at beginning so it doesnt go over everything
         if (ENABLE_SECTOR_GRID) {
             MapLocation loc;
             for (int i = 25; --i >= 0;) {
                 loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
-                if (opponentKings[i] > 0)
-                    G.rc.setIndicatorDot(loc, 255, 0, 100);
                 G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
             }
             for (int i = 5; --i >= 0;) {
@@ -131,18 +121,24 @@ public class POI {
 
         // update opponent tracking fully
         int sector = 5 * (G.me.y / sectorHeight) + G.me.x / sectorWidth;
-        opponentSectors[sector] += G.opponentRobots.size() * OPPONENT_SECTOR_GROW_RATE;
-        if (G.opponentKings.size() > 0)
-            opponentKings[sector] = OPPONENT_KING_SECTOR_TIMER;
+        int opponentFactor = G.opponentRobots.size() * OPPONENT_SECTOR_GROW_RATE;
+        opponentSectors[sector] += opponentFactor;
+        opponentFactor /= 2;
+        if (sector - 5 >= 0)
+            opponentSectors[sector - 5] += opponentFactor;
+        if (sector + 5 < 25)
+            opponentSectors[sector + 5] += opponentFactor;
+        if (sector - 1 >= 0)
+            opponentSectors[sector - 1] += opponentFactor;
+        if (sector + 1 < 25)
+            opponentSectors[sector + 1] += opponentFactor;
         // stupidly slow decay
-        int r = G.round % 25;
+        int r = (G.round % 5) * 5;
         opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
-        r = (G.round % 5) * 5;
-        opponentKings[r++]--;
-        opponentKings[r++]--;
-        opponentKings[r++]--;
-        opponentKings[r++]--;
-        opponentKings[r++]--;
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
+        opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
 
         if (ENABLE_INDICATORS) {
             for (MapLocation mine : cheeseMines) {
@@ -165,15 +161,11 @@ public class POI {
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
             }
             if (ENABLE_SECTOR_STRINGS) {
-                G.indicatorString.append("SEC={[");
+                G.indicatorString.append("SEC=[");
                 for (int i = 25; --i >= 0;) {
                     G.indicatorString.append(opponentSectors[i]).append(',');
                 }
-                G.indicatorString.append("][");
-                for (int i = 25; --i >= 0;) {
-                    G.indicatorString.append(opponentKings[i]).append(',');
-                }
-                G.indicatorString.append("]} ");
+                G.indicatorString.append("] ");
             }
         }
     }
@@ -182,6 +174,10 @@ public class POI {
 
     public static double getExploredProportion() {
         return exploredArea / G.mapArea;
+    }
+
+    public static int getOpponentTrackingAtLocation(MapLocation loc) {
+        return opponentSectors[5 * (loc.y / sectorHeight) + loc.x / sectorWidth];
     }
 
     // symmetry
@@ -323,23 +319,25 @@ public class POI {
 
     public static void mergeOpponentTracking(int message) {
         int row = (message >> 25) * 5;
-        int sector, r = row;
-        // I wouldn't know if this were bugged it's too unreadable
-        if (((sector = (message & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0) || ((sector = ((message >> 4) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0)
-                || ((sector = ((message >> 8) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0) || ((sector = ((message >> 12) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r++] = sector) < 0)
-                || ((sector = ((message >> 16) & 0xF) * 4) > opponentSectors[r] && (opponentSectors[r] = sector) < 0))
-            ;
-        r = row;
-        if (((message & 0b100000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0) || ((message & 0b1000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0)
-                || ((message & 0b10000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0) || ((message & 0b100000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0)
-                || ((message & 0b1000000000000000000000000) > 0 && (opponentKings[r++] = OPPONENT_KING_SECTOR_TIMER) < 0))
-            ;
+        int d;
+        if ((d = (message & 0b11111) * 4) > opponentSectors[row])
+            opponentSectors[row] = d;
+        if ((d = ((message >> 5) & 0b11111) * 4) > opponentSectors[row + 1])
+            opponentSectors[row + 1] = d;
+        if ((d = ((message >> 10) & 0b11111) * 4) > opponentSectors[row + 2])
+            opponentSectors[row + 2] = d;
+        if ((d = ((message >> 15) & 0b11111) * 4) > opponentSectors[row + 3])
+            opponentSectors[row + 3] = d;
+        if ((d = ((message >> 20) & 0b11111) * 4) > opponentSectors[row + 4])
+            opponentSectors[row + 4] = d;
     }
+
+    public static boolean disableSqueaks = false;
 
     /** Squeak POI info at the end of the round (only soldiers call this) */
     public static void spreadPOIInfo() {
-        if (Comms.canSqueak()) {
-            if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty() && G.round % 2 == 0) {
+        if (!disableSqueaks && Comms.canSqueak() && G.allyRobots.size() > 0) {
+            if (!newCheeseMineQueue.isEmpty() && G.round % 2 == 0) {
                 mineSqueakIndex %= newCheeseMineQueue.size();
                 // 12 bits for mine location
                 // 5-bit bitmask for symmetry
@@ -349,15 +347,15 @@ public class POI {
             } else {
                 opponentSectorRow %= 5;
                 int r = opponentSectorRow * 5;
-                // 4 bits for each column (divided by 4 with a cap at 16) - 20
-                // also a 1 bit flag for each column of king - 5
+                // 5 bits for each column (divided by 4 with a cap at 31) - 20
                 // 3 bits for sector row - 3
-                int opponentData =
-                        Math.min(opponentSectors[r + 4] / 4, 15) << 16 | Math.min(opponentSectors[r + 3] / 4, 15) << 12 | Math.min(opponentSectors[r + 2] / 4, 15) << 8 | Math.min(opponentSectors[r + 1] / 4, 15) << 4 | Math.min(opponentSectors[r] / 4, 15);
-                int kingData = (opponentKings[r + 4] > 0 ? 0b1000000000000000000000000 : 0) | (opponentKings[r + 3] > 0 ? 0b100000000000000000000000 : 0) | (opponentKings[r + 2] > 0 ? 0b10000000000000000000000 : 0)
-                        | (opponentKings[r + 1] > 0 ? 0b1000000000000000000000 : 0) | (opponentKings[r] > 0 ? 0b100000000000000000000 : 0);
-                Comms.squeak(Comms.constructMessage(Comms.MessageType.OPPONENT, opponentSectorRow << 25 | kingData | opponentData));
-                // total 28 bits, exactly the limit
+                int opponentData = Math.min(opponentSectors[r] / 4, 31);
+                opponentData |= Math.min(opponentSectors[r + 1] / 4, 31) << 5;
+                opponentData |= Math.min(opponentSectors[r + 2] / 4, 31) << 10;
+                opponentData |= Math.min(opponentSectors[r + 3] / 4, 31) << 15;
+                opponentData |= Math.min(opponentSectors[r + 4] / 4, 31) << 20;
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.OPPONENT, opponentSectorRow << 25 | opponentData));
+                // total 28 bits
             }
         }
     }

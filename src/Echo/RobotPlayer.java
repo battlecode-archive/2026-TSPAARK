@@ -13,12 +13,10 @@ public class RobotPlayer {
             for (;; Clock.yield()) { // trololol
                 int r = G.rc.getRoundNum();
                 try {
-                    G.updateMap();
-                    G.indicatorString.append("MAP=").append(Clock.getBytecodeNum()).append(' ');
                     G.updateTurn();
-                    G.indicatorString.append("GLOBALS=").append(Clock.getBytecodeNum()).append(' ');
+                    G.indicatorString.append("GLOBAL=").append(Clock.getBytecodeNum()).append(' ');
                     Comms.updateTurn();
-                    G.indicatorString.append("COMMS=").append(Clock.getBytecodeNum()).append(' ');
+                    G.indicatorString.append("COMM=").append(Clock.getBytecodeNum()).append(' ');
                     POI.updateTurn();
                     G.indicatorString.append("POI=").append(Clock.getBytecodeNum()).append(' ');
                     switch (G.rc.getType()) {
@@ -27,7 +25,6 @@ public class RobotPlayer {
                         default -> {
                         }
                     }
-                    G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
                     POI.updateEndTurn();
                     G.indicatorString.append("POI=").append(Clock.getBytecodeNum()).append(' ');
                 } catch (GameActionException e) {

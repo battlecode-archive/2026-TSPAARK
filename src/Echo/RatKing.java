@@ -49,19 +49,23 @@ public class RatKing {
 
     public static void run() throws GameActionException {
         runPre();
+        G.indicatorString.append("PRE=").append(Clock.getBytecodeNum()).append(' ');
         G.indicatorString.append("CHK_").append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE -> checkExplore();
             case DEFEND_CAT -> checkDefendCat();
             case DEFEND_RAT -> checkDefendRat();
         }
+        G.indicatorString.append("CHK=").append(Clock.getBytecodeNum()).append(' ');
         G.indicatorString.append(mode.shortname).append(' ');
         switch (mode) {
             case EXPLORE -> runExplore();
             case DEFEND_CAT -> runDefendCat();
             case DEFEND_RAT -> runDefendRat();
         }
+        G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
         runPost();
+        G.indicatorString.append("POST=").append(Clock.getBytecodeNum()).append(' ');
     }
 
     /* -------- COMMON -------- */
@@ -132,16 +136,6 @@ public class RatKing {
             }
         }
 
-        // rotating cheese
-        if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
-            // 7th bit ensures >0
-            mineWriteIndex %= POI.cheeseMines.size();
-            MapLocation loc = POI.cheeseMines.get(mineWriteIndex++);
-            int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
-            G.rc.writeSharedArray(wrIndex, loc.x | 0b1000000);
-            G.rc.writeSharedArray(wrIndex + 1, loc.y);
-        }
-
         // emergency new king
         if (Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
             G.indicatorString.append("EMERGENCY_KING ");
@@ -168,6 +162,16 @@ public class RatKing {
         // TODO: create a new king on a mine if the calculated benefits are good
         // we can do this slowly, sampling 1 mine every round
 
+        // rotating cheese
+        if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
+            // 7th bit ensures >0
+            mineWriteIndex %= POI.cheeseMines.size();
+            MapLocation loc = POI.cheeseMines.get(mineWriteIndex++);
+            int wrIndex = Comms.ArrayLocation.KING_MINE_BROADCAST_START + kingIndex * 2;
+            G.rc.writeSharedArray(wrIndex, loc.x);
+            G.rc.writeSharedArray(wrIndex + 1, loc.y);
+        }
+
         // symmetry sync
         int currentSymmetrySync = G.rc.readSharedArray(Comms.ArrayLocation.SYMMETRY_FLAG);
         int newSymmetrySync = (POI.knownSymmetry + 1) << 3 | (POI.symmetry[0] ? 1 : 0) << 2 | (POI.symmetry[1] ? 1 : 0) << 1 | (POI.symmetry[0] ? 1 : 0);
@@ -177,9 +181,9 @@ public class RatKing {
         // opponent sync
         int row = G.round % 5;
         int r = row * 5;
-        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | POI.opponentSectors[r++] & 0b11111);
-        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
-        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, (POI.opponentSectors[r++] & 0b11111) << 5 | POI.opponentSectors[r++] & 0b11111);
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, Math.min(POI.opponentSectors[r++] / 4, 31) << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
+        G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, Math.min(POI.opponentSectors[r++] / 4, 31) << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
 
         tryPickupCheese();
     }

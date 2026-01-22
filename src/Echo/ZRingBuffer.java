@@ -145,6 +145,33 @@ public class ZRingBuffer<T> implements Iterable<T> {
         return removeStart();
     }
 
+    /** Get the first appearance of an item */
+    public int indexOf(Object o) {
+        for (int i = 0; ++i < length;) {
+            if (o.equals(arr[(start + i) % arr.length]))
+                return i;
+        }
+        return -1;
+    }
+
+    /** Get the last appearance of an item */
+    public int lastIndexOf(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (o.equals(arr[(start + i) % arr.length]))
+                return i;
+        }
+        return -1;
+    }
+
+    /** Check if an item is present */
+    public boolean contains(Object o) {
+        for (int i = length; --i >= 0;) {
+            if (o.equals(arr[(start + i) % arr.length]))
+                return true;
+        }
+        return false;
+    }
+
     /** Empty the list */
     public void clear() {
         length = 0;
