@@ -320,10 +320,20 @@ public class RatSoldier {
         for (int i = 3; --i >= 0;) {
             exploreSamples.add(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)));
         }
-        exploreSamples.add(new MapLocation(0, 0));
-        exploreSamples.add(new MapLocation(0, G.mapHeight - 1));
-        exploreSamples.add(new MapLocation(G.mapWidth - 1, 0));
-        exploreSamples.add(new MapLocation(G.mapWidth - 1, G.mapHeight - 1));
+        // rats are all picking the same explore location
+        switch (ZRandom.randInt(4)) {
+            case 0:
+                exploreSamples.add(new MapLocation(0, 0));
+                break;
+            case 1:
+                exploreSamples.add(new MapLocation(0, G.mapHeight - 1));
+                break;
+            case 2:
+                exploreSamples.add(new MapLocation(G.mapWidth - 1, 0));
+                break;
+            case 3:
+                exploreSamples.add(new MapLocation(G.mapWidth - 1, G.mapHeight - 1));
+        }
         for (int i = POI.predictedCheeseMines[0].size(); --i >= 0;) {
             exploreSamples.add(POI.predictedCheeseMines[0].get(i));
         }
