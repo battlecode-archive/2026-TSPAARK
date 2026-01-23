@@ -7,6 +7,7 @@ public class RatSoldierRush {
     public static final int RUSH_DIST_THRESHOLD = 100;
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
+    public static final int RUSH_RATS_MAX = 28;
 
     private enum Mode {
         RUSH(255, 100, 100, "RUSH"), COMBAT(255, 0, 0, "COMBAT");
@@ -116,10 +117,23 @@ public class RatSoldierRush {
             if (POI.knownSymmetry != -1) {
                 rushTarget = getSymmetricalLocation(adjustedSpawn, POI.knownSymmetry);
             } else if (!POI.symmetry[2]) { // Rotational disqualified
-                if (POI.symmetry[0]) { // Horizontal
-                    rushTarget = getSymmetricalLocation(adjustedSpawn, 0);
-                } else if (POI.symmetry[1]) { // Vertical
-                    rushTarget = getSymmetricalLocation(adjustedSpawn, 1);
+                ZArrayList<MapLocation> possibleTargets = new ZArrayList<>(2);
+                if (POI.symmetry[0]) // Horizontal
+                    possibleTargets.add(getSymmetricalLocation(adjustedSpawn, 0));
+                if (POI.symmetry[1]) // Vertical
+                    possibleTargets.add(getSymmetricalLocation(adjustedSpawn, 1));
+                // pick the one that'll be faster to get to
+                rushTarget = null;
+                if (possibleTargets.size() == 1) {
+                    rushTarget = possibleTargets.get(0);
+                } else if (possibleTargets.size() == 2) {
+                    int dist0 = G.getChebyshevDistance(G.me, possibleTargets.get(0));
+                    int dist1 = G.getChebyshevDistance(G.me, possibleTargets.get(1));
+                    if (dist0 < dist1) {
+                        rushTarget = possibleTargets.get(0);
+                    } else {
+                        rushTarget = possibleTargets.get(1);
+                    }
                 }
             }
         }

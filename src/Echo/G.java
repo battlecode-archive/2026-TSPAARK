@@ -89,25 +89,60 @@ public class G {
         return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
     }
 
+    /** u + v */
+    public static MapLocation vecAdd(MapLocation u, MapLocation v) {
+        return u.translate(v.x, v.y);
+    }
+
+    /** u - v */
+    public static MapLocation vecSub(MapLocation u, MapLocation v) {
+        return u.translate(-v.x, -v.y);
+    }
+
+    /** u * v */
+    public static int vecDot(MapLocation u, MapLocation v) {
+        return u.x * v.x + u.y * v.y;
+    }
+
+    /** (u * v) / (|u||v|) */
+    public static double normDot(MapLocation u, MapLocation v) {
+        return (u.x * v.x + u.y * v.y) / Math.sqrt((u.x * u.x + u.y * u.y) * (v.x * v.x + v.y * v.y));
+    }
+
+    /** Component of u onto v */
+    public static double vecComp(MapLocation u, MapLocation v) {
+        return Math.sqrt(u.x * v.x + u.y * v.y) / Math.sqrt(v.x * v.x + v.y * v.y);
+    }
+
+    /** Projection of u onto v (truncates decimals) */
+    public static MapLocation vecProj(MapLocation u, MapLocation v) {
+        double c = Math.sqrt(u.x * v.x + u.y * v.y) / Math.sqrt(v.x * v.x + v.y * v.y);
+        return new MapLocation((int) c * v.x, (int) c * v.y);
+    }
+
+    /** Manhattan distance - |dx| + |dy| */
     public static int getManhattanDistance(MapLocation a, MapLocation b) {
         return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
     }
 
+    /** Chebyshev distance - max(|dx|, |dy|) */
     public static int getChebyshevDistance(MapLocation a, MapLocation b) {
         return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
     }
 
+    /** Get the closest from a list to me */
     public static MapLocation getClosest(MapLocation[] a) {
         return getClosest(a, G.me);
     }
 
+    /** Get the closest from a list to a location */
     public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
         if (a.length == 0)
             return null;
-        MapLocation closest = a[0];
+        MapLocation closest = a[0], loc;
         int distance = me.distanceSquaredTo(a[0]);
         for (int i = a.length; --i >= 0;) {
-            MapLocation loc = a[i];
+            loc = a[i];
             if (me.distanceSquaredTo(loc) < distance) {
                 closest = loc;
                 distance = me.distanceSquaredTo(loc);
@@ -116,6 +151,28 @@ public class G {
         return closest;
     }
 
+    /** Get the closest from a list to me */
+    public static MapLocation getClosest(ZArrayList<MapLocation> a) {
+        return getClosest(a, G.me);
+    }
+
+    /** Get the closest from a list to a location */
+    public static MapLocation getClosest(ZArrayList<MapLocation> a, MapLocation me) {
+        if (a.size() == 0)
+            return null;
+        MapLocation closest = a.get(0), loc;
+        int distance = me.distanceSquaredTo(closest);
+        for (int i = a.size(); --i >= 0;) {
+            loc = a.get(i);
+            if (me.distanceSquaredTo(loc) < distance) {
+                closest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return closest;
+    }
+
+    /** Get the closest pair of locations between two lists */
     public static MapLocation getClosestPair(MapLocation[] a, MapLocation[] b) {
         if (a.length == 0 || b.length == 0)
             return null;
@@ -135,33 +192,54 @@ public class G {
         return closest;
     }
 
-    public static boolean isAdjacentDirection(Direction target, Direction dir) {
-        return target == dir || target == dir.rotateLeft() || target == dir.rotateRight();
-    }
-
+    /** Get the farthest from a list to me */
     public static MapLocation getFarthest(MapLocation[] a) {
         return getFarthest(a, G.me);
     }
 
+    /** Get the farthest from a list to a location */
     public static MapLocation getFarthest(MapLocation[] a, MapLocation me) {
         if (a.length == 0)
             return null;
-        MapLocation closest = a[0];
+        MapLocation farthest = a[0], loc;
         int distance = me.distanceSquaredTo(a[0]);
         for (int i = a.length; --i >= 0;) {
-            MapLocation loc = a[i];
+            loc = a[i];
             if (me.distanceSquaredTo(loc) > distance) {
-                closest = loc;
+                farthest = loc;
                 distance = me.distanceSquaredTo(loc);
             }
         }
-        return closest;
+        return farthest;
     }
 
+    /** Get the closest from a list to me */
+    public static MapLocation getFarthest(ZArrayList<MapLocation> a) {
+        return getFarthest(a, G.me);
+    }
+
+    /** Get the closest from a list to a location */
+    public static MapLocation getFarthest(ZArrayList<MapLocation> a, MapLocation me) {
+        if (a.size() == 0)
+            return null;
+        MapLocation farthest = a.get(0), loc;
+        int distance = me.distanceSquaredTo(farthest);
+        for (int i = a.size(); --i >= 0;) {
+            loc = a.get(i);
+            if (me.distanceSquaredTo(loc) > distance) {
+                farthest = loc;
+                distance = me.distanceSquaredTo(loc);
+            }
+        }
+        return farthest;
+    }
+
+    /** Clamp a location's coordinates to fit on the map */
     public static MapLocation clampLocationToMap(MapLocation loc) {
         return new MapLocation(Math.min(mapWidth - 1, Math.max(0, loc.x)), Math.min(mapHeight - 1, Math.max(0, loc.y)));
     }
 
+    /** Check if we can be seen by a robot */
     public static boolean isInVisionConeOf(RobotInfo r) {
         return G.me.isWithinDistanceSquared(r.location, r.type.visionConeRadiusSquared, r.direction, r.type.visionConeAngle);
     }

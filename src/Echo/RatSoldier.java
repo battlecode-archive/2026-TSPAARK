@@ -312,7 +312,7 @@ public class RatSoldier {
         exploreTarget = null;
         exploreTime = 0;
         // vector from center of map to king
-        MapLocation u = kingLocation.translate(-G.mapCenter.x, -G.mapCenter.y);
+        MapLocation u = G.vecSub(kingLocation, G.mapCenter);
         // randomly sample a few places
         exploreSamples.clear();
         for (int i = 3; --i >= 0;) {
@@ -371,11 +371,11 @@ public class RatSoldier {
             }
             // weight exploring away from the center in our direction
             // this combats issues with rats only exploring the opposite side of the map
-            MapLocation v = sample.translate(-G.mapCenter.x, -G.mapCenter.y);
+            MapLocation v = G.vecSub(sample, G.mapCenter);
             // OOF OPPONENTS (and make farther opponents worse)
             score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * (int) Math.sqrt(G.me.distanceSquaredTo(sample));
             // take projection of sample onto king (with minor fudge), exponentiate to scale like other weights
-            score += (int) (EXPL_INTERIOR_WEIGHT * Math.pow(u.x * v.x + u.y * v.y, 2) / (Math.sqrt(u.x * u.x + u.y * u.y) + 0.01));
+            score += (int) (EXPL_INTERIOR_WEIGHT * Math.pow(G.vecComp(v, u), 2));
             // microMove moment
             if (score > bestScore) {
                 best = sample;
@@ -435,6 +435,8 @@ public class RatSoldier {
         // if taking too long there's no mine
         if (scoutingTime > 4) {
             mode = Mode.EXPLORE;
+            if (exploreTarget == null)
+                generateExploreTarget();
             scoutingTime = 0;
             return;
         }
@@ -680,6 +682,8 @@ public class RatSoldier {
         if (G.rc.getCarrying() != null) {
             if (mode == Mode.COMBAT) {
                 mode = Mode.EXPLORE;
+                if (exploreTarget == null)
+                    generateExploreTarget();
             }
             doThrowMicro();
             return;
@@ -739,7 +743,8 @@ public class RatSoldier {
         if (attackTarget == null || !G.rc.canSenseRobot(attackTarget.getID())) {
             mode = Mode.EXPLORE;
             attackTarget = null;
-            checkExplore();
+            if (exploreTarget == null)
+                generateExploreTarget();
             return;
         }
 
@@ -1333,7 +1338,8 @@ public class RatSoldier {
     private static void checkCombatCat() throws GameActionException {
         if (G.cats.length == 0) {
             mode = Mode.EXPLORE;
-            checkExplore();
+            if (exploreTarget == null)
+                generateExploreTarget();
         }
 
         Motion.treatDirtAsPassable = false;
