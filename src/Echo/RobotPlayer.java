@@ -31,6 +31,11 @@ public class RobotPlayer {
                         switch (rc.getType()) {
                             case RAT_KING -> RatKing.run();
                             case BABY_RAT -> {
+                                // rush rats can re-enter rush mode if they see a king later
+                                // this is NOT a bug (ok well it WAS, now it's a feature)
+                                // rush rats tend to stay clumped for a little bit after calling off the rush
+                                // if they see a king (which they probably will if they overshot the king)
+                                // they can re-enter rush mode and obliterate the king with hyper-aggressiveness
                                 if (isRush)
                                     RatSoldierRush.run();
                                 else

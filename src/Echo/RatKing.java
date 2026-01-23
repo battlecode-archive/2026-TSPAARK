@@ -45,7 +45,6 @@ public class RatKing {
 
     private static Mode mode = Mode.EXPLORE;
     private static int targetRatCount;
-    private static int initialRatsSpawned = 0;
 
     public static void run() throws GameActionException {
         runPre();
@@ -74,12 +73,92 @@ public class RatKing {
     public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
     private static int turnsWithoutCat = 0;
     private static boolean setEmergencyKing = false;
+    private static final MapLocation[] spawnLocations = new MapLocation[] {
+            new MapLocation(-2, -2),
+            new MapLocation(-1, -2),
+            new MapLocation(0, -2),
+            new MapLocation(1, -2),
+            new MapLocation(2, -2),
+            new MapLocation(-2, 2),
+            new MapLocation(-1, 2),
+            new MapLocation(0, 2),
+            new MapLocation(1, 2),
+            new MapLocation(2, 2),
+            new MapLocation(-2, -1),
+            new MapLocation(-2, 0),
+            new MapLocation(-2, 1),
+            new MapLocation(2, -1),
+            new MapLocation(2, 0),
+            new MapLocation(2, 1),
+    };
 
     private static void tryPickupCheese() throws GameActionException {
         MapLocation loc;
         for (int i = 8; --i >= 0;) {
             if (G.rc.canPickUpCheese(loc = G.me.add(G.DIRECTIONS[i]))) {
                 G.rc.pickUpCheese(loc);
+            }
+        }
+    }
+
+    private static void trySpawnRats() throws GameActionException {
+        // special rush rat spam
+        MapLocation rotationalEnemySpawn = getSymmetricalLocation(G.spawn, 2);
+        if (G.rc.isActionReady() && ratsSpawnedForRush < 28 && G.rc.getRoundNum() < 29 && (RatSoldierRush.kingFound || G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD * RatSoldierRush.RUSH_DIST_THRESHOLD)) {
+            MapLocation bestLoc = null, loc;
+            int bestDist = 9999;
+            for (int i = spawnLocations.length; --i >= 0;) {
+                loc = spawnLocations[i].translate(G.me.x, G.me.y);
+                if (G.rc.canBuildRat(loc)) {
+                    int dist = loc.distanceSquaredTo(G.mapCenter);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestLoc = loc;
+                    }
+                }
+            }
+
+            if (bestLoc != null) {
+                G.rc.buildRat(bestLoc);
+                ratsSpawnedForRush++;
+                return;
+            }
+        }
+
+        // Spawn 4 cardinal rats at the beginning of a new king's life
+        if (G.rc.isActionReady() && G.round < G.roundSpawned + 10 && initialRatsSpawned < 4) {
+            for (int i = 0; i < 4; i++) {
+                if (!initialCardinalRatsSpawned[i]) {
+                    Direction spawnDir = G.CARDINAL_DIRECTIONS[i];
+                    MapLocation spawnLoc = G.me.add(spawnDir).add(spawnDir);
+                    if (G.rc.canBuildRat(spawnLoc)) {
+                        G.rc.buildRat(spawnLoc);
+                        initialCardinalRatsSpawned[i] = true;
+                        initialRatsSpawned++;
+                    }
+                }
+            }
+        }
+
+        // TODO: defensively spawn rats?
+
+        // normal spawning
+        if (G.rc.isActionReady() && G.getNumSoldiers() < targetRatCount) {
+            MapLocation bestLoc = null, loc;
+            int bestDist = 9999;
+            for (int i = spawnLocations.length; --i >= 0;) {
+                loc = spawnLocations[i].translate(G.me.x, G.me.y);
+                if (G.rc.canBuildRat(loc)) {
+                    int dist = loc.distanceSquaredTo(G.mapCenter);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestLoc = loc;
+                    }
+                }
+            }
+
+            if (bestLoc != null) {
+                G.rc.buildRat(bestLoc);
             }
         }
     }
@@ -114,7 +193,7 @@ public class RatKing {
             G.rc.disintegrate();
         }
 
-        // TODO: adjust rat spawning rate based on cheese income to take advantage of more cheese
+        // TODO: rat thresholds are still somewhat arbitrary
         // how much rats??
         targetRatCount = 16;
         if (G.rc.getRoundNum() < 50) {
@@ -234,11 +313,9 @@ public class RatKing {
 
     /* -------- EXPLORE -------- */
 
-    private static int numInitialRatsSpawned = 0;
+    private static int initialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static int ratsSpawnedForRush = 0;
-    // TODO: make spawning its own thing so we dont runExplore() a ton and bytecode
-    private static Direction spawnDirection = Direction.NORTH;
 
     private static void checkExplore() throws GameActionException {
         if (G.cats.length > 0) {
@@ -249,47 +326,13 @@ public class RatKing {
     }
 
     private static void runExplore() throws GameActionException {
-        // Rush spawning logic
-        MapLocation rotationalEnemySpawn = getSymmetricalLocation(G.spawn, 2);
-        if (rotationalEnemySpawn != null && (RatSoldierRush.kingFound || G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD * RatSoldierRush.RUSH_DIST_THRESHOLD)) {
-            if (G.rc.isActionReady() && ratsSpawnedForRush < 28 && G.rc.getRoundNum() < 29) {
-                ZArrayList<MapLocation> spawnRing = new ZArrayList<>(16);
-                for (int x = -2; x <= 2; x++) {
-                    for (int y = -2; y <= 2; y++) {
-                        if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
-                            spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
-                        }
-                    }
-                }
+        // move towards rats that can't reach the king to transfer cheese over walls
 
-                MapLocation bestLoc = null;
-                int bestDist = 9999;
-
-                for (MapLocation loc : spawnRing) {
-                    if (G.rc.canBuildRat(loc)) {
-                        int dist = loc.distanceSquaredTo(G.mapCenter);
-                        if (dist < bestDist) {
-                            bestDist = dist;
-                            bestLoc = loc;
-                        }
-                    }
-                }
-
-                if (bestLoc != null) {
-                    G.rc.buildRat(bestLoc);
-                    ratsSpawnedForRush++;
-                    return; // Action consumed
-                }
-            }
-        }
-
-
-        // Spawning
         // Find the rat with the most cheese
         RobotInfo richestRat = null;
         int maxCheese = -1;
         for (RobotInfo robot : G.allyRobots) {
-            if (robot.getType() == UnitType.BABY_RAT && G.rc.getLocation().distanceSquaredTo(robot.getLocation()) <= G.rc.getType().getVisionRadiusSquared()) {
+            if (robot.getType() == UnitType.BABY_RAT) {
                 int cheese = robot.getRawCheeseAmount();
                 if (cheese > maxCheese) {
                     maxCheese = cheese;
@@ -297,39 +340,36 @@ public class RatKing {
                 }
             }
         }
-
         boolean waitForTransfer = false;
         if (richestRat != null && richestRat.getRawCheeseAmount() > 0) {
             // Now, perform a BFS/flood fill from the richest rat to see if it can reach the king
             // within 3 Chebyshev units
             ZLocationSet visited = new ZLocationSet();
-            ZArrayList<MapLocation> queue = new ZArrayList<>();
+            ZRingBuffer<MapLocation> queue = new ZRingBuffer<>();
             queue.add(richestRat.getLocation());
             visited.add(richestRat.getLocation());
 
             boolean reachable = false;
-            int head = 0; // Use head pointer for ZArrayList as a queue
-            while (head < queue.size()) {
-                MapLocation current = queue.get(head++);
-
-                if (G.getChebyshevDistance(current, G.rc.getLocation()) <= 3) {
+            MapLocation current, next;
+            int visionRadiusSquared = G.rc.getType().getVisionRadiusSquared();
+            while (!queue.isEmpty()) {
+                current = queue.poll();
+                if (G.getChebyshevDistance(current, G.me) <= 3) {
                     reachable = true;
                     break;
                 }
-
-                for (Direction dir : G.DIRECTIONS) {
-                    MapLocation next = current.add(dir);
+                for (int i = 8; --i >= 0;) {
+                    next = current.add(G.DIRECTIONS[i]);
                     // Only explore within vision radius and on passable terrain
-                    if (G.rc.getLocation().distanceSquaredTo(next) <= G.rc.getType().getVisionRadiusSquared() && G.rc.onTheMap(next) && !visited.contains(next)) {
+                    if (G.me.distanceSquaredTo(next) <= visionRadiusSquared && G.rc.onTheMap(next) && !visited.contains(next)) {
                         MapInfo info = G.getMapData(next);
                         if (info != null && info.isPassable()) {
                             visited.add(next);
-                            queue.add(next);
+                            queue.offer(next);
                         }
                     }
                 }
             }
-
             if (!reachable) {
                 // If the richest rat cannot reach the king, move the king towards the rat
                 Motion.fuzzyMove(G.rc.getLocation().directionTo(richestRat.getLocation()));
@@ -339,85 +379,25 @@ public class RatKing {
                 }
             }
         }
-        // Movement
+
+        // move towards the nearest mine
         if (G.round - G.roundSpawned > 100) {
             MapLocation closestMine = null;
             int minDistanceSq = Integer.MAX_VALUE;
-            if (!POI.cheeseMines.isEmpty()) {
-                for (int i = 0; i < POI.cheeseMines.size(); i++) {
-                    MapLocation mine = POI.cheeseMines.get(i);
-                    int distSq = G.me.distanceSquaredTo(mine);
-                    if (distSq < minDistanceSq) {
-                        minDistanceSq = distSq;
-                        closestMine = mine;
-                    }
+            for (int i = POI.cheeseMines.size(); --i >= 0;) {
+                MapLocation mine = POI.cheeseMines.get(i);
+                int distSq = G.me.distanceSquaredTo(mine);
+                if (distSq < minDistanceSq) {
+                    minDistanceSq = distSq;
+                    closestMine = mine;
                 }
             }
-
             if (closestMine != null && minDistanceSq > 0 && !waitForTransfer) {
                 Motion.bugnavTowards(closestMine);
             }
         }
 
-
-        // Spawn 4 cardinal rats at the beginning of a new king's life
-        if (G.round < G.roundSpawned + 10 && numInitialRatsSpawned < 4 && G.rc.isActionReady()) {
-            for (int i = 0; i < 4; i++) {
-                if (!initialCardinalRatsSpawned[i]) {
-                    Direction spawnDir = G.CARDINAL_DIRECTIONS[i];
-                    MapLocation spawnLoc = G.me.add(spawnDir).add(spawnDir);
-                    if (G.rc.canBuildRat(spawnLoc)) {
-                        G.rc.buildRat(spawnLoc);
-                        initialCardinalRatsSpawned[i] = true;
-                        numInitialRatsSpawned++;
-                        return; // Action consumed
-                    }
-                }
-            }
-        }
-
-        if (G.getNumSoldiers() < targetRatCount) {
-            if (G.rc.isActionReady()) {
-                if (G.rc.getRoundNum() <= 20) {
-                    // Early game spawning: use rotating spawnDirection
-                    if (canSpawn(spawnDirection)) {
-                        spawn(spawnDirection);
-                        spawnDirection = spawnDirection.rotateRight().rotateRight().rotateRight();
-                    }
-                } else {
-                    // Late game spawning: use 16-tile search logic
-                    ZArrayList<MapLocation> spawnRing = new ZArrayList<>(16);
-                    for (int x = -2; x <= 2; x++) {
-                        for (int y = -2; y <= 2; y++) {
-                            if (Math.max(Math.abs(x), Math.abs(y)) == 2) {
-                                spawnRing.add(new MapLocation(G.me.x + x, G.me.y + y));
-                            }
-                        }
-                    }
-
-                    MapLocation bestLoc = null;
-                    int bestDist = 9999;
-                    Direction dirToCenter = G.me.directionTo(G.mapCenter);
-
-                    for (MapLocation loc : spawnRing) {
-                        if (G.rc.canBuildRat(loc)) {
-                            Direction dirToLoc = G.me.directionTo(loc);
-                            int dist = Math.abs(dirToLoc.ordinal() - dirToCenter.ordinal());
-                            dist = Math.min(dist, 8 - dist); // angular distance
-                            if (dist < bestDist) {
-                                bestDist = dist;
-                                bestLoc = loc;
-                            }
-                        }
-                    }
-
-                    if (bestLoc != null) {
-                        G.rc.buildRat(bestLoc);
-                    }
-                }
-            }
-        }
-
+        // passively remove dirt
         if (G.rc.isActionReady()) {
             for (int x = -2; x <= 2; x++) {
                 for (int y = -2; y <= 2; y++) {
@@ -431,19 +411,6 @@ public class RatKing {
                 }
             }
         }
-    }
-
-    private static boolean canSpawn(Direction dir) {
-        return G.rc.canBuildRat(G.me.add(dir).add(dir));
-    }
-
-    private static void spawn(Direction dir) throws GameActionException {
-        // no Motion.turn because no mapData update needed
-        if (G.rc.canTurn()) {
-            G.rc.turn(dir);
-            G.facing = dir;
-        }
-        G.rc.buildRat(G.me.add(dir).add(dir));
     }
 
     /* -------- DEFEND (CAT) -------- */
@@ -642,10 +609,9 @@ public class RatKing {
     /* -------- POST -------- */
 
     private static void runPost() throws GameActionException {
-        // running explore again because king doesn't spawn bots when fleeing
-        // TODO: this is weird and spawning should be separate
-        runExplore();
+        trySpawnRats();
         tryPickupCheese();
+
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
