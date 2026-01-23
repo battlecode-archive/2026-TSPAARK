@@ -574,7 +574,7 @@ public class Motion {
 
     // movement - ALWAYS use these to ensure globals are updated
 
-    public static final int MICRO_CANMOVE_BOT_PASS_RATIO = 10; // OPTNET_PARAM
+    public static final int MICRO_CANMOVE_BOT_PASS_RATIO = 50; // OPTNET_PARAM
 
     public static boolean canMove(Direction dir) throws GameActionException {
         if (G.rc.canMove(dir)) {

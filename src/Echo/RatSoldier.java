@@ -332,15 +332,18 @@ public class RatSoldier {
             case 3:
                 exploreSamples.add(new MapLocation(G.mapWidth - 1, G.mapHeight - 1));
         }
-        for (int i = POI.predictedCheeseMines[0].size(); --i >= 0;) {
-            exploreSamples.add(POI.predictedCheeseMines[0].get(i));
-        }
-        for (int i = POI.predictedCheeseMines[1].size(); --i >= 0;) {
-            exploreSamples.add(POI.predictedCheeseMines[1].get(i));
-        }
-        for (int i = POI.predictedCheeseMines[2].size(); --i >= 0;) {
-            exploreSamples.add(POI.predictedCheeseMines[2].get(i));
-        }
+        if (POI.symmetry[0])
+            for (int i = POI.predictedCheeseMines[0].size(); --i >= 0;) {
+                exploreSamples.add(POI.predictedCheeseMines[0].get(i));
+            }
+        if (POI.symmetry[1])
+            for (int i = POI.predictedCheeseMines[1].size(); --i >= 0;) {
+                exploreSamples.add(POI.predictedCheeseMines[1].get(i));
+            }
+        if (POI.symmetry[2])
+            for (int i = POI.predictedCheeseMines[2].size(); --i >= 0;) {
+                exploreSamples.add(POI.predictedCheeseMines[2].get(i));
+            }
         if (ENABLE_INDICATORS) {
             try {
                 for (int i = exploreSamples.size(); --i >= 0;) {
@@ -397,7 +400,7 @@ public class RatSoldier {
         double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 100.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
-        boolean hasUncheckedPredictions = !POI.predictedCheeseMines[0].isEmpty() || !POI.predictedCheeseMines[1].isEmpty() || !POI.predictedCheeseMines[2].isEmpty();
+        boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
         G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
         if (random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE) {
             mode = Mode.EXPLORE;
@@ -464,7 +467,7 @@ public class RatSoldier {
     // limit time spent collecting with a hard cap
     public static final int ECON_TURN_THRESH = 10; // OPTNET_PARAM
     // if not picking preferred mine, avoid picking these mines
-    public static final int ECON_RECENT_MINE_SIZE = 3; // OPTNET_PARAM
+    public static final int ECON_RECENT_MINE_SIZE = 5; // OPTNET_PARAM
     // visit fast mines more - smaller means stricter requirements to maintain preference
     public static final int ECON_PREFERRED_MINE_SIZE = 3; // OPTNET_PARAM
     // maximum time allowed to travel, based on distance to target
@@ -1432,7 +1435,8 @@ public class RatSoldier {
 
     /* -------- KING CREATION -------- */
 
-    public static final int NEW_KING_DROP_CHEESE_RATE = 20; // OPTNET_PARAM
+    public static final int NEW_KING_DROP_CHEESE_RATE = 100; // OPTNET_PARAM
+    public static final int NEW_KING_DROP_CHEESE = 1000; // OPTNET_PARAM
     public static final int NEW_KING_DROP_DIST = 225; // OPTNET_PARAM
     public static final int NEW_KING_PASS_DIRT_CHEESE_THRESH = 2000; // OPTNET_PARAM
     public static final int NEW_KING_MIN_DIST_OBSTRUCT_CHECK = 40; // OPTNET_PARAM
@@ -1464,7 +1468,7 @@ public class RatSoldier {
                 case ECON_MINE:
                 case COMBAT_CAT:
                     // these only get interrupted with sufficient cheese
-                    if (G.cheeseRate >= NEW_KING_DROP_CHEESE_RATE || G.me.distanceSquaredTo(target) <= NEW_KING_DROP_DIST) {
+                    if ((G.cheeseRate >= NEW_KING_DROP_CHEESE_RATE && G.rc.getGlobalCheese() > NEW_KING_DROP_CHEESE) || G.me.distanceSquaredTo(target) <= NEW_KING_DROP_DIST) {
                         mode = Mode.CREATE_KING;
                     }
                     break;
@@ -1636,8 +1640,7 @@ public class RatSoldier {
         ZLocationSet filtered = locs;
         if (!G.allyKings.isEmpty()) {
             // expensive copy
-            filtered = new ZLocationSet();
-            filtered.union(locs);
+            filtered = locs.clone();
             MapLocation check;
             for (int i = locs.size(); --i >= 0;) {
                 check = locs.get(i);

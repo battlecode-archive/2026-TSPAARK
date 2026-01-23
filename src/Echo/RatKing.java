@@ -73,6 +73,7 @@ public class RatKing {
     public static final int EMERGENCY_KING_HP_THRESH = 200;
     public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
     private static int turnsWithoutCat = 0;
+    private static boolean setEmergencyKing = false;
 
     private static void tryPickupCheese() throws GameActionException {
         MapLocation loc;
@@ -135,7 +136,6 @@ public class RatKing {
                 for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
                     if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
                         kingIndex = i;
-                        // add a bit to avoid 0
                         G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me));
                         break;
                     }
@@ -151,8 +151,9 @@ public class RatKing {
         }
 
         // emergency new king
-        if (Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
+        if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
             G.indicatorString.append("EMERGENCY_KING ");
+            setEmergencyKing = true;
             MapLocation newLoc = G.getClosest(POI.cheeseMines.getKeys());
             if (newLoc == null)
                 newLoc = getNewKingLocation();
@@ -210,8 +211,7 @@ public class RatKing {
         ZLocationSet filtered = locs;
         if (!G.allyKings.isEmpty()) {
             // expensive copy
-            filtered = new ZLocationSet();
-            filtered.union(locs);
+            filtered = locs.clone();
             MapLocation check;
             for (int i = locs.size(); --i >= 0;) {
                 check = locs.get(i);

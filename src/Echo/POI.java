@@ -147,7 +147,7 @@ public class POI {
             for (MapLocation mine : newCheeseMineQueue) {
                 G.rc.setIndicatorDot(mine, 0, 255, 180);
             }
-            // predictedCheeseMines shouldn't be used if their symmetry is false
+            // predictedCheeseMines should be empty if their symmetry is false
             for (MapLocation mine : predictedCheeseMines[0]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTH), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);

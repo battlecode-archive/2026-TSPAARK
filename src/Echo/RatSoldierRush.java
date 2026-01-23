@@ -9,7 +9,18 @@ public class RatSoldierRush {
     public static final int TRAP_MODIFIER = 10;
 
     private enum Mode {
-        RUSH, COMBAT
+        RUSH(255, 100, 100, "RUSH"), 
+        COMBAT(255, 0, 0, "COMBAT");
+
+        public final int r, g, b;
+        public final String shortname;
+
+        Mode(int r, int g, int b, String shortname) {
+            this.r = r;
+            this.g = g;
+            this.b = b;
+            this.shortname = shortname;
+        }
     }
 
     private static Mode mode = Mode.RUSH;
@@ -24,6 +35,8 @@ public class RatSoldierRush {
 
     public static void run() throws GameActionException {
         runPre();
+        G.indicatorString.append("PRE=").append(Clock.getBytecodeNum()).append(' ');
+        G.indicatorString.append(mode.shortname).append(' ');
         switch (mode) {
             case RUSH:
                 runRush();
@@ -32,6 +45,10 @@ public class RatSoldierRush {
                 runCombat();
                 break;
         }
+        if (RatSoldier.ENABLE_INDICATORS) {
+            G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
+        }
+        G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
     }
 
     private static void runPre() throws GameActionException {
@@ -110,7 +127,7 @@ public class RatSoldierRush {
                 Motion.bugnavTowards(rushTarget, Motion.lookbackMicro);
             }
             if (RatSoldier.ENABLE_INDICATORS) {
-                G.setIndicatorLineClamped(G.me, rushTarget, 255, 100, 100);
+                G.setIndicatorLineClamped(G.me, rushTarget, mode.r, mode.g, mode.b);
             }
         } else {
             RatSoldier.run();
