@@ -15,6 +15,10 @@ public class Comms {
         public static final int OPPONENT = 2;
         /** Rats that mark themselves as the center of a new king spam this every round */
         public static final int KING_NUCLEUS = 3;
+        /** For rat soldiers to communicate their location and the unit carrying them if being carried */
+        public static final int CARRIED = 4;
+        /** Broadcast the opponent king location when found during a rush */
+        public static final int OPPONENT_KING_LOCATION = 5;
     }
 
     public static class ArrayLocation {
@@ -157,6 +161,31 @@ public class Comms {
                     }
                     case MessageType.KING_NUCLEUS -> {
                         nearbyKingNuclei.add(squeak.getSource());
+                    }
+                    case MessageType.CARRIED -> {
+                        if (G.opponentRobotLocationString.indexOf(squeak.getSource().toString()) == -1) {
+                            int data = extractMessageData(message);
+                            G.opponentRobotLocationString.append(squeak.getSource().toString());
+                            Direction direction = G.DIRECTIONS[data & 0b1111];
+                            int health = (data >>> 4) & 0b1111111;
+                            int cheeseAmount = (data >>> 11) & 0b11111111;
+                            boolean addOpponent = true;
+                            for (RobotInfo opponentRobot : G.opponentRobots) {
+                                if (opponentRobot.getHealth() == health && opponentRobot.getRawCheeseAmount() == cheeseAmount) {
+                                    addOpponent = false;
+                                    break;
+                                }
+                            }
+                            if (addOpponent && (!G.rc.canSenseLocation(squeak.getSource()) || G.rc.senseRobotAtLocation(squeak.getSource()) != null && G.rc.senseRobotAtLocation(squeak.getSource()).getTeam() == G.opponentTeam)) {
+                                RobotInfo generatedOpponent = new RobotInfo(0, G.opponentTeam, UnitType.BABY_RAT, health, squeak.getSource(), direction, 0, cheeseAmount, null);
+                                G.opponentRobots.add(generatedOpponent);
+                            }
+                        }
+                    }
+                    case MessageType.OPPONENT_KING_LOCATION -> {
+                        MapLocation opponentKingLoc = unpackLocation12(extractMessageData(message));
+                        RatSoldierRush.rushTarget = opponentKingLoc;
+                        RatSoldierRush.kingFound = true;
                     }
                 }
                 if (ENABLE_SQUEAK_SOURCE_INDICATORS) {

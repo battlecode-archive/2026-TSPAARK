@@ -227,7 +227,7 @@ public class Motion {
         }
 
         // break out of wall following if there's no more obstacle
-        if (currentObstacle != null && canMove(G.me.directionTo(currentObstacle))) {
+        if (currentObstacle != null && canMoveSolidBots(G.me.directionTo(currentObstacle))) {
             com1Reset();
         }
         // hey we've been here before!!!
@@ -323,7 +323,7 @@ public class Motion {
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
             direction = obstacleOnRight ? direction.rotateLeft() : direction.rotateRight();
-            if (canMove(direction)) {
+            if (canMoveSolidBots(direction)) {
                 return direction;
             }
 
@@ -574,7 +574,7 @@ public class Motion {
 
     // movement - ALWAYS use these to ensure globals are updated
 
-    public static final int MICRO_CANMOVE_BOT_PASS_RATIO = 10; // OPTNET_PARAM
+    public static final int MICRO_CANMOVE_BOT_PASS_RATIO = 50; // OPTNET_PARAM
 
     public static boolean canMove(Direction dir) throws GameActionException {
         if (G.rc.canMove(dir)) {
@@ -683,6 +683,31 @@ public class Motion {
                 G.updateInfos();
             lastLookingDirs.append(dir.ordinal());
             return true;
+        }
+        return false;
+    }
+
+    public static boolean fuzzyMove(Direction dir) throws GameActionException {
+        return fuzzyMove(dir, false, false);
+    }
+
+    public static boolean fuzzyMove(Direction dir, boolean turnToMoveDir) throws GameActionException {
+        return fuzzyMove(dir, turnToMoveDir, false);
+    }
+
+    public static boolean fuzzyMove(Direction dir, boolean turnToMoveDir, boolean prio) throws GameActionException {
+        if (G.rc.canMove(dir)) {
+            if (turnToMoveDir)
+                turn(dir);
+            return move(dir);
+        } else if (G.rc.canMove(dir.rotateLeft())) {
+            if (turnToMoveDir && !prio)
+                turn(dir.rotateLeft());
+            return move(dir.rotateLeft());
+        } else if (G.rc.canMove(dir.rotateRight())) {
+            if (turnToMoveDir && !prio)
+                turn(dir.rotateRight());
+            return move(dir.rotateRight());
         }
         return false;
     }

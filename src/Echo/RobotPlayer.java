@@ -8,7 +8,7 @@ public class RobotPlayer {
         try {
             G.init(rc);
             POI.init();
-            // init bytecode count
+            final boolean isRush = G.roundSpawned <= RatSoldierRush.RUSH_ROUND_THRESHOLD;
             G.indicatorString.append("INIT=").append(Clock.getBytecodeNum()).append(' ');
             for (;; Clock.yield()) { // trololol
                 int r = G.rc.getRoundNum();
@@ -19,10 +19,30 @@ public class RobotPlayer {
                     G.indicatorString.append("COMM=").append(Clock.getBytecodeNum()).append(' ');
                     POI.updateTurn();
                     G.indicatorString.append("POI=").append(Clock.getBytecodeNum()).append(' ');
-                    switch (G.rc.getType()) {
-                        case RAT_KING -> RatKing.run();
-                        case BABY_RAT -> RatSoldier.run();
-                        default -> {
+                    if (rc.isBeingCarried()) {
+                        // help combat micro by adding opponent bots that might not be seen by others
+                        RobotInfo opponent = G.rc.senseRobotAtLocation(G.me);
+                        int health = opponent.getHealth();
+                        int cheese = opponent.getRawCheeseAmount();
+                        int direction = opponent.getDirection().ordinal();
+                        int data = (cheese << 11) | (health << 4) | direction;
+                        G.rc.squeak(Comms.constructMessage(Comms.MessageType.CARRIED, data));
+                    } else {
+                        switch (rc.getType()) {
+                            case RAT_KING -> RatKing.run();
+                            case BABY_RAT -> {
+                                // rush rats can re-enter rush mode if they see a king later
+                                // this is NOT a bug (ok well it WAS, now it's a feature)
+                                // rush rats tend to stay clumped for a little bit after calling off the rush
+                                // if they see a king (which they probably will if they overshot the king)
+                                // they can re-enter rush mode and obliterate the king with hyper-aggressiveness
+                                if (isRush)
+                                    RatSoldierRush.run();
+                                else
+                                    RatSoldier.run();
+                            }
+                            default -> {
+                            }
                         }
                     }
                     POI.updateEndTurn();
@@ -32,19 +52,19 @@ public class RobotPlayer {
                     G.indicatorString.append("[!] GAErr!");
                     e.printStackTrace();
                     G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
-                    G.rc.setTimelineMarker("GAEr: " + e.getMessage(), 255, 0, 0);
+                    G.rc.setTimelineMarker(G.me.toString() + " GAEr: " + e.getMessage(), 255, 0, 0);
                 } catch (Exception e) {
                     System.err.println("Unexpected Exception");
                     G.indicatorString.append("[!] Err!");
                     e.printStackTrace();
                     G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
-                    G.rc.setTimelineMarker("Err: " + e.getMessage(), 255, 0, 0);
+                    G.rc.setTimelineMarker(G.me.toString() + " Err: " + e.getMessage(), 255, 0, 0);
                 }
                 if (rc.getRoundNum() != r) {
                     System.err.println("Bytecode overflow! (Round " + r + ", " + G.rc.getType() + ", " + G.rc.getLocation() + ")");
                     G.indicatorString.append("[!] BYTE=").append(r);
                     G.rc.setIndicatorLine(new MapLocation(0, 0), G.rc.getLocation(), 255, 0, 0);
-                    G.rc.setTimelineMarker("Bytecode!", 255, 0, 255);
+                    G.rc.setTimelineMarker(G.me.toString() + " Bytecode!", 255, 0, 255);
                 }
                 G.rc.setIndicatorString(G.indicatorString.toString());
                 G.indicatorString = new StringBuilder();
