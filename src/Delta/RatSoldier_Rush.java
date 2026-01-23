@@ -123,7 +123,7 @@ public class RatSoldier_Rush {
         }
     }
 
-    private static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
+    public static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
         switch (symmetry) {
             case 0: // Horizontal
                 return new MapLocation(
@@ -135,13 +135,11 @@ public class RatSoldier_Rush {
                     Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)),
                     Math.max(1, Math.min(G.mapHeight - 2, loc.y))
                 );
-            case 2: // Rotational
+            default: // Rotational
                 return new MapLocation(
                     Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)),
                     Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1))
                 );
-            default:
-                return null;
         }
     }
 

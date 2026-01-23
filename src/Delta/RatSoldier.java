@@ -782,6 +782,7 @@ public class RatSoldier {
     }
 
     private static void checkCombat() throws GameActionException {
+        G.rc.setIndicatorLine(G.me, attackTarget.getLocation(), mode.r, mode.g, mode.b);
         if (previousAttackTarget != null && !G.rc.canSenseRobot(previousAttackTarget.getID()) && previousAttackTarget.getHealth() > 10) {
             MapLocation prevLoc = previousAttackTarget.getLocation();
             MapLocation closestLoc = null;
