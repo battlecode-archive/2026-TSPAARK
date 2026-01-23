@@ -227,7 +227,7 @@ public class Motion {
         }
 
         // break out of wall following if there's no more obstacle
-        if (currentObstacle != null && canMove(G.me.directionTo(currentObstacle))) {
+        if (currentObstacle != null && canMoveSolidBots(G.me.directionTo(currentObstacle))) {
             com1Reset();
         }
         // hey we've been here before!!!
@@ -323,7 +323,7 @@ public class Motion {
         Direction direction = G.me.directionTo(currentObstacle);
         for (int i = 8; --i >= 0;) {
             direction = obstacleOnRight ? direction.rotateLeft() : direction.rotateRight();
-            if (canMove(direction)) {
+            if (canMoveSolidBots(direction)) {
                 return direction;
             }
 
