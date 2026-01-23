@@ -9,8 +9,7 @@ public class RatSoldierRush {
     public static final int TRAP_MODIFIER = 10;
 
     private enum Mode {
-        RUSH(255, 100, 100, "RUSH"), 
-        COMBAT(255, 0, 0, "COMBAT");
+        RUSH(255, 100, 100, "RUSH"), COMBAT(255, 0, 0, "COMBAT");
 
         public final int r, g, b;
         public final String shortname;
@@ -25,12 +24,13 @@ public class RatSoldierRush {
 
     private static Mode mode = Mode.RUSH;
 
+    public static MapLocation adjustedSpawn = null;
     public static MapLocation rushTarget;
     private static RobotInfo attackTarget = null;
     private static RobotInfo previousAttackTarget = null;
     private static int[] opponentRatHistory = new int[3];
     private static int historyIndex = 0;
-    public static MapLocation kingLocation;
+    private static MapLocation kingLocation;
     public static boolean kingFound = false;
 
     public static void run() throws GameActionException {
@@ -55,27 +55,38 @@ public class RatSoldierRush {
         opponentRatHistory[historyIndex] = G.opponentRobots.length;
         historyIndex = (historyIndex + 1) % 3;
 
-        G.spawn = G.spawn.translate((G.spawn.x - G.mapCenter.x) / 4, (G.spawn.y - G.mapCenter.y) / 4);
-        kingLocation = G.spawn;
-        // check for a nearby king in the allyRobots list
-        for (int i = G.allyRobots.size(); --i >= 0;) {
-            RobotInfo robot = G.allyRobots.get(i);
-            if (robot.type == UnitType.RAT_KING) {
-                kingLocation = robot.getLocation();
-                break;
-            }
+        if (adjustedSpawn == null) {
+            adjustedSpawn = G.spawn.translate((G.spawn.x - G.mapCenter.x) / 4, (G.spawn.y - G.mapCenter.y) / 4);
         }
+        kingLocation = adjustedSpawn;
+        // check for a nearby king in the allyRobots list
+        if (G.allyKings.size() > 0) {
+            kingLocation = G.allyKings.get(0).location;
+        }
+        // if no king is nearby, get the location from the shared array
+        MapLocation closest = Comms.kings[0];
+        if (kingLocation == adjustedSpawn && closest != null) {
+            int closestDist = G.me.distanceSquaredTo(closest);
+            int dist;
+            for (int i = 1; i < Comms.kingCount; i++) {
+                dist = G.me.distanceSquaredTo(Comms.kings[i]);
+                if (dist < closestDist) {
+                    closest = Comms.kings[i];
+                    closestDist = dist;
+                }
+            }
+            kingLocation = closest;
+        }
+
         checkCombatConditions();
 
-        for (RobotInfo robot : G.opponentRobots) {
-            if (robot.getType() == UnitType.RAT_KING) {
-                if (Comms.canSqueak()) {
-                    Comms.squeak(Comms.constructMessage(Comms.MessageType.OPPONENT_KING_LOCATION, Comms.packLocation12(robot.getLocation())));
-                }
-                rushTarget = robot.getLocation();
-                kingFound = true;
-                break; // Assume only one opponent king
+        for (RobotInfo robot : G.opponentKings) {
+            if (Comms.canSqueak()) {
+                Comms.squeak(Comms.constructMessage(Comms.MessageType.OPPONENT_KING_LOCATION, Comms.packLocation12(robot.getLocation())));
             }
+            rushTarget = robot.getLocation();
+            kingFound = true;
+            break; // Assume only one opponent king
         }
     }
 
@@ -99,16 +110,16 @@ public class RatSoldierRush {
 
         if (rushTarget == null) {
             // Initial target is rotational symmetry
-            rushTarget = getSymmetricalLocation(G.spawn, 2); // 2 for rotational
+            rushTarget = getSymmetricalLocation(adjustedSpawn, 2); // 2 for rotational
         } else if (!kingFound) {
             // Update target as symmetries are disqualified
             if (POI.knownSymmetry != -1) {
-                rushTarget = getSymmetricalLocation(G.spawn, POI.knownSymmetry);
+                rushTarget = getSymmetricalLocation(adjustedSpawn, POI.knownSymmetry);
             } else if (!POI.symmetry[2]) { // Rotational disqualified
                 if (POI.symmetry[0]) { // Horizontal
-                    rushTarget = getSymmetricalLocation(G.spawn, 0);
+                    rushTarget = getSymmetricalLocation(adjustedSpawn, 0);
                 } else if (POI.symmetry[1]) { // Vertical
-                    rushTarget = getSymmetricalLocation(G.spawn, 1);
+                    rushTarget = getSymmetricalLocation(adjustedSpawn, 1);
                 }
             }
         }
