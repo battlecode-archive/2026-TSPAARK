@@ -400,6 +400,8 @@ public class RatKing {
 
     /* -------- EXPLORE -------- */
 
+    private static ZRingBuffer<MapLocation> floodfillQueue = new ZRingBuffer<>(32);
+
     private static void checkExplore() throws GameActionException {
         if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
@@ -428,15 +430,15 @@ public class RatKing {
             // Now, perform a BFS/flood fill from the richest rat to see if it can reach the king
             // within 3 Chebyshev units
             ZLocationSet visited = new ZLocationSet();
-            ZRingBuffer<MapLocation> queue = new ZRingBuffer<>();
-            queue.add(richestRat.getLocation());
+            floodfillQueue.clear();
+            floodfillQueue.offer(richestRat.getLocation());
             visited.add(richestRat.getLocation());
 
             boolean reachable = false;
             MapLocation current, next;
             int visionRadiusSquared = G.rc.getType().getVisionRadiusSquared();
-            while (!queue.isEmpty()) {
-                current = queue.poll();
+            while (!floodfillQueue.isEmpty()) {
+                current = floodfillQueue.poll();
                 if (G.getChebyshevDistance(current, G.me) <= 3) {
                     reachable = true;
                     break;
@@ -448,7 +450,7 @@ public class RatKing {
                         MapInfo info = G.getMapData(next);
                         if (info != null && info.isPassable()) {
                             visited.add(next);
-                            queue.offer(next);
+                            floodfillQueue.offer(next);
                         }
                     }
                 }
