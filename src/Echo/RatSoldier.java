@@ -171,6 +171,11 @@ public class RatSoldier {
         }
 
         tryPickupCheese();
+        for (int i = -1; ++i < Comms.kingDistressed.length;) {
+            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) < 100) {
+                Motion.bugnavTowards(Comms.kings[i]);
+            }
+        }
     }
 
     /* -------- CARDINAL EXPLORE -------- */
@@ -835,17 +840,23 @@ public class RatSoldier {
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);
+//        if (G.rc.getHealth() <= 50 && G.rc.getID() % 2 == 0 && G.allyRobots.length > 2) {
+//            runCombatThrow();
+//        }
         if (previousAttackTarget != null) {
             if (attackTarget.getRawCheeseAmount() == previousAttackTarget.getRawCheeseAmount() - 20 && G.isInVisionConeOf(attackTarget)) {
-                Motion.move(toTarget.opposite());
+                Motion.fuzzyMove(toTarget.opposite());
                 return;
             }
         }
         if (G.opponentRobots.length >= 3 && G.getChebyshevDistance(kingLocation, targetLoc) > 6 && G.getChebyshevDistance(G.me, targetLoc) > 2) {
             if (G.rc.getRawCheese() >= 20 || G.opponentRobots.length >= 5) {
+                if (G.rc.canPlaceRatTrap(G.me.add(G.rc.getDirection()))) {
                 G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
+                }
             }
-            Motion.fuzzyMove(G.me.directionTo(kingLocation));
+//            Motion.fuzzyMove(G.me.directionTo(kingLocation));
+            Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
         }
 
         if (attackTarget.getType() == UnitType.RAT_KING) {
@@ -903,6 +914,7 @@ public class RatSoldier {
             if (G.getChebyshevDistance(G.me, targetLoc) > 2) {
                 if (attackTarget.getHealth() - 10 > G.rc.getHealth() && (G.rc.getRawCheese() < 20 || !G.rc.isActionReady())) {
                     Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
+                    Motion.fuzzyMove(targetLoc.directionTo(G.me));
                 } else {
                     if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
                         if (G.rc.getHealth() >= attackTarget.getHealth() - 40 && G.rc.isActionReady() || !G.isInVisionConeOf(attackTarget)) {
@@ -1173,7 +1185,10 @@ public class RatSoldier {
     private static void doThrowMicro() throws GameActionException {
         if (!G.rc.isActionReady()) {
             if (attackTarget != null) {
-                Motion.fuzzyMove(G.me.directionTo(attackTarget.getLocation()).opposite());
+                if (G.getChebyshevDistance(G.me, attackTarget.getLocation()) <= 2) {
+                    Motion.fuzzyMove(G.me.directionTo(attackTarget.getLocation()).opposite());
+                }
+                return;
             }
         }
         // I will assume the rat is already being carried.
