@@ -4,7 +4,7 @@ import battlecode.common.*;
 
 public class RatSoldierRush {
     public static final int RUSH_ROUND_THRESHOLD = 50; // 50
-    public static final int RUSH_DIST_THRESHOLD = 100;  // 100
+    public static final int RUSH_DIST_THRESHOLD = 120;  // 100
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
     public static final int RUSH_RATS_MAX = 28;
@@ -45,7 +45,11 @@ public class RatSoldierRush {
                 runRush();
                 break;
             case COMBAT:
-                runCombat();
+                if (attackTarget != null && attackTarget.getType() == UnitType.RAT_KING || G.rc.getID() % 2 == 1) {
+                    runCombat();
+                } else {
+                    runCombatThrow();
+                }
                 break;
         }
         if (RatSoldier.ENABLE_INDICATORS) {
