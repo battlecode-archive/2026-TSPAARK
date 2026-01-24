@@ -29,7 +29,7 @@ public class RobotPlayer {
                         switch (rc.getType()) {
                             case RAT_KING -> RatKirk.run();
                             case BABY_RAT -> {
-                                if (G.roundSpawned < 50) {
+                                if (G.roundSpawned < 22 && G.getChebyshevDistance(G.oSpawn, RatSoldier_Rush.getSymmetricalLocation(G.oSpawn, 2))< RatSoldier_Rush.RUSH_THRESHOLD / 3 && (G.getChebyshevDistance(G.oSpawn, RatSoldier_Rush.getSymmetricalLocation(G.oSpawn, 2)) > 10 || G.round > 10)) {
                                     G.indicatorString.append("ATTEMPTING RUSH ");
                                     RatSoldier_Rush.run();
                                 } else {

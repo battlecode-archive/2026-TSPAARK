@@ -14,6 +14,8 @@ public class G {
     public static int mapArea;
     public static MapLocation mapCenter;
     public static MapLocation spawn;
+    public static MapLocation oSpawn;
+
 
     // the all-important indicator string
     public static StringBuilder indicatorString;
@@ -224,6 +226,7 @@ public class G {
         me = rc.getLocation();
         facing = rc.getDirection();
         spawn = me;
+        oSpawn = me;
         indicatorString = new StringBuilder();
     }
 

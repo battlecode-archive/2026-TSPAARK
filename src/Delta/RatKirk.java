@@ -464,7 +464,7 @@ public class RatKirk {
     private static void runExplore() throws GameActionException {
         // Rush spawning logic
         MapLocation rotationalEnemySpawn = getSymmetricalLocation(G.spawn, 2);
-        if (rotationalEnemySpawn != null && G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldier_Rush.RUSH_THRESHOLD * RatSoldier_Rush.RUSH_THRESHOLD) {
+        if (G.getChebyshevDistance(G.oSpawn, getSymmetricalLocation(G.oSpawn, 2)) < RatSoldier_Rush.RUSH_THRESHOLD / 3 && rotationalEnemySpawn != null && G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldier_Rush.RUSH_THRESHOLD * RatSoldier_Rush.RUSH_THRESHOLD) {
             if (G.rc.isActionReady() && ratsSpawnedForRush < 28 && G.rc.getRoundNum() < 29) {
                 ZArrayList<MapLocation> spawnRing = new ZArrayList<>(16);
                 for (int x = -2; x <= 2; x++) {
