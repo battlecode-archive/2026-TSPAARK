@@ -58,6 +58,7 @@ public class G {
     public static Direction facing;
     public static int round;
 
+    // cooperation mode tracking
     public static int cooperationEndedTurn = -1;
     private static boolean wasCooperating;
 
@@ -280,6 +281,8 @@ public class G {
         me = rc.getLocation();
         facing = rc.getDirection();
         round = rc.getRoundNum();
+
+        // bot info for this turn
         allyRobots.clear();
         opponentRobots.clear();
         allyKings.clear();
@@ -316,6 +319,7 @@ public class G {
             cats.add(visibleCats[i]);
             catLocationString.append(visibleCats[i].location.toString());
         }
+
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
@@ -331,13 +335,11 @@ public class G {
             }
         }
 
-        boolean isCooperating = rc.isCooperation();
-        if (wasCooperating && !isCooperating) {
-            if (cooperationEndedTurn == -1) {
-                cooperationEndedTurn = round;
-            }
+        // cooperation tracking
+        if (wasCooperating && !rc.isCooperation() && cooperationEndedTurn == -1) {
+            cooperationEndedTurn = round;
         }
-        wasCooperating = isCooperating;
+        wasCooperating = rc.isCooperation();
 
         updateMap();
     }
@@ -519,23 +521,6 @@ public class G {
         // So, N = 4 * ((C - 10) / 10) + 1
         int factor = (currentRatCost - 10) / 10;
         int numSoldiers = 4 * factor + 1;
-        return numSoldiers;
-    }
-
-    public static int getNumSoldiers(boolean modify) throws GameActionException {
-        int currentRatCost = rc.getCurrentRatCost();
-        // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
-        // Let C = currentRatCost, N = num_baby_rats
-        // C = 10 + 10 * floor(N / 4)
-        // (C - 10) / 10 = floor(N / 4)
-        // From the example: 25 baby rats -> cost 70.= 70, then (70 - 10) / 10 = 6.
-        // To get N = 25 from this, we observe 25 = 4 * 6 + 1.
-        // So, N = 4 * ((C - 10) / 10) + 1
-        int factor = (currentRatCost - 10) / 10;
-        int numSoldiers = 4 * factor + 1;
-        if (modify) {
-            numSoldiers -= Math.min(round / 100, 8);
-        }
         return numSoldiers;
     }
 

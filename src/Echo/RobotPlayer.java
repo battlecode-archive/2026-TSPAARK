@@ -8,8 +8,9 @@ public class RobotPlayer {
         try {
             G.init(rc);
             POI.init();
-            final boolean isRush = G.getChebyshevDistance(G.spawn, POI.getSymmetricalLocation(G.spawn, 2)) < RatSoldierRush.RUSH_DIST_THRESHOLD / 3 + 3;
             G.indicatorString.append("INIT=").append(Clock.getBytecodeNum()).append(' ');
+            final MapLocation initialRushTarget = POI.getSymmetricalLocation(G.spawn, 2);
+            final boolean isRush = G.roundSpawned < RatSoldierRush.RUSH_ROUND_THRESHOLD && G.getChebyshevDistance(G.spawn, initialRushTarget) < RatSoldierRush.RUSH_DIST_THRESHOLD;
             for (;; Clock.yield()) { // trololol
                 int r = G.rc.getRoundNum();
                 try {
@@ -36,7 +37,9 @@ public class RobotPlayer {
                                 // rush rats tend to stay clumped for a little bit after calling off the rush
                                 // if they see a king (which they probably will if they overshot the king)
                                 // they can re-enter rush mode and obliterate the king with hyper-aggressiveness
-                                if (isRush)
+                                // on small maps we delay the rush to let the opponent bots disperse a bit so we can get
+                                // a combat advantage when we reach the king
+                                if (isRush && (G.getChebyshevDistance(G.spawn, initialRushTarget) > 10 || G.round > 10))
                                     RatSoldierRush.run();
                                 else
                                     RatSoldier.run();
