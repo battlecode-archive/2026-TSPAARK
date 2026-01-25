@@ -7,7 +7,7 @@ public class RatSoldierRush {
     public static final int RUSH_DIST_THRESHOLD = 30;
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
-    public static final int RUSH_RATS_MAX = 28;
+    public static final int RUSH_RATS_MAX = 20;
 
     private enum Mode {
         RUSH(255, 100, 100, "RUSH"), COMBAT(255, 0, 0, "COMBAT");
