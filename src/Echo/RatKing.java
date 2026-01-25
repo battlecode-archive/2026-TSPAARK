@@ -876,7 +876,7 @@ public class RatKing {
         }
 
         // defensively spawn rats
-        if (G.rc.isActionReady() && isEndangered && G.allyRobots.size() < G.opponentRobots.size() / 2 && G.rc.getGlobalCheese() >= SPAWNING_LOW_CHEESE_THRESH) {
+        if (G.rc.isActionReady() && isEndangered && G.allyRobots.size() <= G.opponentRobots.size() / 2 && G.rc.getGlobalCheese() >= SPAWNING_LOW_CHEESE_THRESH) {
             MapLocation opponentLocation = G.me;
             for (int i = G.opponentRobots.size(); --i >= 0;) {
                 opponentLocation = opponentLocation.add(G.me.directionTo(G.opponentRobots.get(i).location));

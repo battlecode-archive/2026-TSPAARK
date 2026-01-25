@@ -250,7 +250,7 @@ public class RatSoldier {
     public static final int EXPL_KING_DIST_WEIGHT = 10;
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
-    public static final int EXPL_INTERIOR_WEIGHT = 10;
+    public static final int EXPL_INTERIOR_WEIGHT = 50;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
     public static final int EXPL_OPP_PENALTY = 100;
     // maximum time allowed to explore, based on distance to explore target
@@ -502,9 +502,9 @@ public class RatSoldier {
     private static int econCollectTime = 0;
     private static int econCheeseThreshold = 0;
     // the last few mines the bot has been to
-    private static ZRingBuffer<MapLocation> recentMines = new ZRingBuffer<>(ECON_RECENT_MINE_SIZE);
+    private static final ZRingBuffer<MapLocation> recentMines = new ZRingBuffer<>(ECON_RECENT_MINE_SIZE);
     // the last few mines the bot was able to collect cheese quickly at (polls on every cycle)
-    private static ZRingBuffer<MapLocation> preferredMines = new ZRingBuffer<>(ECON_PREFERRED_MINE_SIZE);
+    private static final ZRingBuffer<MapLocation> preferredMines = new ZRingBuffer<>(ECON_PREFERRED_MINE_SIZE);
 
     private static void checkEconMine() throws GameActionException {
         if (econTarget == null)
@@ -565,6 +565,8 @@ public class RatSoldier {
                 if (preferredMines.size() == preferredMines.capacity())
                     preferredMines.poll();
                 preferredMines.offer(econTarget);
+                if (ENABLE_INDICATORS)
+                    G.rc.setIndicatorLine(G.me, econTarget, mode.r, mode.g, mode.b);
             } else {
                 // still not fast enough
                 preferredMines.poll();
@@ -618,36 +620,53 @@ public class RatSoldier {
     private static void generateEconTarget() {
         econTarget = null;
         econTravelTime = 0;
+        ZIndexableLocationSet pool = new ZIndexableLocationSet();
         // go back to mines that we collected cheese quickly from last time
         if (preferredMines.size() > 0) {
-            econTarget = preferredMines.get(ZRandom.randInt(preferredMines.size()));
-            econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
-            return;
-        }
-        if (POI.cheeseMines.size() == 0) {
-            // NO CHEESE MINES???
-            return;
-        }
-        // pick mines we haven't gone to otherwise
-        ZIndexableLocationSet mines = POI.cheeseMines.clone();
-        for (MapLocation visited : recentMines) {
-            mines.remove(visited);
-        }
-        // don't visit mines that have kings on top of them
-        for (int i = mines.size(); --i >= 0;) {
-            for (int j = Comms.kingCount; --j >= 0;) {
-                if (G.getChebyshevDistance(mines.get(i), Comms.kings[j]) <= 2) {
-                    mines.remove(mines.get(i));
-                }
+            for (MapLocation l : preferredMines) {
+                pool.add(l);
             }
         }
-        if (mines.size() == 0) {
-            // go to the oldest visited one then
-            econTarget = recentMines.peekStart();
-            return;
+        if (pool.size() == 0) {
+            if (POI.cheeseMines.size() == 0) {
+                // NO CHEESE MINES???
+                return;
+            }
+            pool = POI.cheeseMines.clone();
+            // don't visit mines that have kings on top of them
+            MapLocation king;
+            for (int i = Comms.kingCount; --i >= 0;) {
+                king = Comms.kings[i];
+                pool.remove(king);
+                for (int j = 8; --j >= 0;) {
+                    pool.remove(king.add(G.DIRECTIONS[j]));
+                }
+            }
+            for (int i = G.allyKings.size(); --i >= 0;) {
+                king = G.allyKings.get(i).location;
+                pool.remove(king);
+                for (int j = 8; --j >= 0;) {
+                    pool.remove(king.add(G.DIRECTIONS[j]));
+                }
+            }
+            if (pool.size() == 0) {
+                // ok guess we explore since kings are on all the mines
+                return;
+            }
+            // pick mines we haven't gone to otherwise
+            for (MapLocation visited : recentMines) {
+                pool.remove(visited);
+            }
+            if (pool.size() == 0) {
+                // oldest mine??
+                pool.add(recentMines.peekStart());
+                return;
+            }
         }
-        econTarget = mines.get(ZRandom.randInt(mines.size()));
-        econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
+        if (pool.size() > 0) {
+            econTarget = pool.get(ZRandom.randInt(pool.size()));
+            econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
+        }
     }
 
     private static void setEconCheeseThreshold(int travelTime) {

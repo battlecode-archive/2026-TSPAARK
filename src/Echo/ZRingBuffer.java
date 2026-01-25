@@ -196,25 +196,24 @@ public class ZRingBuffer<T> implements Iterable<T> {
     public class ZRingBufferIterator implements Iterator<T> {
         public final ZRingBuffer<T> list;
         public final T[] arr;
-        private int index;
-        private int end;
+        private int index = 0;
+        private int indexEnd;
 
         public ZRingBufferIterator(ZRingBuffer<T> list) {
             this.list = list;
             arr = list.arr;
             index = list.start;
-            end = list.end;
+            indexEnd = list.length + list.start;
         }
 
         @Override
         public boolean hasNext() {
-            return index != end;
+            return index < indexEnd;
         }
 
         @Override
         public T next() {
-            T el = arr[index];
-            index = (index + 1) % arr.length;
+            T el = arr[index++ % arr.length];
             return el;
         }
     }
