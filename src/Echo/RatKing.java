@@ -123,9 +123,10 @@ public class RatKing {
     public static final int KING_CREATE_MIN_CHEESE_RATE_HIGH = -50;
     public static final int KING_CREATE_LOW_CHEESE = 1500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
-    public static final double KING_CREATE_EXISTING_KING_WEIGHT = 0.0;
+    public static final double KING_CREATE_EXISTING_KING_WEIGHT = 0.1;
     public static final double KING_CREATE_MINE_WEIGHT = 6.0;
     public static final double KING_CREATE_INTERIOR_WEIGHT = 0.0;
+    public static final double KING_CREATE_CENTER_WEIGHT = 0.2;
     public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
     public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 30;
     public static final int KING_CREATE_OPP_BONUS_THRESH = 16;
@@ -360,6 +361,8 @@ public class RatKing {
                     // prefer settling in our own side of the map to avoid dumbness with cross-map kings
                     // take projection of sample onto king, exponentiate to scale like other weights
                     score += KING_CREATE_INTERIOR_WEIGHT * G.vecComp(G.vecSub(sample, G.mapCenter), G.vecSub(G.spawn, G.mapCenter));
+                    // center control?
+                    score += KING_CREATE_CENTER_WEIGHT * (Math.max(G.mapWidth, G.mapHeight) - Math.sqrt(sample.distanceSquaredTo(G.mapCenter)));
                     // -1 moment
                     mineSampleScores[mineSamples.size() - 1] = score;
                     if (ENABLE_INDICATORS) {
