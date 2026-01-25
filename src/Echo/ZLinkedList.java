@@ -149,4 +149,22 @@ public class ZLinkedList<T> implements Iterable<T> {
             return ret;
         }
     }
+
+    @Override
+    public String toString() {
+        Node curr = first;
+        if (curr == null)
+            return "[]";
+        StringBuilder sb = new StringBuilder();
+        sb.append('[');
+        for (;;) {
+            sb.append(curr.el);
+            curr = curr.next;
+            if (curr == null)
+                break;
+            sb.append(", ");
+        }
+        sb.append(']');
+        return sb.toString();
+    }
 }

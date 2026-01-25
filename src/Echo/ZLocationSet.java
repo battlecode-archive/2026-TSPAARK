@@ -144,4 +144,19 @@ public class ZLocationSet implements Iterable<MapLocation> {
         }
 
     }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        int stop = keys.length() - 3;
+        for (int i = 1; i < stop; i += 3) {
+            sb.append('[').append((int) keys.charAt(i)).append(", ").append((int) keys.charAt(i + 1)).append("], ");
+        }
+        if (size > 0) {
+            sb.append('[').append((int) keys.charAt(stop + 1)).append(", ").append((int) keys.charAt(stop + 2)).append(']');
+        }
+        sb.append("]");
+        return sb.toString();
+    }
 }

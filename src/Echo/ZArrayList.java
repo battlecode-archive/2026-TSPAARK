@@ -185,4 +185,19 @@ public class ZArrayList<T> implements Iterable<T> {
             return arr[index++];
         }
     }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        int stop = length - 1;
+        for (int i = -1; ++i < stop;) {
+            sb.append(arr[i]).append(", ");
+        }
+        if (length > 0) {
+            sb.append(arr[stop]);
+        }
+        sb.append("]");
+        return sb.toString();
+    }
 }
