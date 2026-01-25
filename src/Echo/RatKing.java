@@ -124,10 +124,10 @@ public class RatKing {
     public static final int KING_CREATE_LOW_CHEESE = 1500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 0.0;
-    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
     public static final double KING_CREATE_MINE_WEIGHT = 6.0;
+    public static final double KING_CREATE_INTERIOR_WEIGHT = 0.0;
+    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
     public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 30;
-    public static final double KING_CREATE_INTERIOR_WEIGHT = 1.0;
     public static final int KING_CREATE_OPP_BONUS_THRESH = 16;
     public static final double KING_CREATE_OPP_BONUS = 10.0;
     public static final int KING_CREATE_OPP_PENALTY_THRESH = 32;
@@ -289,7 +289,7 @@ public class RatKing {
                         G.rc.setTimelineMarker("King=" + best, 0, 255, 0);
                         G.indicatorString.append("KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
                         for (int i = mineSamples.size(); --i >= 0;) {
-                            G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
+                            G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0).append(',');
                         }
                         G.indicatorString.append("]} ");
                     } else {
@@ -369,7 +369,7 @@ public class RatKing {
                     }
                     G.indicatorString.append("KING_SAMPLING MINE={").append(sample).append('=').append(((int) (score * 1000)) / 1000.0).append("} MINES=[");
                     for (int i = mineSamples.size(); --i >= 0;) {
-                        G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
+                        G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0).append(',');
                     }
                     G.indicatorString.append("] ");
                 } else {

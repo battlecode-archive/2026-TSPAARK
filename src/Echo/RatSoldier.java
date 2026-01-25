@@ -494,7 +494,7 @@ public class RatSoldier {
     // visit fast mines more - smaller means stricter requirements to maintain preference
     public static final int ECON_PREFERRED_MINE_SIZE = 3;
     // don't go to mines with lots of opponents
-    public static final int ECON_OPPONENT_THRESH = 64;
+    public static final int ECON_OPPONENT_THRESH = 999;
     // maximum time allowed to travel, based on distance to target
     public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
     // hard cap on travel time is sqrt(map area) * this
