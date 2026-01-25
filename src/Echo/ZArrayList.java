@@ -103,10 +103,10 @@ public class ZArrayList<T> implements Iterable<T> {
     /** Remove an item at an index */
     public T remove(int index) {
         T ret = arr[index];
-        length--;
         for (int i = index; ++i < length;) {
             arr[i - 1] = arr[i];
         }
+        length--;
         return ret;
     }
 
@@ -184,5 +184,20 @@ public class ZArrayList<T> implements Iterable<T> {
         public T next() {
             return arr[index++];
         }
+    }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        int stop = length - 1;
+        for (int i = -1; ++i < stop;) {
+            sb.append(arr[i]).append(", ");
+        }
+        if (length > 0) {
+            sb.append(arr[stop]);
+        }
+        sb.append("]");
+        return sb.toString();
     }
 }

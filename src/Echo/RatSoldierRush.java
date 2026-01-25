@@ -3,11 +3,12 @@ package Echo;
 import battlecode.common.*;
 
 public class RatSoldierRush {
-    public static final int RUSH_ROUND_THRESHOLD = 20;
+    public static final int RUSH_ROUND_THRESHOLD = 30;
     public static final int RUSH_DIST_THRESHOLD = 30;
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
     public static final int RUSH_RATS_MAX = 20;
+    public static final int INITIAL_PASSABLE_DIRT_ROUNDS = 20;
 
     private enum Mode {
         RUSH(255, 100, 100, "RUSH"), COMBAT(255, 0, 0, "COMBAT");
@@ -35,8 +36,10 @@ public class RatSoldierRush {
     private static int historyIndex = 0;
     private static MapLocation kingLocation;
     public static boolean kingFound = false;
+    private static boolean ranFallback = false;
 
     public static void run() throws GameActionException {
+        ranFallback = false;
         runPre();
         G.indicatorString.append("PRE=").append(Clock.getBytecodeNum()).append(' ');
         G.indicatorString.append(mode.shortname).append(' ');
@@ -52,10 +55,16 @@ public class RatSoldierRush {
                 }
                 break;
         }
-        if (RatSoldier.ENABLE_INDICATORS) {
+        // prevent rush indicator obscuring rat indicators
+        if (RatSoldier.ENABLE_INDICATORS && !ranFallback) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
         }
         G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
+    }
+
+    private static void runFallback() throws GameActionException {
+        ranFallback = true;
+        RatSoldier.run();
     }
 
     private static void runPre() throws GameActionException {
@@ -98,7 +107,8 @@ public class RatSoldierRush {
     }
 
     private static void runRush() throws GameActionException {
-        Motion.treatDirtAsPassable = false;
+        // dig out of enclosures faster
+        Motion.treatDirtAsPassable = G.round < INITIAL_PASSABLE_DIRT_ROUNDS;
         Motion.allowDigging = true;
 
         if (rushTarget != null && G.getChebyshevDistance(G.me, rushTarget) <= 3) {
@@ -110,7 +120,7 @@ public class RatSoldierRush {
                 }
             }
             if (!kingVisible) {
-                RatSoldier.run();
+                runFallback();
                 return;
             }
         }
@@ -159,13 +169,13 @@ public class RatSoldierRush {
             }
 
             if (turnsWithoutProgress >= 10) {
-                RatSoldier.run();
+                runFallback();
                 return;
             }
 
             // provide a buffer to account for stuff like nav taking longer than expected
             if (distanceToTarget + G.rc.getRoundNum() > RUSH_DIST_THRESHOLD * 3 && !kingFound) {
-                RatSoldier.run();
+                runFallback();
                 return;
             }
 
@@ -179,7 +189,7 @@ public class RatSoldierRush {
                 G.setIndicatorLineClamped(G.me, rushTarget, mode.r, mode.g, mode.b);
             }
         } else {
-            RatSoldier.run();
+            runFallback();
             return;
         }
     }

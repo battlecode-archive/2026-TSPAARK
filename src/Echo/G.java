@@ -86,11 +86,17 @@ public class G {
     // cheese location tracker
     public static final ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
     public static int cheeseRate = 0;
+    public static double avgCheeseRate = 0.0;
 
     // simple utilities
 
     public static MapLocation translateByStepsCount(MapLocation src, Direction dir, int count) {
         return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
+    }
+
+    /** |v| */
+    public static double vecMag(MapLocation v) {
+        return Math.sqrt(v.x * v.x + v.y * v.y);
     }
 
     /** u + v */
@@ -323,17 +329,17 @@ public class G {
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
-                cheeseRate = G.rc.getAllCheese();
+                cheeseRate = G.rc.getGlobalCheese() - GameConstants.INITIAL_TEAM_CHEESE;
             }
             case 20 -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                cheeseRate = G.rc.getGlobalCheese() - cheeseHistory.poll();
             }
             default -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                cheeseRate = G.rc.getGlobalCheese() - cheeseHistory.peekStart();
             }
         }
+        cheeseHistory.offer(G.rc.getGlobalCheese());
+        avgCheeseRate = 0.5 * avgCheeseRate + 0.5 * cheeseRate;
 
         // cooperation tracking
         if (wasCooperating && !rc.isCooperation() && cooperationEndedTurn == -1) {
@@ -509,7 +515,7 @@ public class G {
     }
 
     // thing
-    public static int getNumSoldiers() throws GameActionException {
+    public static int getNumRats() {
         int currentRatCost = rc.getCurrentRatCost();
         // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
         // Let C = currentRatCost, N = num_baby_rats

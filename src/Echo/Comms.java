@@ -3,7 +3,7 @@ package Echo;
 import battlecode.common.*;
 
 public class Comms {
-    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_INDICATORS = true;
     public static final boolean ENABLE_SQUEAK_SOURCE_INDICATORS = false;
 
     public static class MessageType {

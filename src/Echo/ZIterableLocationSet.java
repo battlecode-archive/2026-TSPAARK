@@ -126,4 +126,9 @@ public class ZIterableLocationSet extends ZLocationSet {
     public Iterator<MapLocation> iterator() {
         return list.iterator();
     }
+
+    @Override
+    public String toString() {
+        return list.toString();
+    }
 }

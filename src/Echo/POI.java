@@ -77,7 +77,7 @@ public class POI {
             MapLocation loc;
             for (int i = 25; --i >= 0;) {
                 loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
-                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
+                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 2, 0, 0);
             }
             for (int i = 5; --i >= 0;) {
                 G.rc.setIndicatorLine(new MapLocation(0, i * sectorHeight), new MapLocation(G.mapWidth - 1, i * sectorHeight), 0, 0, 50);
@@ -141,12 +141,6 @@ public class POI {
         opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
 
         if (ENABLE_INDICATORS) {
-            for (MapLocation mine : cheeseMines) {
-                G.rc.setIndicatorDot(mine, 0, 180, 255);
-            }
-            for (MapLocation mine : newCheeseMineQueue) {
-                G.rc.setIndicatorDot(mine, 0, 255, 180);
-            }
             // predictedCheeseMines should be empty if their symmetry is false
             for (MapLocation mine : predictedCheeseMines[0]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTH), 255, 120, 0);
@@ -159,6 +153,12 @@ public class POI {
             for (MapLocation mine : predictedCheeseMines[2]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTHEAST), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
+            }
+            for (MapLocation mine : cheeseMines) {
+                G.rc.setIndicatorDot(mine, 0, 180, 255);
+            }
+            for (MapLocation mine : newCheeseMineQueue) {
+                G.rc.setIndicatorDot(mine, 0, 255, 180);
             }
             if (ENABLE_SECTOR_STRINGS) {
                 G.indicatorString.append("SEC=[");
@@ -349,7 +349,7 @@ public class POI {
 
     /** Squeak POI info at the end of the round (only soldiers call this) */
     public static void spreadPOIInfo() {
-        if (!disableSqueaks && Comms.canSqueak() && G.allyRobots.size() > 0) {
+        if (!disableSqueaks && Comms.canSqueak() && G.allyRobots.size() > 0 && G.cats.size() == 0) {
             if (!newCheeseMineQueue.isEmpty() && G.round % 2 == 0) {
                 mineSqueakIndex %= newCheeseMineQueue.size();
                 // 12 bits for mine location

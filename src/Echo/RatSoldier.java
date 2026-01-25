@@ -4,7 +4,8 @@ import battlecode.common.*;
 
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_CAT_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
 
     /**
      * State machine of rat soldier.<br>
@@ -46,7 +47,7 @@ public class RatSoldier {
         RETURN_KING(255, 255, 0, "RET"), // yellow
         /**
          * Fighting. Idk it has micro and things and it's complicated. Also overrides POI squeaks to give
-         * greater situational awareness.
+         * allied rats greater situational awareness.
          */
         COMBAT(255, 0, 0, "ATK"), // red
         /**
@@ -58,6 +59,11 @@ public class RatSoldier {
          * turning when it reaches a waypoint.
          */
         COMBAT_CAT(255, 0, 200, "ATK_C"), // scarlet
+        /**
+         * Defend kings when their distress flag is high. Rats within a certain radius of the king will
+         * enter this mode and path to the king, where they will eventually enter combat.
+         */
+        DEFEND(255, 0, 255, "DEF"), // magenta
         /**
          * Attempt to create as many kings as possible through coordination with other rats. Rats read new
          * king location from shared array and head there, the first rat that reaches the location (or sees
@@ -97,6 +103,7 @@ public class RatSoldier {
             case GOTO_SQUEAKED_TARGET -> checkGotoSqueakedTarget();
             case COMBAT -> checkCombat();
             case COMBAT_CAT -> checkCombatCat();
+            case DEFEND -> checkDefend();
             case CREATE_KING -> checkCreateKing();
         }
         G.indicatorString.append("CHK=").append(Clock.getBytecodeNum()).append(' ');
@@ -111,6 +118,7 @@ public class RatSoldier {
             case GOTO_SQUEAKED_TARGET -> runGotoSqueakedTarget();
             case COMBAT -> runCombat();
             case COMBAT_CAT -> runCombatCat();
+            case DEFEND -> runDefend();
             case CREATE_KING -> runCreateKing();
         }
         G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
@@ -121,7 +129,7 @@ public class RatSoldier {
     /* -------- COMMON -------- */
 
     // maximum cheese to avoid rats with really large movement cooldown
-    public static final int CHEESE_RETURN_THRESH = 50;
+    public static final int CHEESE_RETURN_THRESH = 40;
     private static MapLocation kingLocation;
     private static int[] opponentRatHistory = new int[3];
     private static int opponentHistoryIndex = 0;
@@ -173,6 +181,7 @@ public class RatSoldier {
             mode = Mode.GOTO_SQUEAKED_TARGET;
         }
         checkCreateKingConditions();
+        checkDefendConditions();
         checkCombatCatConditions();
         checkCombatConditions();
         if (mode != now) {
@@ -180,11 +189,6 @@ public class RatSoldier {
         }
 
         tryPickupCheese();
-        for (int i = -1; ++i < Comms.kingDistressed.length;) {
-            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) < 100) {
-                Motion.bugnavTowards(Comms.kings[i]);
-            }
-        }
     }
 
     /* -------- CARDINAL EXPLORE -------- */
@@ -235,26 +239,33 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
-    // expect to have explored log(x/100+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.4;
+    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map
+    public static final double EXPL_EXPECTED_AREA_SCALE_BASE = 0.15;
+    public static final double EXPL_EXPECTED_AREA_SCALE_MAP_AREA = 0.0001;
     // random chance that allows criteria to put the rat in explore mode (0-100)
-    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 20;
-    public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
+    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
+    public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 10;
     // randomly put bot in explore, more random = lower chance
     public static final int EXPL_RANDOM_BASE = 1;
-    public static final int EXPL_RANDOM_MINE = 1;
+    public static final int EXPL_RANDOM_MINE = 2;
     public static final int EXPL_RANDOM_KING = 10;
+    // low amount of rats means less explore, more economy - (n - 1) / n explore rats will econ
+    public static final int EXPL_LOW_CHEESE_THRESH = 800;
+    public static final int EXPL_LOW_CHEESE_CULL = 4;
+    public static final int EXPL_LOW_RATS_THRESH = 12;
+    public static final int EXPL_LOW_RATS_CULL = 100;
     // weights for exploration targets
-    public static final int EXPL_KING_DIST_WEIGHT = 20;
+    public static final int EXPL_KING_DIST_WEIGHT = 10;
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
-    public static final int EXPL_INTERIOR_WEIGHT = 2;
+    public static final int EXPL_INTERIOR_WEIGHT = 30;
+    public static final int EXPL_CENTER_WEIGHT = 30;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
     public static final int EXPL_OPP_PENALTY = 100;
     // maximum time allowed to explore, based on distance to explore target
     public static final double EXPL_TIME_LIMIT_DIST_MULT = 1.2;
     // hard cap on explore time is sqrt(map area) * this
-    public static final double EXPL_TIME_LIMIT_CAP = 1.5;
+    public static final double EXPL_TIME_LIMIT_CAP = 0.8;
     private static MapLocation exploreTarget = null;
     private static final ZRingBuffer<MapLocation> previousExploredLocations = new ZRingBuffer<>(10);
     private static int exploreTime = 0;
@@ -312,9 +323,7 @@ public class RatSoldier {
     }
 
     private static void runExplore() throws GameActionException {
-        if (attemptPlaceTrapsOpportunistically()) {
-            return;
-        }
+        attemptPlaceTrapsOpportunistically();
         Motion.treatDirtAsPassable = true;
         Motion.allowDigging = true;
 
@@ -370,10 +379,10 @@ public class RatSoldier {
             }
         }
         MapLocation best = exploreSamples.get(0);
-        int bestScore = 0;
+        double bestScore = Integer.MIN_VALUE;
         int numBest = 0;
         for (MapLocation sample : exploreSamples) {
-            int score = 0;
+            double score = 0;
             // weight farther from kings (yes its squared)
             for (int i = Comms.kingCount; --i >= 0;) {
                 score += EXPL_KING_DIST_WEIGHT * sample.distanceSquaredTo(Comms.kings[i]);
@@ -386,13 +395,16 @@ public class RatSoldier {
             for (int i = previousExploredLocations.size(); --i >= 0;) {
                 score += EXPL_HIST_DIST_WEIGHT * sample.distanceSquaredTo(previousExploredLocations.get(i));
             }
+            // OOF OPPONENTS (and make farther opponents worse)
+            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * G.vecMag(G.vecSub(G.me, sample));
             // weight exploring away from the center in our direction
             // this combats issues with rats only exploring the opposite side of the map
             MapLocation v = G.vecSub(sample, G.mapCenter);
-            // OOF OPPONENTS (and make farther opponents worse)
-            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * (int) Math.sqrt(G.me.distanceSquaredTo(sample));
-            // take projection of sample onto king (with minor fudge), exponentiate to scale like other weights
-            score += (int) (EXPL_INTERIOR_WEIGHT * Math.pow(G.vecComp(v, u), 2));
+            // take projection of sample onto king, exponentiate to scale like other weights
+            double comp = G.vecComp(v, u);
+            score += EXPL_INTERIOR_WEIGHT * comp * G.vecMag(v);
+            // encourage center control by nuking weights for far stuff
+            score -= EXPL_CENTER_WEIGHT * Math.sqrt(sample.distanceSquaredTo(G.mapCenter));
             // microMove moment
             if (score > bestScore) {
                 best = sample;
@@ -414,12 +426,13 @@ public class RatSoldier {
         // reduce explore ratio the more mines and kings we have
         // also try to explore if insufficent map area explored or unchecked predicted mines
         int randBound = EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING;
-        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 100.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
+        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 500.0 + 1) * (EXPL_EXPECTED_AREA_SCALE_BASE + G.mapArea * EXPL_EXPECTED_AREA_SCALE_MAP_AREA);
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
-        G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
-        if (random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE) {
+        G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea).append(' ');
+        boolean isExploreByConditions = random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE;
+        if (isExploreByConditions && (G.rc.getGlobalCheese() >= EXPL_LOW_CHEESE_THRESH || ZRandom.randInt(EXPL_LOW_CHEESE_CULL) == 0) && (G.getNumRats() >= EXPL_LOW_RATS_THRESH || ZRandom.randInt(EXPL_LOW_RATS_CULL) == 0)) {
             mode = Mode.EXPLORE;
             generateExploreTarget();
         } else {
@@ -474,34 +487,36 @@ public class RatSoldier {
 
     /* -------- ECONOMY (MINE + COLLECT) -------- */
 
-    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 5000; // OPTNET_PARAM
+    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 300; // OPTNET_PARAM
     // limit cheese before returning - increased if mine is "close" to king
-    public static final int ECON_CHEESE_THRESH = 20; // OPTNET_PARAM
+    public static final int ECON_CHEESE_THRESH = 20;
     // threshold for how many turns spent getting to the mine is considered "close"
     public static final int ECON_CHEESE_CLOSE_THRESH = 20;
     // bonus cheese threshold for every turn under the "close" threshold taken to get to mine
-    public static final int ECON_CHEESE_CLOSE_BONUS = 10;
+    public static final int ECON_CHEESE_CLOSE_BONUS = 5;
     // maximum number of turns for a mine to get preferred status
-    public static final int ECON_TURN_PREFERRED_THRESH = 4; // OPTNET_PARAM
+    public static final int ECON_TURN_PREFERRED_THRESH = 4;
     // limit time spent collecting with a hard cap
-    public static final int ECON_TURN_THRESH = 10; // OPTNET_PARAM
+    public static final int ECON_TURN_THRESH = 10;
     // if not picking preferred mine, avoid picking these mines
-    public static final int ECON_RECENT_MINE_SIZE = 5; // OPTNET_PARAM
+    public static final int ECON_RECENT_MINE_SIZE = 5;
     // visit fast mines more - smaller means stricter requirements to maintain preference
-    public static final int ECON_PREFERRED_MINE_SIZE = 3; // OPTNET_PARAM
+    public static final int ECON_PREFERRED_MINE_SIZE = 3;
+    // don't go to mines with lots of opponents
+    public static final int ECON_OPPONENT_THRESH = 999;
     // maximum time allowed to travel, based on distance to target
     public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
-    // hard cap on explore time is sqrt(map area) * this
+    // hard cap on travel time is sqrt(map area) * this
     public static final double ECON_TIME_LIMIT_CAP = 1.5;
     private static MapLocation econTarget = null;
     private static int econTravelTime = 0;
     private static int econTravelTimeLimit = 0;
     private static int econCollectTime = 0;
-    private static int econCheeseThreshold;
+    private static int econCheeseThreshold = 0;
     // the last few mines the bot has been to
-    private static ZRingBuffer<MapLocation> recentMines = new ZRingBuffer<>(ECON_RECENT_MINE_SIZE);
+    private static final ZRingBuffer<MapLocation> recentMines = new ZRingBuffer<>(ECON_RECENT_MINE_SIZE);
     // the last few mines the bot was able to collect cheese quickly at (polls on every cycle)
-    private static ZRingBuffer<MapLocation> preferredMines = new ZRingBuffer<>(ECON_PREFERRED_MINE_SIZE);
+    private static final ZRingBuffer<MapLocation> preferredMines = new ZRingBuffer<>(ECON_PREFERRED_MINE_SIZE);
 
     private static void checkEconMine() throws GameActionException {
         if (econTarget == null)
@@ -562,6 +577,8 @@ public class RatSoldier {
                 if (preferredMines.size() == preferredMines.capacity())
                     preferredMines.poll();
                 preferredMines.offer(econTarget);
+                if (ENABLE_INDICATORS)
+                    G.rc.setIndicatorLine(G.me, econTarget, mode.r, mode.g, mode.b);
             } else {
                 // still not fast enough
                 preferredMines.poll();
@@ -588,9 +605,7 @@ public class RatSoldier {
     }
 
     private static void runEconCollect() throws GameActionException {
-        if (attemptPlaceTrapsOpportunistically()) {
-            return;
-        }
+        attemptPlaceTrapsOpportunistically();
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
         Motion.allowDigging = true;
 
@@ -608,35 +623,65 @@ public class RatSoldier {
         } else {
             // spinny bot go wee
             // TODO: test what movement tactics are best for cheese
-            Motion.bugnavAround(econTarget, 4, 9, Motion.lookbackMicro);
+            Motion.bugnavAround(econTarget, 1, 4, Motion.lookbackMicro);
         }
     }
 
     private static void generateEconTarget() {
         econTarget = null;
         econTravelTime = 0;
+        ZIndexableLocationSet pool = new ZIndexableLocationSet();
         // go back to mines that we collected cheese quickly from last time
         if (preferredMines.size() > 0) {
-            econTarget = preferredMines.get(ZRandom.randInt(preferredMines.size()));
+            for (MapLocation l : preferredMines) {
+                pool.add(l);
+            }
+        }
+        if (pool.size() == 0) {
+            if (POI.cheeseMines.size() == 0) {
+                // NO CHEESE MINES???
+                return;
+            }
+            pool = POI.cheeseMines.clone();
+            // don't visit mines that have kings on top of them
+            MapLocation king;
+            for (int i = Comms.kingCount; --i >= 0;) {
+                king = Comms.kings[i];
+                pool.remove(king);
+                for (int j = 8; --j >= 0;) {
+                    pool.remove(king.add(G.DIRECTIONS[j]));
+                }
+            }
+            for (int i = G.allyKings.size(); --i >= 0;) {
+                king = G.allyKings.get(i).location;
+                pool.remove(king);
+                for (int j = 8; --j >= 0;) {
+                    pool.remove(king.add(G.DIRECTIONS[j]));
+                }
+            }
+            if (pool.size() == 0) {
+                // ok guess we explore since kings are on all the mines
+                return;
+            }
+            // visited mines don't strictly prevent visiting
+            for (MapLocation visited : recentMines) {
+                pool.remove(visited);
+            }
+            MapLocation loc;
+            for (int i = pool.size(); --i >= 0;) {
+                if (POI.getOpponentTrackingAtLocation(loc = pool.get(i)) > ECON_OPPONENT_THRESH) {
+                    pool.remove(loc);
+                }
+            }
+            if (pool.size() == 0) {
+                // oldest mine??
+                pool.add(recentMines.peekStart());
+            }
+        }
+        if (pool.size() > 0) {
+            econTarget = pool.get(ZRandom.randInt(pool.size()));
             econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
-            return;
         }
-        if (POI.cheeseMines.size() == 0) {
-            // NO CHEESE MINES???
-            return;
-        }
-        // pick mines we haven't gone to otherwise
-        ZIndexableLocationSet mines = POI.cheeseMines.clone();
-        for (MapLocation visited : recentMines) {
-            mines.remove(visited);
-        }
-        if (mines.size() == 0) {
-            // go to the oldest visited one then
-            econTarget = recentMines.peekStart();
-            return;
-        }
-        econTarget = mines.get(ZRandom.randInt(mines.size()));
-        econTravelTimeLimit = (int) Math.min((Math.sqrt(G.me.distanceSquaredTo(econTarget)) * ECON_TIME_LIMIT_DIST_MULT), Math.sqrt(G.mapArea) * ECON_TIME_LIMIT_CAP);
     }
 
     private static void setEconCheeseThreshold(int travelTime) {
@@ -647,7 +692,8 @@ public class RatSoldier {
     }
 
     private static boolean attemptPlaceTrapsOpportunistically() throws GameActionException {
-        if (G.rc.getNumberRatTraps() >= 20 || G.rc.getRawCheese() < 20 || !G.rc.isActionReady()) {
+        // only when we have excess cheese
+        if (G.rc.getNumberRatTraps() >= 20 || G.rc.getRawCheese() < 120 || !G.rc.isActionReady()) {
             return false;
         }
 
@@ -886,22 +932,20 @@ public class RatSoldier {
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);
-//        if (G.rc.getHealth() <= 50 && G.rc.getID() % 2 == 0 && G.allyRobots.length > 2) {
-//            runCombatThrow();
-//        }
+        // if (G.rc.getHealth() <= 50 && G.rc.getID() % 2 == 0 && G.allyRobots.length > 2) {
+        // runCombatThrow();
+        // }
         if (previousAttackTarget != null) {
             if (attackTarget.getRawCheeseAmount() == previousAttackTarget.getRawCheeseAmount() - 20 && G.isInVisionConeOf(attackTarget)) {
-                Motion.fuzzyMove(toTarget.opposite());
+                Motion.move(toTarget.opposite());
                 return;
             }
         }
         if (G.opponentRobots.length >= 3 && G.getChebyshevDistance(kingLocation, targetLoc) > 6 && G.getChebyshevDistance(G.me, targetLoc) > 2) {
-            if (G.rc.getRawCheese() >= 20 || G.opponentRobots.length >= 5) {
-                if (G.rc.canPlaceRatTrap(G.me.add(G.rc.getDirection()))) {
+            if (G.rc.getRawCheese() >= 40) {
                 G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
-                }
             }
-//            Motion.fuzzyMove(G.me.directionTo(kingLocation));
+            // Motion.fuzzyMove(G.me.directionTo(kingLocation));
             Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
         }
 
@@ -928,9 +972,9 @@ public class RatSoldier {
                     G.rc.placeRatTrap(G.me.add(toTarget));
                 }
             } else {
-                Motion.lookbackPriorityTarget = targetLoc;
+                Motion.lookbackRequiredTarget = targetLoc;
                 Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
-                Motion.lookbackPriorityTarget = null;
+                Motion.lookbackRequiredTarget = null;
             }
             return;
         }
@@ -960,7 +1004,6 @@ public class RatSoldier {
             if (G.getChebyshevDistance(G.me, targetLoc) > 2) {
                 if (attackTarget.getHealth() - 10 > G.rc.getHealth() && (G.rc.getRawCheese() < 20 || !G.rc.isActionReady())) {
                     Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
-                    Motion.fuzzyMove(targetLoc.directionTo(G.me));
                 } else {
                     if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
                         if (G.rc.getHealth() >= attackTarget.getHealth() - 40 && G.rc.isActionReady() || !G.isInVisionConeOf(attackTarget)) {
@@ -1234,8 +1277,8 @@ public class RatSoldier {
                 if (G.getChebyshevDistance(G.me, attackTarget.getLocation()) <= 2) {
                     Motion.fuzzyMove(G.me.directionTo(attackTarget.getLocation()).opposite());
                 }
-                return;
             }
+            return;
         }
         // I will assume the rat is already being carried.
 
@@ -1473,17 +1516,20 @@ public class RatSoldier {
                 int minDist = Integer.MAX_VALUE;
                 MapLocation closestBody = null;
                 for (MapLocation body : catBody) {
-//                    minDist = Math.min(G.getChebyshevDistance(body, G.me), minDist);
+                    // minDist = Math.min(G.getChebyshevDistance(body, G.me), minDist);
                     if (minDist > G.getChebyshevDistance(body, G.me)) {
                         closestBody = body;
                         minDist = G.getChebyshevDistance(body, G.me);
                     }
                     for (Direction dir : G.ALL_DIRECTIONS) {
-//                        G.indicatorString.append("T").append(body.add(dir)).append(" ");
-                        G.setIndicatorDotSafe(body.add(dir), mode.r, mode.g, mode.b);
-                        G.setIndicatorDotSafe(G.me, mode.r, mode.g, mode.b);
+                        G.indicatorString.append("T").append(body.add(dir)).append(" ");
+                        if (ENABLE_CAT_MICRO_INDICATORS) {
+                            G.setIndicatorDotSafe(body.add(dir), mode.r, mode.g, mode.b);
+                            G.setIndicatorDotSafe(G.me, mode.r, mode.g, mode.b);
+                        }
                         if (G.rc.canPlaceCatTrap(body.add(dir))) {
-                            G.setIndicatorLineClamped(G.me, body.add(dir), mode.r, mode.g, mode.b);
+                            if (ENABLE_CAT_MICRO_INDICATORS)
+                                G.setIndicatorLineClamped(G.me, body.add(dir), mode.r, mode.g, mode.b);
                             G.rc.placeCatTrap(body.add(dir));
                         }
                     }
@@ -1497,11 +1543,13 @@ public class RatSoldier {
                     Motion.fuzzyMove(G.me.directionTo(catLoc).opposite());
                 }
 
-                G.setIndicatorLineClamped(G.me, closestBody, mode.r, mode.g, mode.b);
+                if (ENABLE_CAT_MICRO_INDICATORS)
+                    G.setIndicatorLineClamped(G.me, closestBody, mode.r, mode.g, mode.b);
 
                 if (G.rc.isActionReady()) {
                     for (Direction dir : G.ALL_DIRECTIONS) {
-                        G.setIndicatorLineClamped(G.me, closestBody.add(dir), mode.r, mode.g, mode.b);
+                        if (ENABLE_CAT_MICRO_INDICATORS)
+                            G.setIndicatorLineClamped(G.me, closestBody.add(dir), mode.r, mode.g, mode.b);
                         if (G.rc.canPlaceCatTrap(closestBody.add(dir))) {
                             G.rc.placeCatTrap(closestBody.add(dir));
                             break;
@@ -1516,7 +1564,7 @@ public class RatSoldier {
                 Direction dirToMe = cat.getLocation().directionTo(G.me);
                 Motion.turn(dirToMe.opposite());
                 int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-                if (ENABLE_INDICATORS)
+                if (ENABLE_CAT_MICRO_INDICATORS)
                     G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
                 if (angle > 2 && angle < 6 && G.rc.canAttack(attackLoc)) { // cat is facing away
                     G.rc.attack(attackLoc);
@@ -1563,6 +1611,46 @@ public class RatSoldier {
         }
     }
 
+    /* -------- DEFENSE -------- */
+
+    // bots override movement to move back towards king if it's close by and in distress
+    public static final int DEFENSE_RESPONSE_DIST_SQ = 100;
+    private static int defendKing = -1;
+
+    private static void checkDefendConditions() throws GameActionException {
+        // override movement if a neraby king is in danger (hopefully they end up in combat)
+        defendKing = -1;
+        for (int i = -1; ++i < Comms.kingDistressed.length;) {
+            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) <= DEFENSE_RESPONSE_DIST_SQ) {
+                defendKing = i;
+                mode = Mode.DEFEND;
+                break;
+            }
+        }
+    }
+
+    private static void checkDefend() throws GameActionException {
+        if (defendKing == -1 || defendKing >= Comms.kingCount) {
+            defendKing = -1;
+            resetToExploreOrEcon();
+        }
+    }
+
+    private static void runDefend() throws GameActionException {
+        if (defendKing != -1) {
+            MapLocation target = Comms.kings[defendKing];
+            if (G.me.distanceSquaredTo(target) < 12) {
+                // if we're this close we should see the king, or it's the closest king anyway
+                target = kingLocation;
+            }
+            Motion.lookbackPriorityTarget = target;
+            Motion.bugnavTowards(target, Motion.lookbackMicro);
+            Motion.lookbackPriorityTarget = null;
+            if (ENABLE_INDICATORS)
+                G.setIndicatorLineSafe(G.me, target, 255, 0, 255);
+        }
+    }
+
     /* -------- KING CREATION -------- */
 
     public static final int NEW_KING_DROP_CHEESE_RATE = 100; // OPTNET_PARAM
@@ -1605,10 +1693,20 @@ public class RatSoldier {
                 case ECON_COLLECT:
                 case RETURN_KING:
                 case COMBAT:
+                case DEFEND:
                 case CREATE_KING:
                     // these can't be interrupted at all
                     break;
             }
+        }
+        // if we got pulled out of king creation mode we reset
+        if (mode != Mode.CREATE_KING && newKingTarget != null) {
+            newKingTarget = null;
+            lastArrayNewKingTarget = null;
+            newKingTargetObstructed = false;
+            foundKingNucleus = false;
+            isKingNucleus = false;
+            G.indicatorString.append("KING_RESET ");
         }
     }
 
@@ -1623,14 +1721,15 @@ public class RatSoldier {
             resetToExploreOrEcon();
             return;
         }
+        // reset if changed
         MapLocation target = new MapLocation(newKingBroadcastX & 0b111111, newKingBroadcastY);
         if (newKingTarget == null || !target.equals(lastArrayNewKingTarget)) {
             newKingTarget = target;
             newKingTargetObstructed = false;
             foundKingNucleus = false;
             isKingNucleus = false;
-            nucleusSearchCooldown = 6; // prevent previous nuclei squeaks from being processed
-            G.indicatorString.append("LOC_RESET ");
+            nucleusSearchCooldown = 2; // prevent previous nuclei squeaks from being processed
+            G.indicatorString.append("KING_LOC_RESET ");
         }
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;
@@ -1647,6 +1746,13 @@ public class RatSoldier {
             newKingTarget = G.getClosest(Comms.nearbyKingNuclei.getKeys());
             foundKingNucleus = true;
             G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(' ');
+        }
+        if (isKingNucleus && Comms.nearbyKingNuclei.size() > 2 && ZRandom.randInt(4) == 0) {
+            // aggressively cull the number of nuclei
+            isKingNucleus = false;
+            foundKingNucleus = false;
+            nucleusSearchCooldown = 2;
+            G.indicatorString.append("CULL_NUCLEUS ");
         }
         if (isKingNucleus) {
             // isKingNucleus not necessarily already on the target
