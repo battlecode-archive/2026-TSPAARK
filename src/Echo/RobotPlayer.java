@@ -39,7 +39,7 @@ public class RobotPlayer {
                                 // they can re-enter rush mode and obliterate the king with hyper-aggressiveness
                                 // on small maps we delay the rush to let the opponent bots disperse a bit so we can get
                                 // a combat advantage when we reach the king
-                                if (isRush && (G.getChebyshevDistance(G.spawn, initialRushTarget) > 10 || G.round > 10))
+                                if (isRush && (G.getChebyshevDistance(G.spawn, initialRushTarget) > 10 || G.round > 5))
                                     RatSoldierRush.run();
                                 else
                                     RatSoldier.run();

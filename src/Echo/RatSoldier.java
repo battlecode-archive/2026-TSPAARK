@@ -314,9 +314,7 @@ public class RatSoldier {
     }
 
     private static void runExplore() throws GameActionException {
-        if (attemptPlaceTrapsOpportunistically()) {
-            return;
-        }
+        attemptPlaceTrapsOpportunistically();
         Motion.treatDirtAsPassable = true;
         Motion.allowDigging = true;
 
@@ -594,9 +592,7 @@ public class RatSoldier {
     }
 
     private static void runEconCollect() throws GameActionException {
-        if (attemptPlaceTrapsOpportunistically()) {
-            return;
-        }
+        attemptPlaceTrapsOpportunistically();
         Motion.treatDirtAsPassable = G.rc.getAllCheese() > ECON_PASS_DIRT_CHEESE_THRESH;
         Motion.allowDigging = true;
 
@@ -678,7 +674,8 @@ public class RatSoldier {
     }
 
     private static boolean attemptPlaceTrapsOpportunistically() throws GameActionException {
-        if (G.rc.getNumberRatTraps() >= 20 || G.rc.getRawCheese() < 20 || !G.rc.isActionReady()) {
+        // only when we have excess cheese
+        if (G.rc.getNumberRatTraps() >= 20 || G.rc.getRawCheese() < 120 || !G.rc.isActionReady()) {
             return false;
         }
 
@@ -740,17 +737,6 @@ public class RatSoldier {
             G.setIndicatorLineClamped(G.me, kingLocation, mode.r, mode.g, mode.b);
         }
     }
-
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
-    // DO NOT TOUCH DELTA WILL UPDATE THESE
 
     /* -------- COMBAT (RATS) -------- */
 
@@ -1221,6 +1207,11 @@ public class RatSoldier {
 
     private static void doThrowMicro() throws GameActionException {
         if (!G.rc.isActionReady()) {
+            if (attackTarget != null) {
+                if (G.getChebyshevDistance(G.me, attackTarget.getLocation()) <= 2) {
+                    Motion.fuzzyMove(G.me.directionTo(attackTarget.getLocation()).opposite());
+                }
+            }
             return;
         }
         // I will assume the rat is already being carried.

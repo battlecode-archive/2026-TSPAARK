@@ -90,26 +90,6 @@ public class RatKing {
     public static final int SPAWNING_LARGE_MAP_THRESH = 1600;
     public static final int SPAWNING_LARGE_MAP_BONUS = 4;
     private static int targetRatCount;
-    private static int initialRatsSpawned = 0;
-    private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
-    private static final MapLocation[] spawnLocations = new MapLocation[] {
-            new MapLocation(-1, -2),
-            new MapLocation(1, -2),
-            new MapLocation(-1, 2),
-            new MapLocation(1, 2),
-            new MapLocation(-2, -1),
-            new MapLocation(-2, 1),
-            new MapLocation(2, -1),
-            new MapLocation(2, 1),
-            new MapLocation(-2, -2),
-            new MapLocation(2, -2),
-            new MapLocation(-2, 2),
-            new MapLocation(2, 2),
-            new MapLocation(0, -2),
-            new MapLocation(0, 2),
-            new MapLocation(-2, 0),
-            new MapLocation(2, 0),
-    };
     // set this for the king to broadcast OH SHIT IM DYING AAAAAA
     private static boolean isEndangered = false;
 
@@ -811,6 +791,28 @@ public class RatKing {
 
     /* -------- POST -------- */
 
+    private static int rushRatsSpawned = 0;
+    private static int initialRatsSpawned = 0;
+    private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
+    private static final MapLocation[] spawnLocations = new MapLocation[] {
+            new MapLocation(-1, -2),
+            new MapLocation(1, -2),
+            new MapLocation(-1, 2),
+            new MapLocation(1, 2),
+            new MapLocation(-2, -1),
+            new MapLocation(-2, 1),
+            new MapLocation(2, -1),
+            new MapLocation(2, 1),
+            new MapLocation(-2, -2),
+            new MapLocation(2, -2),
+            new MapLocation(-2, 2),
+            new MapLocation(2, 2),
+            new MapLocation(0, -2),
+            new MapLocation(0, 2),
+            new MapLocation(-2, 0),
+            new MapLocation(2, 0),
+    };
+
     private static void runPost() throws GameActionException {
         spawnRats();
         tryPickupCheese();
@@ -841,7 +843,7 @@ public class RatKing {
         // special rush rat spam
         MapLocation rotationalEnemySpawn = POI.getSymmetricalLocation(G.spawn, 2);
         // spam rats as much as possible until rush called off
-        if (G.rc.isActionReady() && G.rc.getRoundNum() <= RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD)) {
+        if (G.rc.isActionReady() && G.round <= RatSoldierRush.RUSH_ROUND_THRESHOLD && rushRatsSpawned < RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD)) {
             MapLocation bestLoc = null, loc;
             int bestDist = 9999;
             for (int i = spawnLocations.length; --i >= 0;) {
@@ -856,6 +858,7 @@ public class RatKing {
             }
             if (bestLoc != null) {
                 G.rc.buildRat(bestLoc);
+                rushRatsSpawned++;
                 return;
             }
         }
