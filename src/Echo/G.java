@@ -324,15 +324,15 @@ public class G {
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
-                cheeseRate = G.rc.getAllCheese();
+                cheeseRate = G.rc.getGlobalCheese();
             }
             case 20 -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.poll();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                cheeseRate = G.rc.getGlobalCheese() - cheeseHistory.poll();
+                cheeseHistory.offer(G.rc.getGlobalCheese());
             }
             default -> {
-                cheeseRate = G.rc.getAllCheese() - cheeseHistory.peekStart();
-                cheeseHistory.offer(G.rc.getAllCheese());
+                cheeseRate = G.rc.getGlobalCheese() - cheeseHistory.peekStart();
+                cheeseHistory.offer(G.rc.getGlobalCheese());
             }
         }
         avgCheeseRate = 0.8 * avgCheeseRate + 0.2 * cheeseRate;

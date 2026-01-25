@@ -242,7 +242,7 @@ public class RatSoldier {
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
     // randomly put bot in explore, more random = lower chance
     public static final int EXPL_RANDOM_BASE = 1;
-    public static final int EXPL_RANDOM_MINE = 1;
+    public static final int EXPL_RANDOM_MINE = 2;
     public static final int EXPL_RANDOM_KING = 10;
     // weights for exploration targets
     public static final int EXPL_KING_DIST_WEIGHT = 20;
@@ -1607,7 +1607,7 @@ public class RatSoldier {
             newKingTargetObstructed = false;
             foundKingNucleus = false;
             isKingNucleus = false;
-            nucleusSearchCooldown = 6; // prevent previous nuclei squeaks from being processed
+            nucleusSearchCooldown = 2; // prevent previous nuclei squeaks from being processed
             G.indicatorString.append("KING_LOC_RESET ");
         }
         lastArrayNewKingTarget = target;
@@ -1625,6 +1625,13 @@ public class RatSoldier {
             newKingTarget = G.getClosest(Comms.nearbyKingNuclei.getKeys());
             foundKingNucleus = true;
             G.indicatorString.append("NUCLEUS=").append(newKingTarget).append(' ');
+        }
+        if (isKingNucleus && Comms.nearbyKingNuclei.size() > 2 && ZRandom.randInt(4) == 0) {
+            // aggressively cull the number of nuclei
+            isKingNucleus = false;
+            foundKingNucleus = false;
+            nucleusSearchCooldown = 2;
+            G.indicatorString.append("CULL_NUCLEUS ");
         }
         if (isKingNucleus) {
             // isKingNucleus not necessarily already on the target
