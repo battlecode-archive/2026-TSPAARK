@@ -235,8 +235,9 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
-    // expect to have explored log(x/500+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.5;
+    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map over time
+    public static final double EXPL_EXPECTED_AREA_SCALE_BASE = 0.15;
+    public static final double EXPL_EXPECTED_AREA_SCALE_MAP_AREA = 0.0001;
     // random chance that allows criteria to put the rat in explore mode (0-100)
     public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 10;
@@ -419,7 +420,8 @@ public class RatSoldier {
         // reduce explore ratio the more mines and kings we have
         // also try to explore if insufficent map area explored or unchecked predicted mines
         int randBound = EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING;
-        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 500.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
+        System.out.println(EXPL_EXPECTED_AREA_SCALE_BASE + G.mapArea * EXPL_EXPECTED_AREA_SCALE_MAP_AREA);
+        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 500.0 + 1) * (EXPL_EXPECTED_AREA_SCALE_BASE + G.mapArea * EXPL_EXPECTED_AREA_SCALE_MAP_AREA);
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
@@ -503,7 +505,7 @@ public class RatSoldier {
     private static int econTravelTime = 0;
     private static int econTravelTimeLimit = 0;
     private static int econCollectTime = 0;
-    private static int econCheeseThreshold;
+    private static int econCheeseThreshold = 0;
     // the last few mines the bot has been to
     private static ZRingBuffer<MapLocation> recentMines = new ZRingBuffer<>(ECON_RECENT_MINE_SIZE);
     // the last few mines the bot was able to collect cheese quickly at (polls on every cycle)
@@ -635,6 +637,14 @@ public class RatSoldier {
         ZIndexableLocationSet mines = POI.cheeseMines.clone();
         for (MapLocation visited : recentMines) {
             mines.remove(visited);
+        }
+        // don't visit mines that have kings on top of them
+        for (int i = mines.size(); --i >= 0;) {
+            for (int j = Comms.kingCount; --j >= 0;) {
+                if (G.getChebyshevDistance(mines.get(i), Comms.kings[j]) <= 2) {
+                    mines.remove(mines.get(i));
+                }
+            }
         }
         if (mines.size() == 0) {
             // go to the oldest visited one then
@@ -1585,7 +1595,7 @@ public class RatSoldier {
             }
         }
         // if we got pulled out of king creation mode we reset
-        if (mode != Mode.CREATE_KING) {
+        if (mode != Mode.CREATE_KING && newKingTarget != null) {
             newKingTarget = null;
             lastArrayNewKingTarget = null;
             newKingTargetObstructed = false;

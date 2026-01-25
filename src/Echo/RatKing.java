@@ -194,9 +194,9 @@ public class RatKing {
         } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
             targetRatCount = 12 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
             targetRatCount += POI.cheeseMines.size() * MINE_BONUS_RATIO;
-            // king count is also good indicator of economy health
-            targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
         }
+        // king count is also good indicator of economy health
+        targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
 
         runComms();
 
