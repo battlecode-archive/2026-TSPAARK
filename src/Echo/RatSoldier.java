@@ -251,6 +251,7 @@ public class RatSoldier {
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
     public static final int EXPL_INTERIOR_WEIGHT = 50;
+    public static final int EXPL_CENTER_WEIGHT = 30;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
     public static final int EXPL_OPP_PENALTY = 100;
     // maximum time allowed to explore, based on distance to explore target
@@ -370,7 +371,7 @@ public class RatSoldier {
             }
         }
         MapLocation best = exploreSamples.get(0);
-        double bestScore = 0;
+        double bestScore = Integer.MIN_VALUE;
         int numBest = 0;
         for (MapLocation sample : exploreSamples) {
             double score = 0;
@@ -394,6 +395,8 @@ public class RatSoldier {
             // take projection of sample onto king, exponentiate to scale like other weights
             double comp = G.vecComp(v, u);
             score += EXPL_INTERIOR_WEIGHT * comp * G.vecMag(v);
+            // encourage center control by nuking weights for far stuff
+            score -= EXPL_CENTER_WEIGHT * Math.sqrt(sample.distanceSquaredTo(G.mapCenter));
             // microMove moment
             if (score > bestScore) {
                 best = sample;
