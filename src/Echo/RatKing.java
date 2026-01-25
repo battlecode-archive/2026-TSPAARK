@@ -115,7 +115,7 @@ public class RatKing {
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
     public static final int KING_CREATE_MIN_CHEESE = 500;
-    public static final int KING_CREATE_MIN_CHEESE_RATE = 10;
+    public static final int KING_CREATE_MIN_CHEESE_RATE = 50;
     public static final int KING_CREATE_MIN_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
@@ -125,8 +125,8 @@ public class RatKing {
     public static final double KING_CREATE_INTERIOR_WEIGHT = 2.0;
     public static final int KING_CREATE_OPP_BONUS_THRESH = 1;
     public static final double KING_CREATE_OPP_BONUS = 10;
-    public static final int KING_CREATE_OPP_PENALTY_THRESH = 16;
-    public static final double KING_CREATE_OPP_PENALTY = 80;
+    public static final int KING_CREATE_OPP_PENALTY_THRESH = 8;
+    public static final double KING_CREATE_OPP_PENALTY = 120;
     public static final int KING_CREATE_EXCESSIVE_CHEESE_THRESH = 3000;
     private static final ZIndexableLocationSet mineSamples = new ZIndexableLocationSet(KING_CREATE_SAMPLE_SIZE);
     private static final double[] mineSampleScores = new double[KING_CREATE_SAMPLE_SIZE];
