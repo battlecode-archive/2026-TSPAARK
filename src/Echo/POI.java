@@ -141,12 +141,6 @@ public class POI {
         opponentSectors[r] = Math.max(0, opponentSectors[r++] - OPPONENT_SECTOR_DECAY_RATE);
 
         if (ENABLE_INDICATORS) {
-            for (MapLocation mine : cheeseMines) {
-                G.rc.setIndicatorDot(mine, 0, 180, 255);
-            }
-            for (MapLocation mine : newCheeseMineQueue) {
-                G.rc.setIndicatorDot(mine, 0, 255, 180);
-            }
             // predictedCheeseMines should be empty if their symmetry is false
             for (MapLocation mine : predictedCheeseMines[0]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTH), 255, 120, 0);
@@ -159,6 +153,12 @@ public class POI {
             for (MapLocation mine : predictedCheeseMines[2]) {
                 G.setIndicatorLineClamped(mine, mine.add(Direction.NORTHEAST), 255, 120, 0);
                 G.setIndicatorDotSafe(mine, 240, 180, 0);
+            }
+            for (MapLocation mine : cheeseMines) {
+                G.rc.setIndicatorDot(mine, 0, 180, 255);
+            }
+            for (MapLocation mine : newCheeseMineQueue) {
+                G.rc.setIndicatorDot(mine, 0, 255, 180);
             }
             if (ENABLE_SECTOR_STRINGS) {
                 G.indicatorString.append("SEC=[");

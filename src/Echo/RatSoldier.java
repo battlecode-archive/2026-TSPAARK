@@ -235,8 +235,8 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
-    // expect to have explored log(x/100+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.2;
+    // expect to have explored log(x/500+1) * scale proportion of the map over time
+    public static final double EXPL_EXPECTED_AREA_SCALE = 0.5;
     // random chance that allows criteria to put the rat in explore mode (0-100)
     public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 10;
@@ -419,7 +419,7 @@ public class RatSoldier {
         // reduce explore ratio the more mines and kings we have
         // also try to explore if insufficent map area explored or unchecked predicted mines
         int randBound = EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING;
-        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 100.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
+        double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 500.0 + 1) * EXPL_EXPECTED_AREA_SCALE;
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());

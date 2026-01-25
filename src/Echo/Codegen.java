@@ -32,7 +32,7 @@ import battlecode.common.*;
 // NEVER FORMAT THIS FILE ITS GOING TO BE SO BAD
 public class Codegen {
     public static void updateMap() throws GameActionException {
-        if (G.rc.getType() == UnitType.RAT_KING && G.round > G.roundSpawned) {
+        if (G.rc.getType() == UnitType.RAT_KING && G.round > G.roundSpawned + 1) {
             MapLocation loc; MapInfo info; 
             if (G.rc.canSenseLocation(loc = G.me.translate(-5, 0))) {
                 G.mapData[loc.y * G.mapWidth + loc.x] = info = G.rc.senseMapInfo(loc);
