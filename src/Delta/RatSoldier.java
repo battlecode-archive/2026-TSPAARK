@@ -48,6 +48,10 @@ public class RatSoldier {
          */
         COMBAT(255, 0, 0, "ATK"), // red
         /**
+         * Move to a location squeaked by a friendly rat in combat.
+         */
+        GOTO_SQUEAKED_TARGET(255, 165, 0, "GOTO_SQ"), // orange
+        /**
          * Attack a cat when it's facing away
          */
         COMBAT_CAT(255, 0, 200, "ATK_C"), // scarlet
@@ -98,6 +102,7 @@ public class RatSoldier {
             case ECON_COLLECT -> checkEconCollect();
             case RETURN_KING -> checkReturnKing();
             case RETURN_KING_DUAL_MINE -> checkReturnKingDualMine();
+            case GOTO_SQUEAKED_TARGET -> checkGotoSqueakedTarget();
             case COMBAT -> checkCombat();
             case COMBAT_CAT -> checkCombatCat();
             case BAIT_CAT -> checkBaitCat();
@@ -113,6 +118,7 @@ public class RatSoldier {
             case ECON_COLLECT -> runEconCollect();
             case RETURN_KING -> runReturnKing();
             case RETURN_KING_DUAL_MINE -> runReturnKingDualMine();
+            case GOTO_SQUEAKED_TARGET -> runGotoSqueakedTarget();
             case COMBAT -> runCombat();
             case COMBAT_CAT -> runCombatCat();
             case BAIT_CAT -> runBaitCat();
@@ -175,6 +181,10 @@ public class RatSoldier {
             mode = Mode.RETURN_KING;
         }
         runComms();
+
+        if (mode != Mode.COMBAT && Comms.inCombatTarget != null) {
+            mode = Mode.GOTO_SQUEAKED_TARGET;
+        }
 
         checkReturnKingDualMineConditions();
         checkBaitCatConditions();
@@ -742,6 +752,38 @@ public class RatSoldier {
         }
     }
 
+    /* -------- GOTO SQUEAKED TARGET -------- */
+
+    private static void checkGotoSqueakedTarget() throws GameActionException {
+        if (Comms.inCombatTarget == null) {
+            mode = Mode.EXPLORE;
+            checkExplore();
+            return;
+        }
+        if (G.opponentRobots.length > 0) {
+            mode = Mode.COMBAT;
+            checkCombat();
+            return;
+        }
+        if (G.me.distanceSquaredTo(Comms.inCombatTarget) <= 2) {
+            mode = Mode.EXPLORE;
+            checkExplore();
+            return;
+        }
+
+        Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
+    }
+
+    private static void runGotoSqueakedTarget() throws GameActionException {
+        if (Comms.inCombatTarget != null) {
+            Motion.bugnavTowards(Comms.inCombatTarget, Motion.lookbackMicro);
+            if (ENABLE_INDICATORS) {
+                G.setIndicatorLineClamped(G.me, Comms.inCombatTarget, mode.r, mode.g, mode.b);
+            }
+        }
+    }
+
     /* -------- COMBAT (RATS) -------- */
 
     private static RobotInfo attackTarget = null;
@@ -855,6 +897,9 @@ public class RatSoldier {
     }
 
     private static void runCombat() throws GameActionException {
+        if (Comms.canSqueak() && attackTarget != null) {
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.IN_COMBAT_TARGET, Comms.packLocation12(attackTarget.getLocation())));
+        }
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);

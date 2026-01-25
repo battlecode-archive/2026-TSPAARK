@@ -46,9 +46,13 @@ public class RatSoldier {
         RETURN_KING(255, 255, 0, "RET"), // yellow
         /**
          * Fighting. Idk it has micro and things and it's complicated. Also overrides POI squeaks to give
-         * allied rats greater situational awareness.
+         * greater situational awareness.
          */
         COMBAT(255, 0, 0, "ATK"), // red
+        /**
+         * Move to a location squeaked by a friendly rat in combat.
+         */
+        GOTO_SQUEAKED_TARGET(255, 165, 0, "GOTO_SQ"), // orange
         /**
          * Attack a cat when it's doing its waypoints. Follows the cat and attacks it until it starts
          * turning when it reaches a waypoint.
@@ -90,6 +94,7 @@ public class RatSoldier {
             case ECON_MINE -> checkEconMine();
             case ECON_COLLECT -> checkEconCollect();
             case RETURN_KING -> checkReturnKing();
+            case GOTO_SQUEAKED_TARGET -> checkGotoSqueakedTarget();
             case COMBAT -> checkCombat();
             case COMBAT_CAT -> checkCombatCat();
             case CREATE_KING -> checkCreateKing();
@@ -103,6 +108,7 @@ public class RatSoldier {
             case ECON_MINE -> runEconMine();
             case ECON_COLLECT -> runEconCollect();
             case RETURN_KING -> runReturnKing();
+            case GOTO_SQUEAKED_TARGET -> runGotoSqueakedTarget();
             case COMBAT -> runCombat();
             case COMBAT_CAT -> runCombatCat();
             case CREATE_KING -> runCreateKing();
@@ -163,6 +169,9 @@ public class RatSoldier {
 
         // reverse priority
         Mode now = mode;
+        if (mode != Mode.COMBAT && Comms.inCombatTarget != null) {
+            mode = Mode.GOTO_SQUEAKED_TARGET;
+        }
         checkCreateKingConditions();
         checkCombatCatConditions();
         checkCombatConditions();
@@ -701,6 +710,40 @@ public class RatSoldier {
         }
     }
 
+    /* -------- GOTO SQUEAKED TARGET -------- */
+
+    private static void checkGotoSqueakedTarget() throws GameActionException {
+        if (Comms.inCombatTarget == null) {
+            mode = Mode.EXPLORE;
+            if (exploreTarget == null)
+                generateExploreTarget();
+            return;
+        }
+        if (G.opponentRobots.length > 0) {
+            mode = Mode.COMBAT;
+            checkCombat();
+            return;
+        }
+        if (G.me.distanceSquaredTo(Comms.inCombatTarget) <= 2) {
+            mode = Mode.EXPLORE;
+            if (exploreTarget == null)
+                generateExploreTarget();
+            return;
+        }
+
+        Motion.treatDirtAsPassable = true;
+        Motion.allowDigging = true;
+    }
+
+    private static void runGotoSqueakedTarget() throws GameActionException {
+        if (Comms.inCombatTarget != null) {
+            Motion.bugnavTowards(Comms.inCombatTarget, Motion.lookbackMicro);
+            if (ENABLE_INDICATORS) {
+                G.setIndicatorLineClamped(G.me, Comms.inCombatTarget, mode.r, mode.g, mode.b);
+            }
+        }
+    }
+
     // DO NOT TOUCH DELTA WILL UPDATE THESE
     // DO NOT TOUCH DELTA WILL UPDATE THESE
     // DO NOT TOUCH DELTA WILL UPDATE THESE
@@ -837,6 +880,9 @@ public class RatSoldier {
     }
 
     private static void runCombat() throws GameActionException {
+        if (Comms.canSqueak() && attackTarget != null) {
+            Comms.squeak(Comms.constructMessage(Comms.MessageType.IN_COMBAT_TARGET, Comms.packLocation12(attackTarget.getLocation())));
+        }
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);

@@ -19,6 +19,8 @@ public class Comms {
         public static final int CARRIED = 4;
         /** Broadcast the opponent king location when found during a rush */
         public static final int OPPONENT_KING_LOCATION = 5;
+        /** For units to broadcast the location of the opponent they are fighting */
+        public static final int IN_COMBAT_TARGET = 6;
     }
 
     public static class ArrayLocation {
@@ -65,6 +67,7 @@ public class Comms {
     public static int kingCount = 0;
     public static Message[] squeaks;
     final static public ZLocationSet nearbyKingNuclei = new ZLocationSet();
+    public static MapLocation inCombatTarget = null;
 
     // avoid double-reading squeaks
     private static final StringBuilder processedSqueaks = new StringBuilder();
@@ -73,6 +76,7 @@ public class Comms {
     public static int heardSqueaks = 0;
 
     public static void updateTurn() throws GameActionException {
+        inCombatTarget = null;
         squeakCount = 0;
         final boolean isBabyRat = G.rc.getType() == UnitType.BABY_RAT;
 
@@ -189,6 +193,9 @@ public class Comms {
                         MapLocation opponentKingLoc = unpackLocation12(extractMessageData(message));
                         RatSoldierRush.rushTarget = opponentKingLoc;
                         RatSoldierRush.kingFound = true;
+                    }
+                    case MessageType.IN_COMBAT_TARGET -> {
+                        inCombatTarget = unpackLocation12(extractMessageData(message));
                     }
                 }
                 if (ENABLE_SQUEAK_SOURCE_INDICATORS) {
