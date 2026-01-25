@@ -653,14 +653,13 @@ public class RatSoldier {
                 // ok guess we explore since kings are on all the mines
                 return;
             }
-            // pick mines we haven't gone to otherwise
+            // visited mines don't strictly prevent visiting
             for (MapLocation visited : recentMines) {
                 pool.remove(visited);
             }
             if (pool.size() == 0) {
                 // oldest mine??
                 pool.add(recentMines.peekStart());
-                return;
             }
         }
         if (pool.size() > 0) {

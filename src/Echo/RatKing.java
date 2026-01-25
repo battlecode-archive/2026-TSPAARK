@@ -114,19 +114,22 @@ public class RatKing {
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
+    public static final int KING_CREATE_MIN_MINES = 4;
+    public static final int KING_CREATE_MIN_MINES_SCALE = 2;
     public static final int KING_CREATE_MIN_CHEESE = 500;
-    public static final int KING_CREATE_MIN_CHEESE_RATE = 50;
+    public static final int KING_CREATE_MIN_CHEESE_RATE = 30;
     public static final int KING_CREATE_MIN_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
-    public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
-    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
+    public static final double KING_CREATE_EXISTING_KING_WEIGHT = 0.5;
+    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 10;
     public static final double KING_CREATE_MINE_WEIGHT = 4.0;
     public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 20;
-    public static final double KING_CREATE_INTERIOR_WEIGHT = 2.0;
+    public static final double KING_CREATE_INTERIOR_WEIGHT = 3.0;
     public static final int KING_CREATE_OPP_BONUS_THRESH = 1;
-    public static final double KING_CREATE_OPP_BONUS = 10;
+    public static final double KING_CREATE_OPP_BONUS = 10.0;
     public static final int KING_CREATE_OPP_PENALTY_THRESH = 8;
-    public static final double KING_CREATE_OPP_PENALTY = 120;
+    public static final double KING_CREATE_OPP_PENALTY = 200.0;
+    public static final double KING_CREATE_MIN_SCORE = 10;
     public static final int KING_CREATE_EXCESSIVE_CHEESE_THRESH = 3000;
     private static final ZIndexableLocationSet mineSamples = new ZIndexableLocationSet(KING_CREATE_SAMPLE_SIZE);
     private static final double[] mineSampleScores = new double[KING_CREATE_SAMPLE_SIZE];
@@ -263,7 +266,9 @@ public class RatKing {
         if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && canCreateNewKing) {
             // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
-                if (G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_MIN_CHEESE_SCALE && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
+                boolean sufficientCheese = G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_MIN_CHEESE_SCALE;
+                boolean sufficientMines = POI.cheeseMines.size() > KING_CREATE_MIN_MINES + Comms.kingCount * KING_CREATE_MIN_MINES_SCALE;
+                if (sufficientCheese && sufficientMines && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
                     // pick the highest-scoring mine (default 0 shouldn't have errors? )
                     MapLocation best = mineSamples.get(0);
                     double bestScore = mineSampleScores[0];
@@ -275,7 +280,7 @@ public class RatKing {
                         }
                     }
                     // unfortunately we can't completely exclude some mines from the list so we just have to do this
-                    if (bestScore > 0) {
+                    if (bestScore > KING_CREATE_MIN_SCORE) {
                         writeNewKingLocation(best);
                         G.rc.setTimelineMarker("King=" + best, 0, 255, 0);
                         G.indicatorString.append("KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
@@ -842,7 +847,8 @@ public class RatKing {
         // special rush rat spam
         MapLocation rotationalEnemySpawn = POI.getSymmetricalLocation(G.spawn, 2);
         // spam rats as much as possible until rush called off
-        if (G.rc.isActionReady() && G.round <= RatSoldierRush.RUSH_ROUND_THRESHOLD && rushRatsSpawned < RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD)) {
+        if (G.rc.isActionReady() && G.round <= RatSoldierRush.RUSH_ROUND_THRESHOLD && rushRatsSpawned < RatSoldierRush.RUSH_RATS_MAX
+                && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD)) {
             MapLocation bestLoc = null, loc;
             int bestDist = 9999;
             for (int i = spawnLocations.length; --i >= 0;) {

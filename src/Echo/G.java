@@ -339,7 +339,7 @@ public class G {
             }
         }
         cheeseHistory.offer(G.rc.getGlobalCheese());
-        avgCheeseRate = 0.8 * avgCheeseRate + 0.2 * cheeseRate;
+        avgCheeseRate = 0.5 * avgCheeseRate + 0.5 * cheeseRate;
 
         // cooperation tracking
         if (wasCooperating && !rc.isCooperation() && cooperationEndedTurn == -1) {
