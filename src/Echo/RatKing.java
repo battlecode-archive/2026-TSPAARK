@@ -81,11 +81,11 @@ public class RatKing {
     // cheese thresholds for target rat spawn counts
     public static final int SPAWNING_LOW_CHEESE_THRESH = 500;
     public static final int SPAWNING_HIGH_CHEESE_THRESH = 1000;
-    // number of extra rats per 1000 cheese above the high threshold
-    public static final int SPAWNING_HIGH_CHEESE_BONUS_RATIO = 8;
-    // number of extra rats per extra mine/king
-    public static final int SPAWNING_MINE_BONUS_RATIO = 1;
-    public static final int SPAWNING_KING_BONUS_RATIO = 4;
+    // number of 4-rat groups per 1000 cheese above the high threshold
+    public static final int SPAWNING_HIGH_CHEESE_BONUS_RATIO = 2;
+    // extra rats per mine/king (gets quantized to 4 rats because of cost function)
+    public static final double SPAWNING_MINE_BONUS_RATIO = 4.0 / 6;
+    public static final double SPAWNING_KING_BONUS_RATIO = 4.0;
     // bigger maps needs more rats
     public static final int SPAWNING_LARGE_MAP_THRESH = 1600;
     public static final int SPAWNING_LARGE_MAP_BONUS = 4;
@@ -168,17 +168,16 @@ public class RatKing {
 
         // # of rats we maintain - global cheese + king count is a good indicator of economy health
         // global cheese and king count is a good indicator of economy health
-        targetRatCount = 12;
+        targetRatCount = 16;
         if (G.rc.getRoundNum() < 50) {
             // we want more rats early-game for initial explore push and map control/rush
-            targetRatCount = 16;
+            targetRatCount = 20;
         } else if (G.rc.getGlobalCheese() < SPAWNING_LOW_CHEESE_THRESH) {
             targetRatCount = 8;
         } else if (G.rc.getGlobalCheese() > SPAWNING_HIGH_CHEESE_THRESH) {
-            // we want everything in multiples of 4 because thats sort of how the rat count stuff works
-            // every 4 rats cost the same so might as well max it out
-            targetRatCount = 12 + (G.rc.getGlobalCheese() - SPAWNING_HIGH_CHEESE_THRESH) / 1000 * SPAWNING_HIGH_CHEESE_BONUS_RATIO;
-            targetRatCount += POI.cheeseMines.size() / 4 * 4 * SPAWNING_MINE_BONUS_RATIO;
+            // every 4 rats cost the same so might as well max it out with quantizing
+            targetRatCount = 16 + (int) (((G.rc.getGlobalCheese() - SPAWNING_HIGH_CHEESE_THRESH) / 1000) * SPAWNING_HIGH_CHEESE_BONUS_RATIO / 4) * 4;
+            targetRatCount += (int) (POI.cheeseMines.size() * SPAWNING_MINE_BONUS_RATIO / 4) * 4;
         }
         // king count is also good indicator of economy health
         targetRatCount += (Comms.kingCount - 1) * SPAWNING_KING_BONUS_RATIO;
