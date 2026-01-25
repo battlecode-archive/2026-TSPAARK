@@ -94,6 +94,11 @@ public class G {
         return new MapLocation(src.x + dir.dx * count, src.y + dir.dy * count);
     }
 
+    /** |v| */
+    public static double vecMag(MapLocation v) {
+        return Math.sqrt(v.x * v.x + v.y * v.y);
+    }
+
     /** u + v */
     public static MapLocation vecAdd(MapLocation u, MapLocation v) {
         return u.translate(v.x, v.y);

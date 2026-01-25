@@ -394,7 +394,8 @@ public class RatSoldier {
             // this combats issues with rats only exploring the opposite side of the map
             MapLocation v = G.vecSub(sample, G.mapCenter);
             // take projection of sample onto king, exponentiate to scale like other weights
-            score += (int) (EXPL_INTERIOR_WEIGHT * Math.pow(G.vecComp(v, u), 2));
+            double comp = G.vecComp(v, u);
+            score += (int) (EXPL_INTERIOR_WEIGHT * comp * G.vecMag(v));
             // microMove moment
             if (score > bestScore) {
                 best = sample;
