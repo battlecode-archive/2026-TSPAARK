@@ -114,6 +114,7 @@ public class RatKing {
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
+    public static final int KING_CREATE_MIN_TURNS = 100;
     public static final int KING_CREATE_MIN_MINES = 4;
     public static final int KING_CREATE_MIN_MINES_SCALE = 2;
     public static final int KING_CREATE_MIN_CHEESE = 1000;
@@ -154,7 +155,7 @@ public class RatKing {
         }
 
         // OH NO WE HAVE NO CHEESE
-        if (kingIndex > 0 && G.rc.getGlobalCheese() == 0) {
+        if (kingIndex > 0 && (G.rc.getGlobalCheese() == 0 || (G.rc.getGlobalCheese() < 500 && G.avgCheeseRate < -50))) {
             // cut our losses and obliterate kings
             if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH) {
                 G.rc.setTimelineMarker("Disintegrate!!! " + G.rc.getID(), 0, 0, 0);
@@ -263,7 +264,7 @@ public class RatKing {
         }
 
         // create a new king if the calculated benefits are good
-        if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && canCreateNewKing) {
+        if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && canCreateNewKing && G.round >= KING_CREATE_MIN_TURNS) {
             // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
                 boolean sufficientCheese = G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + (Comms.kingCount - 1) * KING_CREATE_MIN_CHEESE_SCALE;

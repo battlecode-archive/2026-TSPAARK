@@ -349,7 +349,7 @@ public class POI {
 
     /** Squeak POI info at the end of the round (only soldiers call this) */
     public static void spreadPOIInfo() {
-        if (!disableSqueaks && Comms.canSqueak() && G.allyRobots.size() > 0) {
+        if (!disableSqueaks && Comms.canSqueak() && G.allyRobots.size() > 0 && G.cats.size() == 0) {
             if (!newCheeseMineQueue.isEmpty() && G.round % 2 == 0) {
                 mineSqueakIndex %= newCheeseMineQueue.size();
                 // 12 bits for mine location
