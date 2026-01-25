@@ -81,8 +81,8 @@ public class RatKing {
     // cheese thresholds for target rat spawn counts
     public static final int LOW_CHEESE_THRESH = 500;
     public static final int HIGH_CHEESE_THRESH = 1000;
-    // number of extra rats per cheese above the high threshold
-    public static final double HIGH_CHEESE_BONUS_RATIO = 9.0 / 1000;
+    // number of extra rats per 1000 cheese above the high threshold
+    public static final int HIGH_CHEESE_BONUS_RATIO = 8;
     // number of extra rats per extra mine/king
     public static final int MINE_BONUS_RATIO = 1;
     public static final int KING_BONUS_RATIO = 4;
@@ -192,8 +192,10 @@ public class RatKing {
         } else if (G.rc.getGlobalCheese() < LOW_CHEESE_THRESH) {
             targetRatCount = 8;
         } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
-            targetRatCount = 12 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
-            targetRatCount += POI.cheeseMines.size() * MINE_BONUS_RATIO;
+            // we want everything in multiples of 4 because thats sort of how the rat count stuff works
+            // every 4 rats cost the same so might as well max it out
+            targetRatCount = 12 + (G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) / 1000 * HIGH_CHEESE_BONUS_RATIO;
+            targetRatCount += POI.cheeseMines.size() / 4 * 4 * MINE_BONUS_RATIO;
         }
         // king count is also good indicator of economy health
         targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
@@ -451,7 +453,7 @@ public class RatKing {
 
     /* -------- SIDESTEP RUSH -------- */
 
-    public static final int SIDESTEP_RUSH_ROUNDS = 60;
+    public static final int SIDESTEP_RUSH_ROUNDS = 50;
     private static MapLocation sidestepRushLocation = null;
 
     private static void checkSidestepRush() throws GameActionException {
@@ -589,6 +591,12 @@ public class RatKing {
             Motion.bugnavTowards(closestMine);
             if (ENABLE_INDICATORS) {
                 G.setIndicatorLineClamped(G.me, closestMine, mode.r, mode.g, mode.b);
+            }
+        } else {
+            // move to map center to try and get better center control
+            Motion.bugnavTowards(G.mapCenter);
+            if (ENABLE_INDICATORS) {
+                G.setIndicatorLineClamped(G.me, G.mapCenter, mode.r, mode.g, mode.b);
             }
         }
     }
