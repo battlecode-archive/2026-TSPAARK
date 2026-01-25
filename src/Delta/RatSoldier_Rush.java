@@ -1,7 +1,6 @@
 package Delta;
 
 import battlecode.common.*;
-import battlecode.schema.RobotType;
 
 public class RatSoldier_Rush {
     public static int RUSH_THRESHOLD = 100;

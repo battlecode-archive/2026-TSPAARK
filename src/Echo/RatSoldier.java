@@ -4,7 +4,8 @@ import battlecode.common.*;
 
 public class RatSoldier {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_CAT_MICRO_INDICATORS = false;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
 
     /**
      * State machine of rat soldier.<br>
@@ -131,6 +132,9 @@ public class RatSoldier {
 
     /* -------- PRE -------- */
 
+    // bots override movement to move back towards king if it's close by and in distress
+    public static final int DEFENSE_RESPONSE_DIST_SQ = 100;
+
     private static void runPre() throws GameActionException {
         kingLocation = G.spawn;
         // check for a nearby king in the allyRobots list
@@ -171,9 +175,14 @@ public class RatSoldier {
         }
 
         tryPickupCheese();
+
+        // override movement if a neraby king is in danger (hopefully they end up in combat)
         for (int i = -1; ++i < Comms.kingDistressed.length;) {
-            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) < 100) {
+            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) < DEFENSE_RESPONSE_DIST_SQ) {
                 Motion.bugnavTowards(Comms.kings[i]);
+                if (ENABLE_INDICATORS)
+                    G.setIndicatorLineSafe(G.me, Comms.kings[i], 255, 0, 255);
+                break;
             }
         }
     }
@@ -840,9 +849,9 @@ public class RatSoldier {
         Motion.allowDigging = true;
         MapLocation targetLoc = attackTarget.getLocation();
         Direction toTarget = G.me.directionTo(targetLoc);
-//        if (G.rc.getHealth() <= 50 && G.rc.getID() % 2 == 0 && G.allyRobots.length > 2) {
-//            runCombatThrow();
-//        }
+        // if (G.rc.getHealth() <= 50 && G.rc.getID() % 2 == 0 && G.allyRobots.length > 2) {
+        // runCombatThrow();
+        // }
         if (previousAttackTarget != null) {
             if (attackTarget.getRawCheeseAmount() == previousAttackTarget.getRawCheeseAmount() - 20 && G.isInVisionConeOf(attackTarget)) {
                 Motion.fuzzyMove(toTarget.opposite());
@@ -852,10 +861,10 @@ public class RatSoldier {
         if (G.opponentRobots.length >= 3 && G.getChebyshevDistance(kingLocation, targetLoc) > 6 && G.getChebyshevDistance(G.me, targetLoc) > 2) {
             if (G.rc.getRawCheese() >= 20 || G.opponentRobots.length >= 5) {
                 if (G.rc.canPlaceRatTrap(G.me.add(G.rc.getDirection()))) {
-                G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
+                    G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
                 }
             }
-//            Motion.fuzzyMove(G.me.directionTo(kingLocation));
+            // Motion.fuzzyMove(G.me.directionTo(kingLocation));
             Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
         }
 
@@ -1427,17 +1436,20 @@ public class RatSoldier {
                 int minDist = Integer.MAX_VALUE;
                 MapLocation closestBody = null;
                 for (MapLocation body : catBody) {
-//                    minDist = Math.min(G.getChebyshevDistance(body, G.me), minDist);
+                    // minDist = Math.min(G.getChebyshevDistance(body, G.me), minDist);
                     if (minDist > G.getChebyshevDistance(body, G.me)) {
                         closestBody = body;
                         minDist = G.getChebyshevDistance(body, G.me);
                     }
                     for (Direction dir : G.ALL_DIRECTIONS) {
-//                        G.indicatorString.append("T").append(body.add(dir)).append(" ");
-                        G.setIndicatorDotSafe(body.add(dir), mode.r, mode.g, mode.b);
-                        G.setIndicatorDotSafe(G.me, mode.r, mode.g, mode.b);
+                        G.indicatorString.append("T").append(body.add(dir)).append(" ");
+                        if (ENABLE_CAT_MICRO_INDICATORS) {
+                            G.setIndicatorDotSafe(body.add(dir), mode.r, mode.g, mode.b);
+                            G.setIndicatorDotSafe(G.me, mode.r, mode.g, mode.b);
+                        }
                         if (G.rc.canPlaceCatTrap(body.add(dir))) {
-                            G.setIndicatorLineClamped(G.me, body.add(dir), mode.r, mode.g, mode.b);
+                            if (ENABLE_CAT_MICRO_INDICATORS)
+                                G.setIndicatorLineClamped(G.me, body.add(dir), mode.r, mode.g, mode.b);
                             G.rc.placeCatTrap(body.add(dir));
                         }
                     }
@@ -1451,11 +1463,13 @@ public class RatSoldier {
                     Motion.fuzzyMove(G.me.directionTo(catLoc).opposite());
                 }
 
-                G.setIndicatorLineClamped(G.me, closestBody, mode.r, mode.g, mode.b);
+                if (ENABLE_CAT_MICRO_INDICATORS)
+                    G.setIndicatorLineClamped(G.me, closestBody, mode.r, mode.g, mode.b);
 
                 if (G.rc.isActionReady()) {
                     for (Direction dir : G.ALL_DIRECTIONS) {
-                        G.setIndicatorLineClamped(G.me, closestBody.add(dir), mode.r, mode.g, mode.b);
+                        if (ENABLE_CAT_MICRO_INDICATORS)
+                            G.setIndicatorLineClamped(G.me, closestBody.add(dir), mode.r, mode.g, mode.b);
                         if (G.rc.canPlaceCatTrap(closestBody.add(dir))) {
                             G.rc.placeCatTrap(closestBody.add(dir));
                             break;
@@ -1470,7 +1484,7 @@ public class RatSoldier {
                 Direction dirToMe = cat.getLocation().directionTo(G.me);
                 Motion.turn(dirToMe.opposite());
                 int angle = Math.abs(catDir.ordinal() - dirToMe.ordinal());
-                if (ENABLE_INDICATORS)
+                if (ENABLE_CAT_MICRO_INDICATORS)
                     G.rc.setIndicatorLine(G.me, catLoc, mode.r, mode.g, mode.b);
                 if (angle > 2 && angle < 6 && G.rc.canAttack(attackLoc)) { // cat is facing away
                     G.rc.attack(attackLoc);

@@ -132,6 +132,7 @@ public class RatKing {
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
     public static final int KING_CREATE_MIN_CHEESE = 500;
+    public static final int KING_CREATE_MIN_CHEESE_RATE = 10;
     public static final int KING_CREATE_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
@@ -153,13 +154,52 @@ public class RatKing {
     private static final ZIndexableLocationSet eliminatedKingMines = new ZIndexableLocationSet();
 
     private static void runPre() throws GameActionException {
-        // stop new king creation
+        if (mode != Mode.DEFEND_RAT && mode != Mode.DEFEND_CAT) {
+            isEndangered = false;
+        }
 
-        isEndangered = false;
+        // stop new king creation on spawn
         if (G.round <= G.roundSpawned + 1) {
             writeNewKingLocation(new MapLocation(0, 0));
         }
 
+        // OH NO WE HAVE NO CHEESE
+        if (kingIndex > 0 && G.rc.getGlobalCheese() == 0) {
+            // cut our losses and obliterate kings
+            if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH) {
+                G.rc.setTimelineMarker("Disintegrate!!! " + G.rc.getID(), 0, 0, 0);
+                G.rc.disintegrate();
+            }
+            criticalCheeseTime++;
+            G.indicatorString.append("CRIT_CHEESE ");
+        } else {
+            criticalCheeseTime = 0;
+        }
+
+        // cheese rate
+        G.indicatorString.append("CH_RATE=").append(((int) (G.avgCheeseRate * 1000)) / 1000.0).append(' ');
+
+        // # of rats we maintain - global cheese + king count is a good indicator of economy health
+        // global cheese and king count is a good indicator of economy health
+        targetRatCount = 12;
+        if (G.rc.getRoundNum() < 50) {
+            // we want more rats early-game for initial explore push and map control/rush
+            targetRatCount = 16;
+        } else if (G.rc.getGlobalCheese() < LOW_CHEESE_THRESH) {
+            targetRatCount = 8;
+        } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
+            targetRatCount = 12 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
+            targetRatCount += POI.cheeseMines.size() * MINE_BONUS_RATIO;
+            // king count is also good indicator of economy health
+            targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
+        }
+
+        runComms();
+
+        tryPickupCheese();
+    }
+
+    private static void runComms() throws GameActionException {
         // allocating kings to array
         switch (G.round % 3) {
             case 0 -> {
@@ -183,34 +223,6 @@ public class RatKing {
             }
         }
 
-        // OH NO WE HAVE NO CHEESE
-        if (kingIndex > 0 && G.rc.getGlobalCheese() == 0) {
-            // cut our losses and obliterate kings
-            if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH) {
-                G.rc.setTimelineMarker("Disintegrate!!! " + G.rc.getID(), 0, 0, 0);
-                G.rc.disintegrate();
-            }
-            criticalCheeseTime++;
-            G.indicatorString.append("CRIT_CHEESE ");
-        } else {
-            criticalCheeseTime = 0;
-        }
-
-        // # of rats we maintain - global cheese + king count is a good indicator of economy health
-        // global cheese and king count is a good indicator of economy health
-        targetRatCount = 12;
-        if (G.rc.getRoundNum() < 50) {
-            // we want more rats early-game for initial explore push and map control/rush
-            targetRatCount = 16;
-        } else if (G.rc.getGlobalCheese() < LOW_CHEESE_THRESH) {
-            targetRatCount = 8;
-        } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
-            targetRatCount = 12 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
-            targetRatCount += POI.cheeseMines.size() * MINE_BONUS_RATIO;
-            // king count is also good indicator of economy health
-            targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
-        }
-
         final MapLocation currentNewKingLocation = new MapLocation(G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION), G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1));
         // coordinate 0 = nothing (and can't put king there anyway)
         final boolean isCreatingNewKing = currentNewKingLocation.x > 0;
@@ -219,6 +231,7 @@ public class RatKing {
         newKingCooldown--;
         if (isCreatingNewKing) {
             newKingTime++;
+            G.indicatorString.append("K_T=").append(newKingTime).append('/').append(KING_CREATE_CANCEL_TURNS_THRESH).append(' ');
             if (newKingTime > KING_CREATE_CANCEL_TURNS_THRESH || G.rc.getGlobalCheese() < KING_CREATE_CANCEL_CHEESE_THRESH) {
                 // cancel new king creation
                 writeNewKingLocation(new MapLocation(0, 0));
@@ -259,7 +272,7 @@ public class RatKing {
         if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && !isCreatingNewKing && newKingCooldown <= 0 && Comms.kingCount < 5 && (G.round < 1200 || Comms.kingCount < 2)) {
             // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
-                if (G.rc.getGlobalCheese() > KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_CHEESE_SCALE) {
+                if (G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_CHEESE_SCALE && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
                     // pick the highest-scoring mine (default 0 shouldn't have errors? )
                     MapLocation best = mineSamples.get(0);
                     double bestScore = mineSampleScores[0];
@@ -274,12 +287,14 @@ public class RatKing {
                     if (bestScore > 0) {
                         writeNewKingLocation(best);
                         G.rc.setTimelineMarker("King=" + best, 0, 255, 0);
-                        G.indicatorString.append("CREATE_KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
+                        G.indicatorString.append("KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
                         for (int i = mineSamples.size(); --i >= 0;) {
                             G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
                         }
                         G.indicatorString.append("]} ");
                     }
+                    // no good king locations
+                    G.indicatorString.append("KING_DEFER ");
                     mineSamples.clear();
                 } else {
                     // waiting for conditions
@@ -382,8 +397,6 @@ public class RatKing {
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START, row << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 1, Math.min(POI.opponentSectors[r++] / 4, 31) << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, Math.min(POI.opponentSectors[r++] / 4, 31) << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
-
-        tryPickupCheese();
     }
 
     private static void writeNewKingLocation(MapLocation loc) throws GameActionException {
@@ -432,7 +445,7 @@ public class RatKing {
     private static void checkSidestepRush() throws GameActionException {
         if (sidestepRushLocation == null || G.me.distanceSquaredTo(sidestepRushLocation) <= 5) {
             // try to sidestep a potential rush by rotating around the center (or just moving away)
-            MapLocation u = G.vecSub(G.spawn, G.mapCenter);
+            MapLocation u = G.vecSub(G.me, G.mapCenter);
             // we effectively want to move perpendicular to the rush source ("sidestep")
             // but being near the edge of the map forces us to follow the edge of the map
             // typically following the short edge works but with more square maps you don't really know
@@ -444,10 +457,9 @@ public class RatKing {
             for (Direction d : G.DIAGONAL_DIRECTIONS) {
                 // too close to the edge of the map to get very far
                 if (G.rc.onTheMap(G.translateByStepsCount(G.me, d, 5))) {
-                    MapLocation loc = G.translateByStepsCount(G.me, d, 10);
-                    // discourage moving towards the center by adding dot of direction to us (negative dot if toward
-                    // center)
-                    double dot = G.normDot(u, G.vecSub(loc, G.mapCenter)) + G.normDot(u, G.vecSub(loc, G.me));
+                    MapLocation loc = G.translateByStepsCount(G.me, d, 5);
+                    // discourage moving towards the center by adding dot of direction to us (negative is toward center)
+                    double dot = G.normDot(u, G.vecSub(loc, G.mapCenter)) - G.normDot(u, G.vecSub(loc, G.me));
                     if (dot < lowestDot) {
                         best = d;
                         lowestDot = dot;
@@ -542,7 +554,16 @@ public class RatKing {
         }
 
         // move towards the nearest mine
-        MapLocation closestMine = G.getClosest(POI.cheeseMines.list);
+        ZArrayList<MapLocation> mines = POI.cheeseMines.list.clone();
+        rmA: for (int i = mines.size(); --i >= 0;) {
+            for (int j = Comms.kingCount; --j >= 0;) {
+                if (j != kingIndex && G.getChebyshevDistance(Comms.kings[j], mines.get(i)) <= 3) {
+                    mines.remove(i);
+                    continue rmA;
+                }
+            }
+        }
+        MapLocation closestMine = G.getClosest(mines);
         if (closestMine != null && G.me.distanceSquaredTo(closestMine) > 0 && !waitForTransfer) {
             Motion.bugnavTowards(closestMine);
             if (ENABLE_INDICATORS) {
@@ -699,7 +720,6 @@ public class RatKing {
     }
 
     private static void runDefendRat() throws GameActionException {
-
         if (!G.opponentRobots.isEmpty()) {
             if (G.opponentRobots.size() > 1) {
                 isEndangered = true;

@@ -86,6 +86,7 @@ public class G {
     // cheese location tracker
     public static final ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
     public static int cheeseRate = 0;
+    public static double avgCheeseRate = 0.0;
 
     // simple utilities
 
@@ -334,6 +335,7 @@ public class G {
                 cheeseHistory.offer(G.rc.getAllCheese());
             }
         }
+        avgCheeseRate = 0.8 * avgCheeseRate + 0.2 * cheeseRate;
 
         // cooperation tracking
         if (wasCooperating && !rc.isCooperation() && cooperationEndedTurn == -1) {

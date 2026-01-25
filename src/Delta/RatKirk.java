@@ -2,8 +2,6 @@ package Delta;
 
 import battlecode.common.*;
 
-import java.util.Map;
-
 public class RatKirk {
     public static final boolean ENABLE_INDICATORS = true;
 
