@@ -90,22 +90,22 @@ public class RatKing {
     private static int initialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static final MapLocation[] spawnLocations = new MapLocation[] {
-            new MapLocation(0, -2),
-            new MapLocation(0, 2),
-            new MapLocation(-2, 0),
-            new MapLocation(2, 0),
-            new MapLocation(-2, -2),
-            new MapLocation(-1, -2),
-            new MapLocation(1, -2),
-            new MapLocation(2, -2),
-            new MapLocation(-2, 2),
-            new MapLocation(-1, 2),
-            new MapLocation(1, 2),
-            new MapLocation(2, 2),
-            new MapLocation(-2, -1),
-            new MapLocation(-2, 1),
-            new MapLocation(2, -1),
-            new MapLocation(2, 1),
+        new MapLocation(-1, -2),
+        new MapLocation(1, -2),
+        new MapLocation(-1, 2),
+        new MapLocation(1, 2),
+        new MapLocation(-2, -1),
+        new MapLocation(-2, 1),
+        new MapLocation(2, -1),
+        new MapLocation(2, 1),
+        new MapLocation(-2, -2),
+        new MapLocation(2, -2),
+        new MapLocation(-2, 2),
+        new MapLocation(2, 2),
+        new MapLocation(0, -2),
+        new MapLocation(0, 2),
+        new MapLocation(-2, 0),
+        new MapLocation(2, 0),
     };
     // set this for the king to broadcast OH SHIT IM DYING AAAAAA
     private static boolean isEndangered = false;
@@ -137,11 +137,12 @@ public class RatKing {
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
     public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
-    public static final double KING_CREATE_MINE_WEIGHT = 2.0;
-    public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 30;
-    public static final int KING_CREATE_OPP_BONUS_THRESH = 16;
+    public static final double KING_CREATE_MINE_WEIGHT = 4.0;
+    public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 20;
+    public static final double KING_CREATE_INTERIOR_WEIGHT = 2.0;
+    public static final int KING_CREATE_OPP_BONUS_THRESH = 1;
     public static final double KING_CREATE_OPP_BONUS = 10;
-    public static final int KING_CREATE_OPP_PENALTY_THRESH = 64;
+    public static final int KING_CREATE_OPP_PENALTY_THRESH = 16;
     public static final double KING_CREATE_OPP_PENALTY = 80;
     public static final int KING_CREATE_EXCESSIVE_CHEESE_THRESH = 3000;
     private static final ZIndexableLocationSet mineSamples = new ZIndexableLocationSet(KING_CREATE_SAMPLE_SIZE);
@@ -363,6 +364,9 @@ public class RatKing {
                             G.setIndicatorLineSafe(sample, sample.add(Direction.SOUTH), 180, 100, 255); // lavender
                         }
                     }
+                    // prefer settling in our own side of the map to avoid dumbness with cross-map kings
+                    // take projection of sample onto king, exponentiate to scale like other weights
+                    score += KING_CREATE_INTERIOR_WEIGHT * G.vecComp(G.vecSub(sample, G.mapCenter), G.vecSub(G.spawn, G.mapCenter));
                     // -1 moment
                     mineSampleScores[mineSamples.size() - 1] = score;
                     if (ENABLE_INDICATORS) {

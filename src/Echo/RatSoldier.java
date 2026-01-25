@@ -236,22 +236,24 @@ public class RatSoldier {
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
     // expect to have explored log(x/100+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.3;
+    public static final double EXPL_EXPECTED_AREA_SCALE = 0.2;
     // random chance that allows criteria to put the rat in explore mode (0-100)
-    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 15;
+    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 10;
     // randomly put bot in explore, more random = lower chance
     public static final int EXPL_RANDOM_BASE = 1;
     public static final int EXPL_RANDOM_MINE = 2;
     public static final int EXPL_RANDOM_KING = 10;
     // low amount of rats means less explore, more economy - (n - 1) / n explore rats will econ
+    public static final int EXPL_LOW_CHEESE_THRESH = 400;
+    public static final int EXPL_LOW_CHEESE_CULL = 4;
     public static final int EXPL_LOW_RATS_THRESH = 12;
-    public static final int EXPL_LOW_RATS_CULL = 2;
+    public static final int EXPL_LOW_RATS_CULL = 100;
     // weights for exploration targets
-    public static final int EXPL_KING_DIST_WEIGHT = 20;
+    public static final int EXPL_KING_DIST_WEIGHT = 10;
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
-    public static final int EXPL_INTERIOR_WEIGHT = 2;
+    public static final int EXPL_INTERIOR_WEIGHT = 10;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
     public static final int EXPL_OPP_PENALTY = 100;
     // maximum time allowed to explore, based on distance to explore target
@@ -389,12 +391,12 @@ public class RatSoldier {
             for (int i = previousExploredLocations.size(); --i >= 0;) {
                 score += EXPL_HIST_DIST_WEIGHT * sample.distanceSquaredTo(previousExploredLocations.get(i));
             }
+            // OOF OPPONENTS (and make farther opponents worse)
+            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * (int) Math.sqrt(G.me.distanceSquaredTo(sample));
             // weight exploring away from the center in our direction
             // this combats issues with rats only exploring the opposite side of the map
             MapLocation v = G.vecSub(sample, G.mapCenter);
-            // OOF OPPONENTS (and make farther opponents worse)
-            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * (int) Math.sqrt(G.me.distanceSquaredTo(sample));
-            // take projection of sample onto king (with minor fudge), exponentiate to scale like other weights
+            // take projection of sample onto king, exponentiate to scale like other weights
             score += (int) (EXPL_INTERIOR_WEIGHT * Math.pow(G.vecComp(v, u), 2));
             // microMove moment
             if (score > bestScore) {
@@ -422,8 +424,8 @@ public class RatSoldier {
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
         G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
-        boolean isExploreByRandom = random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE;
-        if (isExploreByRandom && (G.getNumRats() >= EXPL_LOW_RATS_THRESH || ZRandom.randInt(EXPL_LOW_RATS_CULL) == 0)) {
+        boolean isExploreByConditions = random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE;
+        if (isExploreByConditions && (G.rc.getGlobalCheese() >= EXPL_LOW_CHEESE_THRESH || ZRandom.randInt(EXPL_LOW_CHEESE_CULL) == 0) && (G.getNumRats() >= EXPL_LOW_RATS_THRESH || ZRandom.randInt(EXPL_LOW_RATS_CULL) == 0)) {
             mode = Mode.EXPLORE;
             generateExploreTarget();
         } else {
