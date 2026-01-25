@@ -236,14 +236,17 @@ public class RatSoldier {
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
     // expect to have explored log(x/100+1) * scale proportion of the map over time
-    public static final double EXPL_EXPECTED_AREA_SCALE = 0.4;
+    public static final double EXPL_EXPECTED_AREA_SCALE = 0.3;
     // random chance that allows criteria to put the rat in explore mode (0-100)
-    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 20;
+    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
     public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
     // randomly put bot in explore, more random = lower chance
     public static final int EXPL_RANDOM_BASE = 1;
     public static final int EXPL_RANDOM_MINE = 2;
     public static final int EXPL_RANDOM_KING = 10;
+    // low amount of rats means less explore, more economy - (n - 1) / n explore rats will econ
+    public static final int EXPL_LOW_RATS_THRESH = 12;
+    public static final int EXPL_LOW_RATS_CULL = 2;
     // weights for exploration targets
     public static final int EXPL_KING_DIST_WEIGHT = 20;
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
@@ -419,7 +422,8 @@ public class RatSoldier {
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
         G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
-        if (random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE) {
+        boolean isExploreByRandom = random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE;
+        if (isExploreByRandom && (G.getNumRats() >= EXPL_LOW_RATS_THRESH || ZRandom.randInt(EXPL_LOW_RATS_CULL) == 0)) {
             mode = Mode.EXPLORE;
             generateExploreTarget();
         } else {
@@ -474,7 +478,7 @@ public class RatSoldier {
 
     /* -------- ECONOMY (MINE + COLLECT) -------- */
 
-    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 5000; // OPTNET_PARAM
+    public static final int ECON_PASS_DIRT_CHEESE_THRESH = 300; // OPTNET_PARAM
     // limit cheese before returning - increased if mine is "close" to king
     public static final int ECON_CHEESE_THRESH = 20; // OPTNET_PARAM
     // threshold for how many turns spent getting to the mine is considered "close"

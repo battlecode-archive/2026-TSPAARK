@@ -90,21 +90,21 @@ public class RatKing {
     private static int initialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static final MapLocation[] spawnLocations = new MapLocation[] {
+            new MapLocation(0, -2),
+            new MapLocation(0, 2),
+            new MapLocation(-2, 0),
+            new MapLocation(2, 0),
             new MapLocation(-2, -2),
             new MapLocation(-1, -2),
-            new MapLocation(0, -2),
             new MapLocation(1, -2),
             new MapLocation(2, -2),
             new MapLocation(-2, 2),
             new MapLocation(-1, 2),
-            new MapLocation(0, 2),
             new MapLocation(1, 2),
             new MapLocation(2, 2),
             new MapLocation(-2, -1),
-            new MapLocation(-2, 0),
             new MapLocation(-2, 1),
             new MapLocation(2, -1),
-            new MapLocation(2, 0),
             new MapLocation(2, 1),
     };
     // set this for the king to broadcast OH SHIT IM DYING AAAAAA
@@ -133,7 +133,7 @@ public class RatKing {
     // we sample n random mines and then pick the best one to put a king on
     public static final int KING_CREATE_MIN_CHEESE = 500;
     public static final int KING_CREATE_MIN_CHEESE_RATE = 10;
-    public static final int KING_CREATE_CHEESE_SCALE = 500;
+    public static final int KING_CREATE_MIN_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
     public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 15;
@@ -278,7 +278,7 @@ public class RatKing {
         if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && canCreateNewKing) {
             // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
-                if (G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_CHEESE_SCALE && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
+                if (G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_MIN_CHEESE_SCALE && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
                     // pick the highest-scoring mine (default 0 shouldn't have errors? )
                     MapLocation best = mineSamples.get(0);
                     double bestScore = mineSampleScores[0];
@@ -451,6 +451,11 @@ public class RatKing {
     private static MapLocation sidestepRushLocation = null;
 
     private static void checkSidestepRush() throws GameActionException {
+        if (G.roundSpawned > 1) {
+            // really early kings sometimes end up in sidestep
+            mode = Mode.EXPLORE;
+            return;
+        }
         if (sidestepRushLocation == null || G.me.distanceSquaredTo(sidestepRushLocation) <= 5) {
             // try to sidestep a potential rush by rotating around the center (or just moving away)
             MapLocation u = G.vecSub(G.me, G.mapCenter);
@@ -843,7 +848,7 @@ public class RatKing {
         // TODO: defensively spawn rats?
 
         // normal spawning
-        if (G.rc.isActionReady() && G.getNumSoldiers() < targetRatCount) {
+        if (G.rc.isActionReady() && G.getNumRats() < targetRatCount) {
             MapLocation bestLoc = null, loc;
             int bestDist = 9999;
             for (int i = spawnLocations.length; --i >= 0;) {
@@ -861,8 +866,8 @@ public class RatKing {
             }
         }
 
-        // passively remove dirt
-        if (G.rc.isActionReady()) {
+        // remove dirt if stuck
+        if (G.rc.isActionReady() && !G.rc.canMove(Direction.NORTH) && !G.rc.canMove(Direction.EAST) && !G.rc.canMove(Direction.SOUTH) && !G.rc.canMove(Direction.WEST)) {
             MapLocation loc;
             for (int i = spawnLocations.length; --i >= 0;) {
                 loc = spawnLocations[i].translate(G.me.x, G.me.y);
