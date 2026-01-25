@@ -372,10 +372,10 @@ public class RatSoldier {
             }
         }
         MapLocation best = exploreSamples.get(0);
-        int bestScore = 0;
+        double bestScore = 0;
         int numBest = 0;
         for (MapLocation sample : exploreSamples) {
-            int score = 0;
+            double score = 0;
             // weight farther from kings (yes its squared)
             for (int i = Comms.kingCount; --i >= 0;) {
                 score += EXPL_KING_DIST_WEIGHT * sample.distanceSquaredTo(Comms.kings[i]);
@@ -389,13 +389,13 @@ public class RatSoldier {
                 score += EXPL_HIST_DIST_WEIGHT * sample.distanceSquaredTo(previousExploredLocations.get(i));
             }
             // OOF OPPONENTS (and make farther opponents worse)
-            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * (int) Math.sqrt(G.me.distanceSquaredTo(sample));
+            score -= EXPL_OPP_PENALTY * POI.getOpponentTrackingAtLocation(sample) * G.vecMag(G.vecSub(G.me, sample));
             // weight exploring away from the center in our direction
             // this combats issues with rats only exploring the opposite side of the map
             MapLocation v = G.vecSub(sample, G.mapCenter);
             // take projection of sample onto king, exponentiate to scale like other weights
             double comp = G.vecComp(v, u);
-            score += (int) (EXPL_INTERIOR_WEIGHT * comp * G.vecMag(v));
+            score += EXPL_INTERIOR_WEIGHT * comp * G.vecMag(v);
             // microMove moment
             if (score > bestScore) {
                 best = sample;
