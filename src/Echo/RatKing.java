@@ -122,20 +122,19 @@ public class RatKing {
         // special rush rat spam
         MapLocation rotationalEnemySpawn = POI.getSymmetricalLocation(G.spawn, 2);
         // spam rats as much as possible until rush called off
-        if (G.rc.isActionReady() && G.rc.getRoundNum() <= RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD / 3)) {
+        if (G.rc.isActionReady() && G.rc.getRoundNum() <= RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD)) {
             MapLocation bestLoc = null, loc;
             int bestDist = 9999;
             for (int i = spawnLocations.length; --i >= 0;) {
                 loc = spawnLocations[i].translate(G.me.x, G.me.y);
                 if (G.rc.canBuildRat(loc)) {
-                    int dist = loc.distanceSquaredTo(G.mapCenter);
+                    int dist = loc.distanceSquaredTo(rotationalEnemySpawn);
                     if (dist < bestDist) {
                         bestDist = dist;
                         bestLoc = loc;
                     }
                 }
             }
-
             if (bestLoc != null) {
                 G.rc.buildRat(bestLoc);
                 return;
@@ -173,7 +172,6 @@ public class RatKing {
                     }
                 }
             }
-
             if (bestLoc != null) {
                 G.rc.buildRat(bestLoc);
             }
@@ -227,6 +225,8 @@ public class RatKing {
 
     private static void runPre() throws GameActionException {
         // stop new king creation
+
+        isEndangered = false;
         if (G.round <= G.roundSpawned + 1) {
             writeNewKingLocation(new MapLocation(0, 0));
         }
@@ -266,16 +266,16 @@ public class RatKing {
         }
 
         // # of rats we maintain - global cheese + king count is a good indicator of economy health
-        targetRatCount = 16;
+        // global cheese and king count is a good indicator of economy health
+        targetRatCount = 12;
         if (G.rc.getRoundNum() < 50) {
             // we want more rats early-game for initial explore push and map control/rush
-            targetRatCount = 20;
+            targetRatCount = 16;
         } else if (G.rc.getGlobalCheese() < LOW_CHEESE_THRESH) {
-            // low cheese (we also disintigrate kings if it gets REALLY low)
             targetRatCount = 8;
         } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
-            targetRatCount = 16 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
-            targetRatCount += Math.max(0, G.cheeseRate / 4); // don't want accidental negative rats
+            targetRatCount = 12 + (int) ((G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) * HIGH_CHEESE_BONUS_RATIO);
+            targetRatCount += POI.cheeseMines.size();
         }
         // king count is also good indicator of economy health
         targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
@@ -629,6 +629,14 @@ public class RatKing {
         if (G.cats.length > 0) {
             MapLocation catLocation = G.cats.get(0).getLocation();
             Direction dirAway = catLocation.directionTo(G.me);
+            if (G.allyRobots.length < 3) {
+                for (int i = spawnLocations.length; --i >= 0;) {
+                    MapLocation loc = spawnLocations[i].translate(G.me.x, G.me.y);
+                    if (G.rc.canBuildRat(loc)) {
+                        G.rc.buildRat(loc);
+                    }
+                }
+            }
 
             if (Motion.fuzzyMove(dirAway))
                 ;
@@ -750,7 +758,11 @@ public class RatKing {
     }
 
     private static void runDefendRat() throws GameActionException {
+
         if (!G.opponentRobots.isEmpty()) {
+            if (G.opponentRobots.size() > 1) {
+                isEndangered = true;
+            }
             // Find the closest opponent robot
             RobotInfo closestOpponent = null;
             int closestDistSq = Integer.MAX_VALUE;
@@ -774,21 +786,21 @@ public class RatKing {
                 Motion.move(opponentLocation.directionTo(G.me));
 
                 if (G.rc.isActionReady()) {
-                    int allyBabyRatsCount = 0;
-                    for (int i = 0; i < G.allyRobots.size(); i++) {
-                        if (G.allyRobots.get(i).getType() == UnitType.BABY_RAT) {
-                            allyBabyRatsCount++;
-                        }
-                    }
+                    if (G.allyRobots.size() <= G.opponentRobots.size() - 2) {
+                        MapLocation closestLoc = null;
+                        int closestDist = Integer.MAX_VALUE;
+                        for (int i = spawnLocations.length; --i >= 0;) {
+                            MapLocation loc = spawnLocations[i].translate(G.me.x, G.me.y);
 
-                    // If outnumbered, spawn more rats (BABY_RATs)
-                    if (allyBabyRatsCount < 2 * G.opponentRobots.size()) { // Comparing ally BABY_RATs to all opponent robots
-                        for (Direction dir : G.DIRECTIONS) {
-                            MapLocation spawnLoc = G.me.add(dir).add(dir);
-                            if (G.rc.canBuildRat(spawnLoc)) {
-                                G.rc.buildRat(spawnLoc);
-                                return; // Action taken
+                            if (G.rc.canBuildRat(loc)) {
+                                if (closestDist > loc.distanceSquaredTo(opponentLocation)) {
+                                    closestLoc = loc;
+                                }
                             }
+                        }
+                        if (closestLoc != null) {
+                            G.rc.turn(closestLoc.directionTo(opponentLocation));
+                            G.rc.buildRat(closestLoc);
                         }
                     }
 

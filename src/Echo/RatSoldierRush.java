@@ -3,8 +3,8 @@ package Echo;
 import battlecode.common.*;
 
 public class RatSoldierRush {
-    public static final int RUSH_ROUND_THRESHOLD = 50;
-    public static final int RUSH_DIST_THRESHOLD = 100;
+    public static final int RUSH_ROUND_THRESHOLD = 50; // 50
+    public static final int RUSH_DIST_THRESHOLD = 100;  // 100
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
     public static final int RUSH_RATS_MAX = 28;
@@ -27,6 +27,8 @@ public class RatSoldierRush {
 
     public static MapLocation adjustedSpawn = null;
     public static MapLocation rushTarget;
+    private static int turnsWithoutProgress = 0;
+    private static int lastDistanceToTarget = -1;
     private static RobotInfo attackTarget = null;
     private static RobotInfo previousAttackTarget = null;
     private static int[] opponentRatHistory = new int[3];
@@ -140,6 +142,23 @@ public class RatSoldierRush {
 
         if (rushTarget != null) {
             int distanceToTarget = G.getChebyshevDistance(G.me, rushTarget);
+
+            if (lastDistanceToTarget == -1) {
+                lastDistanceToTarget = distanceToTarget;
+            }
+
+            if (distanceToTarget < lastDistanceToTarget) {
+                turnsWithoutProgress = 0;
+                lastDistanceToTarget = distanceToTarget;
+            } else {
+                turnsWithoutProgress++;
+            }
+
+            if (turnsWithoutProgress >= 10) {
+                RatSoldier.run();
+                return;
+            }
+
             if (distanceToTarget + G.rc.getRoundNum() > RUSH_DIST_THRESHOLD && !kingFound) {
                 RatSoldier.run();
                 return;
@@ -234,7 +253,9 @@ public class RatSoldierRush {
                 if (G.rc.canAttack(G.me.add(toTarget))) {
                     G.rc.attack(G.me.add(toTarget));
                 }
-                Motion.fuzzyMove(toTarget.opposite());
+                if (G.rc.getCarrying() != null) {
+                    Motion.fuzzyMove(toTarget.opposite());
+                }
             } else if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
                 if (G.rc.isMovementReady() && G.rc.isActionReady()) {
                     Motion.fuzzyMove(toTarget);
