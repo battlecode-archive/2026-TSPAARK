@@ -885,15 +885,13 @@ public class RatSoldier {
         // }
         if (previousAttackTarget != null) {
             if (attackTarget.getRawCheeseAmount() == previousAttackTarget.getRawCheeseAmount() - 20 && G.isInVisionConeOf(attackTarget)) {
-                Motion.fuzzyMove(toTarget.opposite());
+                Motion.move(toTarget.opposite());
                 return;
             }
         }
         if (G.opponentRobots.length >= 3 && G.getChebyshevDistance(kingLocation, targetLoc) > 6 && G.getChebyshevDistance(G.me, targetLoc) > 2) {
-            if (G.rc.getRawCheese() >= 20 || G.opponentRobots.length >= 5) {
-                if (G.rc.canPlaceRatTrap(G.me.add(G.rc.getDirection()))) {
-                    G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
-                }
+            if (G.rc.getRawCheese() >= 40) {
+                G.rc.placeRatTrap(G.me.add(G.rc.getDirection()));
             }
             // Motion.fuzzyMove(G.me.directionTo(kingLocation));
             Motion.bugnavTowards(kingLocation, Motion.lookbackMicro);
@@ -954,7 +952,6 @@ public class RatSoldier {
             if (G.getChebyshevDistance(G.me, targetLoc) > 2) {
                 if (attackTarget.getHealth() - 10 > G.rc.getHealth() && (G.rc.getRawCheese() < 20 || !G.rc.isActionReady())) {
                     Motion.bugnavAway(targetLoc, Motion.lookbackMicro);
-                    Motion.fuzzyMove(targetLoc.directionTo(G.me));
                 } else {
                     if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
                         if (G.rc.getHealth() >= attackTarget.getHealth() - 40 && G.rc.isActionReady() || !G.isInVisionConeOf(attackTarget)) {
@@ -1224,12 +1221,7 @@ public class RatSoldier {
 
     private static void doThrowMicro() throws GameActionException {
         if (!G.rc.isActionReady()) {
-            if (attackTarget != null) {
-                if (G.getChebyshevDistance(G.me, attackTarget.getLocation()) <= 2) {
-                    Motion.fuzzyMove(G.me.directionTo(attackTarget.getLocation()).opposite());
-                }
-                return;
-            }
+            return;
         }
         // I will assume the rat is already being carried.
 
