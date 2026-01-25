@@ -328,7 +328,7 @@ public class POI {
     /** Squeak POI info at the end of the round */
     public static void spreadPOIInfo() {
         // all POI info will contain 2 bits of symmetry (0-3) with 0 being nothing and 1-3 being symmetries
-        if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty()) {
+        if (G.allyRobots.length > 0 && !newCheeseMineQueue.isEmpty() && G.cats.length == 0) {
             mineSqueakIndex %= newCheeseMineQueue.size();
             int message = (knownSymmetry + 1) << 12 | Comms.packLocation12(newCheeseMineQueue.get(mineSqueakIndex++));
             Comms.squeak(Comms.constructMessage(Comms.MessageType.MINE, message));
