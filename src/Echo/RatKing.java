@@ -37,6 +37,7 @@ public class RatKing {
         DEFEND_RAT(255, 0, 255, "D_RAT"); // magenta
 
         // NOTE: New king location indicators are orange (255, 180, 0) and (255, 100, 0)
+        // additional sampling indicators are lavender (200, 180, 255) and (180, 100, 255)
 
         public final int r, g, b;
         public final String shortname;
@@ -77,6 +78,13 @@ public class RatKing {
     /* -------- COMMON -------- */
 
     private static int kingIndex = -1;
+    // cheese thresholds for target rat spawn counts
+    public static final int LOW_CHEESE_THRESH = 500;
+    public static final int HIGH_CHEESE_THRESH = 1000;
+    // number of extra rats per cheese above the high threshold
+    public static final double HIGH_CHEESE_BONUS_RATIO = 4.0 / 500;
+    // number of extra rats per extra king
+    public static final int KING_BONUS_RATIO = 8;
     private static int targetRatCount;
     private static int initialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
@@ -186,29 +194,39 @@ public class RatKing {
 
     /* -------- PRE -------- */
 
+    // rotating mines
+    private static int mineWriteIndex = 0;
+    // emergency king
     public static final int EMERGENCY_KING_HP_THRESH = 200;
     public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
+    private static boolean setEmergencyKing = false;
     // disintigrate the king if we're out of cheese for an extended period of time
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
-    // cheese thresholds for target rat spawn counts
-    public static final int LOW_CHEESE_THRESH = 500;
-    public static final int HIGH_CHEESE_THRESH = 1000;
-    // number of extra rats per cheese above the high threshold
-    public static final double HIGH_CHEESE_BONUS_RATIO = 4.0 / 500;
-    // number of extra rats per extra king
-    public static final int KING_BONUS_RATIO = 8;
-    private static int mineWriteIndex = 0;
     private static int criticalCheeseTime = 0;
-    private static boolean setEmergencyKing = false;
-    // we sample 5 random mines and then pick the best one to put a king on
-    private static MapLocation[] mineSamples = new MapLocation[5];
-    private static ZArrayList<Double> sampledMineScores = new ZArrayList<>(5);
+    // we sample n random mines and then pick the best one to put a king on
+    public static final int KING_CREATE_SAMPLE_SIZE = 5;
+    public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
+    public static final int KING_CREATE_EXISTING_KING_DIST_THRESH = 15;
+    public static final double KING_CREATE_MINE_WEIGHT = 1.0;
+    public static final int KING_CREATE_MINE_DIST_THRESH = 20;
+    public static final int KING_CREATE_OPP_BONUS_THRESH = 16;
+    public static final double KING_CREATE_OPP_BONUS = 10;
+    public static final int KING_CREATE_OPP_PENALTY_THRESH = 64;
+    public static final double KING_CREATE_OPP_PENALTY = 80;
+    private static final ZIndexableLocationSet mineSamples = new ZIndexableLocationSet(KING_CREATE_SAMPLE_SIZE);
+    private static final double[] mineSampleScores = new double[KING_CREATE_SAMPLE_SIZE];
+    // cancelling king creation if it's taking too long (and prevent creating kings if cancelled)
+    public static final int KING_CREATE_CANCEL_TURNS_THRESH = 100;
+    public static final int KING_CREATE_CANCEL_CHEESE_THRESH = 200;
+    public static final int KING_CREATE_COOLDOWN = 50;
+    private static int newKingTime = 0;
+    private static int newKingCooldown = 0;
+    private static final ZIndexableLocationSet eliminatedKingMines = new ZIndexableLocationSet();
 
     private static void runPre() throws GameActionException {
         // stop new king creation
         if (G.round <= G.roundSpawned + 1) {
-            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
-            G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
+            writeNewKingLocation(new MapLocation(0, 0));
         }
 
         // allocating kings to array
@@ -245,7 +263,7 @@ public class RatKing {
             criticalCheeseTime = 0;
         }
 
-        // global cheese and king count is a good indicator of economy health
+        // # of rats we maintain - global cheese + king count is a good indicator of economy health
         targetRatCount = 16;
         if (G.rc.getRoundNum() < 50) {
             // we want more rats early-game for initial explore push and map control/rush
@@ -260,33 +278,141 @@ public class RatKing {
         // king count is also good indicator of economy health
         targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
 
+        final MapLocation currentNewKingLocation = new MapLocation(G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION), G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1));
+        // coordinate 0 = nothing (and can't put king there anyway)
+        final boolean isCreatingNewKing = currentNewKingLocation.x > 0;
+
+        newKingCooldown--;
+        if (isCreatingNewKing) {
+            newKingTime++;
+            if (newKingTime > KING_CREATE_CANCEL_TURNS_THRESH || G.rc.getGlobalCheese() < KING_CREATE_CANCEL_CHEESE_THRESH) {
+                // cancel new king creation
+                writeNewKingLocation(new MapLocation(0, 0));
+                newKingTime = 0;
+                newKingCooldown = KING_CREATE_COOLDOWN;
+                G.indicatorString.append("CANCEL_KING ");
+                eliminatedKingMines.add(currentNewKingLocation);
+                if (ENABLE_INDICATORS) {
+                    G.rc.setIndicatorLine(G.me, currentNewKingLocation, 255, 0, 255); // idk
+                    G.rc.setTimelineMarker("Cancel King", 255, 255, 0);
+                }
+            }
+        } else {
+            newKingTime = 0;
+        }
+
         // emergency new king
-        if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
-            G.indicatorString.append("EMERGENCY_KING ");
+        if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && !isCreatingNewKing) {
+            G.indicatorString.append("EMERGENCY_KING=");
+            G.rc.setTimelineMarker("Emergency King", 255, 255, 0);
             setEmergencyKing = true;
+            // try to put it on a mine
             MapLocation newLoc = G.getClosest(POI.cheeseMines.getKeys());
+            // if not, place it next to us
             if (newLoc == null)
                 newLoc = getNewKingLocation();
             if (newLoc == null) {
-                // last ditch just put it on self and hope it works
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, G.me.x); // coords shouldn't be 0 anyway
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, G.me.y);
-                if (ENABLE_INDICATORS) {
-                    G.setIndicatorDotSafe(G.me, 255, 100, 0);
-                }
+                // if somehow still no, place on self and hope it works
+                writeNewKingLocation(G.me);
+                G.indicatorString.append(G.me).append(' ');
             } else {
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, newLoc.x);
-                G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, newLoc.y);
-                if (ENABLE_INDICATORS) {
-                    G.setIndicatorDotSafe(newLoc, 255, 100, 0);
-                    G.setIndicatorLineSafe(G.me, newLoc, 255, 100, 0);
-                }
+                writeNewKingLocation(newLoc);
+                G.indicatorString.append(newLoc).append(' ');
             }
         }
 
         // TODO: create a new king on a mine if the calculated benefits are good
         // we can do this slowly, sampling 1 mine every round
-        // if ()
+        if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && !isCreatingNewKing && newKingCooldown <= 0) {
+            if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
+                // pick the highest-scoring mine (default 0 shouldn't have errors? )
+                MapLocation best = mineSamples.get(0);
+                double bestScore = mineSampleScores[0];
+                // we might not have used the full array
+                for (int i = mineSamples.size(); --i >= 1;) {
+                    if (mineSampleScores[i] > bestScore) {
+                        bestScore = mineSampleScores[i];
+                        best = mineSamples.get(i);
+                    }
+                }
+                // unfortunately we can't completely exclude some mines from the list so we just have to do this
+                if (bestScore > 0) {
+                    writeNewKingLocation(best);
+                }
+                mineSamples.clear();
+                G.indicatorString.append("CREATE_KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
+                for (int i = mineSamples.size(); --i >= 0;) {
+                    G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
+                }
+                G.indicatorString.append("]} ");
+            } else {
+                // random mine we haven't sampled before
+                ZLocationSet unsampled = new ZLocationSet(); // no clone to avoid array copy
+                unsampled.union(unsampled);
+                for (int i = eliminatedKingMines.size(); --i >= 0;) {
+                    unsampled.remove(eliminatedKingMines.get(i));
+                }
+                for (int i = mineSamples.size(); --i >= 0;) {
+                    unsampled.remove(mineSamples.get(i));
+                }
+                if (!unsampled.isEmpty()) {
+                    // random
+                    MapLocation sample = unsampled.get(ZRandom.randInt(unsampled.size()));
+                    mineSamples.add(sample);
+                    double score = 0.0;
+                    // further from other kings is better - normalize
+                    double kingWeight = KING_CREATE_EXISTING_KING_WEIGHT / Comms.kingCount;
+                    for (int i = Comms.kingCount; --i >= 0;) {
+                        double dist = Math.sqrt(sample.distanceSquaredTo(Comms.kings[i]));
+                        if (dist > KING_CREATE_EXISTING_KING_DIST_THRESH) {
+                            score += kingWeight * Math.sqrt(dist);
+                        } else {
+                            // we can't exclude these from the sample list without big overhead
+                            // so we just do this (suboptimal)
+                            score = -1000000;
+                        }
+                    }
+                    // near more mines is better - normalize to avoid lots of mines making this weight absurdly large
+                    double mineWeight = KING_CREATE_MINE_WEIGHT / POI.cheeseMines.size();
+                    for (int i = POI.cheeseMines.size(); --i >= 0;) {
+                        double dist = Math.sqrt(sample.distanceSquaredTo(POI.cheeseMines.get(i)));
+                        if (dist < KING_CREATE_MINE_DIST_THRESH) {
+                            score += mineWeight * (KING_CREATE_MINE_DIST_THRESH - dist);
+                            if (ENABLE_INDICATORS) {
+                                G.setIndicatorLineSafe(sample, POI.cheeseMines.get(i), 200, 180, 255); // lavender
+                            }
+                        }
+                    }
+                    // use kings to claim territory but avoid outright impossible conditions
+                    int opponentTracking = POI.getOpponentTrackingAtLocation(sample);
+                    if (opponentTracking >= KING_CREATE_OPP_PENALTY_THRESH) {
+                        score -= KING_CREATE_OPP_PENALTY;
+                        if (ENABLE_INDICATORS) {
+                            G.setIndicatorLineSafe(sample, sample.add(Direction.NORTH), 180, 100, 255); // lavender
+                        }
+                    } else if (opponentTracking >= KING_CREATE_OPP_BONUS_THRESH) {
+                        score += KING_CREATE_OPP_BONUS;
+                        if (ENABLE_INDICATORS) {
+                            G.setIndicatorLineSafe(sample, sample.add(Direction.SOUTH), 180, 100, 255); // lavender
+                        }
+                    }
+                    // -1 moment
+                    mineSampleScores[mineSamples.size() - 1] = score;
+                    G.indicatorString.append("MINE={").append(sample).append('=').append(((int) (score * 1000)) / 1000.0).append("} ");
+                    if (ENABLE_INDICATORS) {
+                         // lavender but darker
+                        G.setIndicatorLineSafe(G.me, sample, 180, 100, 255);
+                        G.setIndicatorDotSafe(sample, 180, 100, 255);
+                    }
+                } else {
+                    System.err.println("TRYING TO SAMPLE MINES BUT NONE AVAILABLE");
+                    G.rc.setIndicatorLine(G.me, new MapLocation(0, 0), 255, 255, 0);
+                    G.indicatorString.append("MINE=FAIL");
+                }
+            }
+        }
+
+        // cancel create king if we're fucking up the economy
 
         // rotating cheese
         if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
@@ -312,6 +438,15 @@ public class RatKing {
         G.rc.writeSharedArray(Comms.ArrayLocation.KING_OPP_BROADCAST_START + 2, Math.min(POI.opponentSectors[r++] / 4, 31) << 5 | Math.min(POI.opponentSectors[r++] / 4, 31));
 
         tryPickupCheese();
+    }
+
+    private static void writeNewKingLocation(MapLocation loc) throws GameActionException {
+        G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, loc.x);
+        G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, loc.y);
+        if (ENABLE_INDICATORS && loc.x > 0) { // location of 0 means cancel
+            G.setIndicatorDotSafe(loc, 255, 100, 0);
+            G.setIndicatorLineSafe(G.me, loc, 255, 100, 0);
+        }
     }
 
     private static MapLocation getNewKingLocation() throws GameActionException {
@@ -364,7 +499,8 @@ public class RatKing {
                 // too close to the edge of the map to get very far
                 if (G.rc.onTheMap(G.translateByStepsCount(G.me, d, 5))) {
                     MapLocation loc = G.translateByStepsCount(G.me, d, 10);
-                    // discourage moving towards the center by adding dot of direction to us (negative dot if toward center)
+                    // discourage moving towards the center by adding dot of direction to us (negative dot if toward
+                    // center)
                     double dot = G.normDot(u, G.vecSub(loc, G.mapCenter)) - G.normDot(u, G.vecSub(loc, G.me));
                     if (dot < lowestDot) {
                         best = d;

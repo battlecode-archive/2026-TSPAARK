@@ -4,8 +4,8 @@ import battlecode.common.*;
 
 public class POI {
     public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_SECTOR_GRID = false;
-    public static final boolean ENABLE_SECTOR_STRINGS = false;
+    public static final boolean ENABLE_SECTOR_GRID = true;
+    public static final boolean ENABLE_SECTOR_STRINGS = true;
 
     // * Known cheese mines are CYAN
     // * New cheese mines in queue are TURQUOISE
