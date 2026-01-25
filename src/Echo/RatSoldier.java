@@ -256,7 +256,7 @@ public class RatSoldier {
     // maximum time allowed to explore, based on distance to explore target
     public static final double EXPL_TIME_LIMIT_DIST_MULT = 1.2;
     // hard cap on explore time is sqrt(map area) * this
-    public static final double EXPL_TIME_LIMIT_CAP = 1.5;
+    public static final double EXPL_TIME_LIMIT_CAP = 0.8;
     private static MapLocation exploreTarget = null;
     private static final ZRingBuffer<MapLocation> previousExploredLocations = new ZRingBuffer<>(10);
     private static int exploreTime = 0;
@@ -416,7 +416,6 @@ public class RatSoldier {
         // reduce explore ratio the more mines and kings we have
         // also try to explore if insufficent map area explored or unchecked predicted mines
         int randBound = EXPL_RANDOM_BASE + POI.cheeseMines.size() * EXPL_RANDOM_MINE + Comms.kingCount * EXPL_RANDOM_KING;
-        System.out.println(EXPL_EXPECTED_AREA_SCALE_BASE + G.mapArea * EXPL_EXPECTED_AREA_SCALE_MAP_AREA);
         double expectedExploreRatio = Math.log((G.round - G.roundSpawned) / 500.0 + 1) * (EXPL_EXPECTED_AREA_SCALE_BASE + G.mapArea * EXPL_EXPECTED_AREA_SCALE_MAP_AREA);
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
@@ -1551,6 +1550,7 @@ public class RatSoldier {
 
     private static void checkDefendConditions() throws GameActionException {
         // override movement if a neraby king is in danger (hopefully they end up in combat)
+        defendKing = -1;
         for (int i = -1; ++i < Comms.kingDistressed.length;) {
             if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) <= DEFENSE_RESPONSE_DIST_SQ) {
                 defendKing = i;
