@@ -24,7 +24,7 @@ public class Comms {
     public static class ArrayLocation {
         /**
          * King locations. Kings will automatically allocate themselves. DON'T READ THIS MANUALLY!!!<br>
-         * - 8 bit location (coords shouldn't be 0 anyway)
+         * - 1 bit distress flag, 8 bit location (coords shouldn't be 0 anyway)
          */
         public static final int KING_LOCATION_START = 0;
         /**
@@ -61,6 +61,7 @@ public class Comms {
     // stuff from global array
 
     public static final MapLocation[] kings = new MapLocation[ArrayLocation.KING_LOCATION_LENGTH];
+    public static final boolean[] kingDistressed = new boolean[ArrayLocation.KING_LOCATION_LENGTH];
     public static int kingCount = 0;
     public static Message[] squeaks;
     final static public ZLocationSet nearbyKingNuclei = new ZLocationSet();
@@ -82,9 +83,11 @@ public class Comms {
                 int locInt = G.rc.readSharedArray(i + ArrayLocation.KING_LOCATION_START);
                 if (locInt > 0) {
                     kings[i] = unpackLocation8(locInt);
+                    kingDistressed[i] = (locInt & 0b100000000) != 0;
                     kingCount++;
                 } else {
                     kings[i] = null;
+                    kingDistressed[i] = false;
                 }
             }
         }

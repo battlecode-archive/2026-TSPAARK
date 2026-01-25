@@ -293,6 +293,19 @@ public class POI {
         }
     }
 
+    public static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
+        switch (symmetry) {
+            case 0: // Horizontal
+                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, loc.x)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
+            case 1: // Vertical
+                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, loc.y)));
+            case 2: // Rotational
+                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
+            default:
+                throw new IllegalStateException("????? Diagonal symmetry??????????????");
+        }
+    }
+
     // comms
 
     private static int mineSqueakIndex = 0;
