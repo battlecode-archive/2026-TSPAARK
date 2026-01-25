@@ -103,10 +103,10 @@ public class ZArrayList<T> implements Iterable<T> {
     /** Remove an item at an index */
     public T remove(int index) {
         T ret = arr[index];
-        length--;
         for (int i = index; ++i < length;) {
             arr[i - 1] = arr[i];
         }
+        length--;
         return ret;
     }
 
