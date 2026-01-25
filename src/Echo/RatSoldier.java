@@ -238,8 +238,8 @@ public class RatSoldier {
     // expect to have explored log(x/100+1) * scale proportion of the map over time
     public static final double EXPL_EXPECTED_AREA_SCALE = 0.3;
     // random chance that allows criteria to put the rat in explore mode (0-100)
-    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 10;
-    public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 5;
+    public static final int EXPL_EXPECTED_AREA_IMPORTANCE = 15;
+    public static final int EXPL_UNCHECKED_SYMMETRY_IMPORTANCE = 10;
     // randomly put bot in explore, more random = lower chance
     public static final int EXPL_RANDOM_BASE = 1;
     public static final int EXPL_RANDOM_MINE = 2;
@@ -480,19 +480,19 @@ public class RatSoldier {
 
     public static final int ECON_PASS_DIRT_CHEESE_THRESH = 300; // OPTNET_PARAM
     // limit cheese before returning - increased if mine is "close" to king
-    public static final int ECON_CHEESE_THRESH = 20; // OPTNET_PARAM
+    public static final int ECON_CHEESE_THRESH = 20;
     // threshold for how many turns spent getting to the mine is considered "close"
     public static final int ECON_CHEESE_CLOSE_THRESH = 20;
     // bonus cheese threshold for every turn under the "close" threshold taken to get to mine
     public static final int ECON_CHEESE_CLOSE_BONUS = 10;
     // maximum number of turns for a mine to get preferred status
-    public static final int ECON_TURN_PREFERRED_THRESH = 4; // OPTNET_PARAM
+    public static final int ECON_TURN_PREFERRED_THRESH = 4;
     // limit time spent collecting with a hard cap
-    public static final int ECON_TURN_THRESH = 10; // OPTNET_PARAM
+    public static final int ECON_TURN_THRESH = 10;
     // if not picking preferred mine, avoid picking these mines
-    public static final int ECON_RECENT_MINE_SIZE = 5; // OPTNET_PARAM
+    public static final int ECON_RECENT_MINE_SIZE = 5;
     // visit fast mines more - smaller means stricter requirements to maintain preference
-    public static final int ECON_PREFERRED_MINE_SIZE = 3; // OPTNET_PARAM
+    public static final int ECON_PREFERRED_MINE_SIZE = 3;
     // maximum time allowed to travel, based on distance to target
     public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
     // hard cap on explore time is sqrt(map area) * this
