@@ -421,7 +421,7 @@ public class RatSoldier {
         boolean random = ZRandom.randInt(randBound) == 0;
         boolean hasInsufficientExplore = POI.exploredArea < expectedExploreRatio * G.mapArea;
         boolean hasUncheckedPredictions = (POI.symmetry[0] && !POI.predictedCheeseMines[0].isEmpty()) || (POI.symmetry[1] && !POI.predictedCheeseMines[1].isEmpty()) || (POI.symmetry[2] && !POI.predictedCheeseMines[2].isEmpty());
-        G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea);
+        G.indicatorString.append("E=").append(POI.exploredArea).append('/').append((int) expectedExploreRatio * G.mapArea).append(' ');
         boolean isExploreByConditions = random || hasInsufficientExplore && ZRandom.randInt(100) < EXPL_EXPECTED_AREA_IMPORTANCE || hasUncheckedPredictions && ZRandom.randInt(100) < EXPL_UNCHECKED_SYMMETRY_IMPORTANCE;
         if (isExploreByConditions && (G.rc.getGlobalCheese() >= EXPL_LOW_CHEESE_THRESH || ZRandom.randInt(EXPL_LOW_CHEESE_CULL) == 0) && (G.getNumRats() >= EXPL_LOW_RATS_THRESH || ZRandom.randInt(EXPL_LOW_RATS_CULL) == 0)) {
             mode = Mode.EXPLORE;
@@ -493,6 +493,8 @@ public class RatSoldier {
     public static final int ECON_RECENT_MINE_SIZE = 5;
     // visit fast mines more - smaller means stricter requirements to maintain preference
     public static final int ECON_PREFERRED_MINE_SIZE = 3;
+    // don't go to mines with lots of opponents
+    public static final int ECON_OPPONENT_THRESH = 64;
     // maximum time allowed to travel, based on distance to target
     public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
     // hard cap on travel time is sqrt(map area) * this
@@ -655,6 +657,12 @@ public class RatSoldier {
             // visited mines don't strictly prevent visiting
             for (MapLocation visited : recentMines) {
                 pool.remove(visited);
+            }
+            MapLocation loc;
+            for (int i = pool.size(); --i >= 0;) {
+                if (POI.getOpponentTrackingAtLocation(loc = pool.get(i)) > ECON_OPPONENT_THRESH) {
+                    pool.remove(loc);
+                }
             }
             if (pool.size() == 0) {
                 // oldest mine??

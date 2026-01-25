@@ -77,7 +77,7 @@ public class POI {
             MapLocation loc;
             for (int i = 25; --i >= 0;) {
                 loc = new MapLocation((i % 5) * sectorWidth, (i / 5) * sectorHeight);
-                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 32, 0, 0);
+                G.rc.setIndicatorLine(loc, G.clampLocationToMap(loc.translate(sectorWidth, sectorHeight)), opponentSectors[i] * 2, 0, 0);
             }
             for (int i = 5; --i >= 0;) {
                 G.rc.setIndicatorLine(new MapLocation(0, i * sectorHeight), new MapLocation(G.mapWidth - 1, i * sectorHeight), 0, 0, 50);
