@@ -76,8 +76,6 @@ public class RatKing {
 
     /* -------- COMMON -------- */
 
-    public static final int EMERGENCY_KING_HP_THRESH = 200;
-    public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
     private static int kingIndex = -1;
     private static int targetRatCount;
     private static int initialRatsSpawned = 0;
@@ -100,6 +98,8 @@ public class RatKing {
             new MapLocation(2, 0),
             new MapLocation(2, 1),
     };
+    // set this for the king to broadcast OH SHIT IM DYING AAAAAA
+    private static boolean isEndangered = false;
 
     private static void tryPickupCheese() throws GameActionException {
         MapLocation loc;
@@ -186,6 +186,8 @@ public class RatKing {
 
     /* -------- PRE -------- */
 
+    public static final int EMERGENCY_KING_HP_THRESH = 200;
+    public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
     // disintigrate the king if we're out of cheese for an extended period of time
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
     // cheese thresholds for target rat spawn counts
@@ -198,12 +200,38 @@ public class RatKing {
     private static int mineWriteIndex = 0;
     private static int criticalCheeseTime = 0;
     private static boolean setEmergencyKing = false;
+    // we sample 5 random mines and then pick the best one to put a king on
+    private static MapLocation[] mineSamples = new MapLocation[5];
+    private static ZArrayList<Double> sampledMineScores = new ZArrayList<>(5);
 
     private static void runPre() throws GameActionException {
         // stop new king creation
         if (G.round <= G.roundSpawned + 1) {
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION, 0);
             G.rc.writeSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION + 1, 0);
+        }
+
+        // allocating kings to array
+        switch (G.round % 3) {
+            case 0 -> {
+                // kings allocate themselves
+                kingIndex = -1;
+                for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
+                    if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
+                        kingIndex = i;
+                        int n = Comms.packLocation8(G.me) | (isEndangered ? 0b100000000 : 0);
+                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, n);
+                        break;
+                    }
+                }
+            }
+            // case 1 handled in updateTurn()
+            case 2 -> {
+                // king clears array
+                for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
+                    G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, 0);
+                }
+            }
         }
 
         // OH NO WE HAVE NO CHEESE
@@ -232,28 +260,6 @@ public class RatKing {
         // king count is also good indicator of economy health
         targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
 
-        // allocating kings to array
-        switch (G.round % 3) {
-            case 0 -> {
-                // kings allocate themselves
-                kingIndex = -1;
-                for (int i = -1; ++i < Comms.ArrayLocation.KING_LOCATION_LENGTH;) {
-                    if (G.rc.readSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START) == 0) {
-                        kingIndex = i;
-                        G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, Comms.packLocation8(G.me));
-                        break;
-                    }
-                }
-            }
-            // case 1 handled in updateTurn()
-            case 2 -> {
-                // king clears array
-                for (int i = Comms.ArrayLocation.KING_LOCATION_LENGTH; --i >= 0;) {
-                    G.rc.writeSharedArray(i + Comms.ArrayLocation.KING_LOCATION_START, 0);
-                }
-            }
-        }
-
         // emergency new king
         if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && G.rc.readSharedArray(Comms.ArrayLocation.NEW_KING_LOCATION) == 0) {
             G.indicatorString.append("EMERGENCY_KING ");
@@ -280,6 +286,7 @@ public class RatKing {
 
         // TODO: create a new king on a mine if the calculated benefits are good
         // we can do this slowly, sampling 1 mine every round
+        // if ()
 
         // rotating cheese
         if (!POI.cheeseMines.isEmpty() && kingIndex >= 0) {
