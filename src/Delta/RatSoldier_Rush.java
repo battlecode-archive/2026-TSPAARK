@@ -1,6 +1,7 @@
 package Delta;
 
 import battlecode.common.*;
+import battlecode.schema.RobotType;
 
 public class RatSoldier_Rush {
     public static int RUSH_THRESHOLD = 100;
@@ -32,12 +33,25 @@ public class RatSoldier_Rush {
                 break;
             case COMBAT:
                 checkCombat();
-                runCombat();
+                if (attackTarget != null && attackTarget.getType() == UnitType.RAT_KING || G.rc.getID() % 2 == 1) {
+                    runCombat();
+                } else {
+                    runCombatThrow();
+                }
                 break;
         }
     }
 
     private static void runPre() throws GameActionException {
+
+        for (MapInfo mapInfo : G.visibleMapInfos) {
+            if (mapInfo.getCheeseAmount() > 0) {
+                if (G.rc.canPickUpCheese(mapInfo.getMapLocation())) {
+                    G.rc.pickUpCheese(mapInfo.getMapLocation());
+                }
+            }
+        }
+
         opponentRatHistory[historyIndex] = G.opponentRobots.length;
         historyIndex = (historyIndex + 1) % 3;
 
@@ -168,7 +182,7 @@ public class RatSoldier_Rush {
                     closestEnemy = enemy;
                 } else if (distSq == minPlayerDistSq) {
                     // Tie-breaker: distance to king
-                    if (enemy.getLocation().distanceSquaredTo(kingLocation) < closestEnemy.getLocation().distanceSquaredTo(kingLocation)) {
+                    if (closestEnemy != null && enemy.getLocation().distanceSquaredTo(kingLocation) > closestEnemy.getLocation().distanceSquaredTo(kingLocation)) {
                         closestEnemy = enemy;
                     }
                 }
@@ -227,12 +241,18 @@ public class RatSoldier_Rush {
                 }
                 Motion.fuzzyMove(toTarget.opposite());
             } else if (G.getChebyshevDistance(G.me, targetLoc) == 3) {
-                if (G.rc.isMovementReady() && G.rc.isActionReady()) {
-                    Motion.fuzzyMove(toTarget);
-                    Motion.turn(toTarget);
-                    toTarget = G.me.directionTo(targetLoc);
-                    if (G.rc.canAttack(G.me.add(toTarget))) {
-                        G.rc.attack(G.me.add(toTarget));
+                if (G.rc.isMovementReady() && G.rc.isActionReady() && G.rc.getCarrying() == null) {
+                    if (G.opponentRobots.length == 1) {
+                        Motion.turn(toTarget);
+                        attemptPlaceRatTrap();
+                        Motion.fuzzyMove(toTarget);
+                    } else {
+                        Motion.fuzzyMove(toTarget);
+                        Motion.turn(toTarget);
+                        toTarget = G.me.directionTo(targetLoc);
+                        if (G.rc.canAttack(G.me.add(toTarget))) {
+                            G.rc.attack(G.me.add(toTarget));
+                        }
                     }
                 }
             } else if (G.getChebyshevDistance(G.me, targetLoc) == 4 && G.rc.canMove(toTarget) && G.rc.isActionReady()) {
@@ -243,7 +263,7 @@ public class RatSoldier_Rush {
                 }
             } else {
                 Motion.lookbackPriorityTarget = targetLoc;
-                Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
+                Motion.bugnavTowards(targetLoc, Motion.defaultMicro);
                 Motion.lookbackPriorityTarget = null;
             }
             return;
@@ -416,6 +436,10 @@ public class RatSoldier_Rush {
     private static void runCombatThrow() throws GameActionException {
         if (G.rc.getCarrying() != null) {
             doThrowMicro();
+        }
+        if (attackTarget == null) {
+            runRush();
+            return;
         }
         MapLocation targetLoc = attackTarget.getLocation();
 

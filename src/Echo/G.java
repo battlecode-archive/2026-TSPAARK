@@ -58,6 +58,9 @@ public class G {
     public static Direction facing;
     public static int round;
 
+    public static int cooperationEndedTurn = -1;
+    private static boolean wasCooperating;
+
     // map data
     public static MapInfo[] visibleMapInfos;
     /**
@@ -262,6 +265,7 @@ public class G {
         facing = rc.getDirection();
         spawn = me;
         indicatorString = new StringBuilder();
+        wasCooperating = rc.isCooperation();
     }
 
     /** Resets globals for the start of a new turn */
@@ -326,6 +330,15 @@ public class G {
                 cheeseHistory.offer(G.rc.getAllCheese());
             }
         }
+
+        boolean isCooperating = rc.isCooperation();
+        if (wasCooperating && !isCooperating) {
+            if (cooperationEndedTurn == -1) {
+                cooperationEndedTurn = round;
+            }
+        }
+        wasCooperating = isCooperating;
+
         updateMap();
     }
 
