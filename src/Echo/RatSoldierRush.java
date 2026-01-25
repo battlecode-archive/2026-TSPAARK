@@ -3,7 +3,7 @@ package Echo;
 import battlecode.common.*;
 
 public class RatSoldierRush {
-    public static final int RUSH_ROUND_THRESHOLD = 20;
+    public static final int RUSH_ROUND_THRESHOLD = 22;
     public static final int RUSH_DIST_THRESHOLD = 30;
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
