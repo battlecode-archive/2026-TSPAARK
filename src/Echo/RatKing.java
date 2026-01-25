@@ -285,7 +285,7 @@ public class RatKing {
                         }
                     }
                     // unfortunately we can't completely exclude some mines from the list so we just have to do this
-                    if (bestScore > KING_CREATE_MIN_SCORE) {
+                    if (bestScore >= KING_CREATE_MIN_SCORE) {
                         writeNewKingLocation(best);
                         G.rc.setTimelineMarker("King=" + best, 0, 255, 0);
                         G.indicatorString.append("KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
@@ -321,7 +321,7 @@ public class RatKing {
                     MapLocation sample = unsampled.get(ZRandom.randInt(unsampled.size()));
                     mineSamples.add(sample);
                     double score = 0.0;
-                    // further from other kings is better
+                    // further from other kings is better - normalize to avoid making this weight absurdly large
                     double kingWeight = KING_CREATE_EXISTING_KING_WEIGHT / Comms.kingCount;
                     for (int i = Comms.kingCount; --i >= 0;) {
                         double dist = Math.sqrt(sample.distanceSquaredTo(Comms.kings[i]));
@@ -334,12 +334,11 @@ public class RatKing {
                             score = -1000;
                         }
                     }
-                    // near more mines is better - normalize to avoid lots of mines making this weight absurdly large
-                    double mineWeight = KING_CREATE_MINE_WEIGHT / POI.cheeseMines.size();
+                    // near more mines is better - we don't normalize this
                     for (int i = POI.cheeseMines.size(); --i >= 0;) {
                         double dist = Math.sqrt(sample.distanceSquaredTo(POI.cheeseMines.get(i)));
                         if (dist < KING_CREATE_MINE_BONUS_MAX_DIST) {
-                            score += mineWeight * (KING_CREATE_MINE_BONUS_MAX_DIST - dist);
+                            score += KING_CREATE_MINE_WEIGHT * (KING_CREATE_MINE_BONUS_MAX_DIST - dist);
                             if (ENABLE_INDICATORS) {
                                 G.setIndicatorLineSafe(sample, POI.cheeseMines.get(i), 200, 180, 255); // lavender
                             }

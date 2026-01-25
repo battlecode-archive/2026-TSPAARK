@@ -1695,6 +1695,7 @@ public class RatSoldier {
                 case COMBAT:
                 case DEFEND:
                 case CREATE_KING:
+                case GOTO_SQUEAKED_TARGET:
                     // these can't be interrupted at all
                     break;
             }
