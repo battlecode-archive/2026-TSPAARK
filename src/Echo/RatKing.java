@@ -79,33 +79,36 @@ public class RatKing {
 
     private static int kingIndex = -1;
     // cheese thresholds for target rat spawn counts
-    public static final int LOW_CHEESE_THRESH = 500;
-    public static final int HIGH_CHEESE_THRESH = 1000;
+    public static final int SPAWNING_LOW_CHEESE_THRESH = 500;
+    public static final int SPAWNING_HIGH_CHEESE_THRESH = 1000;
     // number of extra rats per 1000 cheese above the high threshold
-    public static final int HIGH_CHEESE_BONUS_RATIO = 8;
+    public static final int SPAWNING_HIGH_CHEESE_BONUS_RATIO = 8;
     // number of extra rats per extra mine/king
-    public static final int MINE_BONUS_RATIO = 1;
-    public static final int KING_BONUS_RATIO = 4;
+    public static final int SPAWNING_MINE_BONUS_RATIO = 1;
+    public static final int SPAWNING_KING_BONUS_RATIO = 4;
+    // bigger maps needs more rats
+    public static final int SPAWNING_LARGE_MAP_THRESH = 1600;
+    public static final int SPAWNING_LARGE_MAP_BONUS = 4;
     private static int targetRatCount;
     private static int initialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
     private static final MapLocation[] spawnLocations = new MapLocation[] {
-        new MapLocation(-1, -2),
-        new MapLocation(1, -2),
-        new MapLocation(-1, 2),
-        new MapLocation(1, 2),
-        new MapLocation(-2, -1),
-        new MapLocation(-2, 1),
-        new MapLocation(2, -1),
-        new MapLocation(2, 1),
-        new MapLocation(-2, -2),
-        new MapLocation(2, -2),
-        new MapLocation(-2, 2),
-        new MapLocation(2, 2),
-        new MapLocation(0, -2),
-        new MapLocation(0, 2),
-        new MapLocation(-2, 0),
-        new MapLocation(2, 0),
+            new MapLocation(-1, -2),
+            new MapLocation(1, -2),
+            new MapLocation(-1, 2),
+            new MapLocation(1, 2),
+            new MapLocation(-2, -1),
+            new MapLocation(-2, 1),
+            new MapLocation(2, -1),
+            new MapLocation(2, 1),
+            new MapLocation(-2, -2),
+            new MapLocation(2, -2),
+            new MapLocation(-2, 2),
+            new MapLocation(2, 2),
+            new MapLocation(0, -2),
+            new MapLocation(0, 2),
+            new MapLocation(-2, 0),
+            new MapLocation(2, 0),
     };
     // set this for the king to broadcast OH SHIT IM DYING AAAAAA
     private static boolean isEndangered = false;
@@ -189,16 +192,16 @@ public class RatKing {
         if (G.rc.getRoundNum() < 50) {
             // we want more rats early-game for initial explore push and map control/rush
             targetRatCount = 16;
-        } else if (G.rc.getGlobalCheese() < LOW_CHEESE_THRESH) {
+        } else if (G.rc.getGlobalCheese() < SPAWNING_LOW_CHEESE_THRESH) {
             targetRatCount = 8;
-        } else if (G.rc.getGlobalCheese() > HIGH_CHEESE_THRESH) {
+        } else if (G.rc.getGlobalCheese() > SPAWNING_HIGH_CHEESE_THRESH) {
             // we want everything in multiples of 4 because thats sort of how the rat count stuff works
             // every 4 rats cost the same so might as well max it out
-            targetRatCount = 12 + (G.rc.getGlobalCheese() - HIGH_CHEESE_THRESH) / 1000 * HIGH_CHEESE_BONUS_RATIO;
-            targetRatCount += POI.cheeseMines.size() / 4 * 4 * MINE_BONUS_RATIO;
+            targetRatCount = 12 + (G.rc.getGlobalCheese() - SPAWNING_HIGH_CHEESE_THRESH) / 1000 * SPAWNING_HIGH_CHEESE_BONUS_RATIO;
+            targetRatCount += POI.cheeseMines.size() / 4 * 4 * SPAWNING_MINE_BONUS_RATIO;
         }
         // king count is also good indicator of economy health
-        targetRatCount += (Comms.kingCount - 1) * KING_BONUS_RATIO;
+        targetRatCount += (Comms.kingCount - 1) * SPAWNING_KING_BONUS_RATIO;
 
         runComms();
 
@@ -587,17 +590,16 @@ public class RatKing {
         if (closestMine == null) {
             closestMine = G.getClosest(POI.cheeseMines.list);
         }
-        if (closestMine != null && G.me.distanceSquaredTo(closestMine) > 0 && !waitForTransfer) {
-            Motion.bugnavTowards(closestMine);
-            if (ENABLE_INDICATORS) {
+        if (closestMine != null) {
+            if (G.me.distanceSquaredTo(closestMine) > 0 && !waitForTransfer)
+                Motion.bugnavTowards(closestMine);
+            if (ENABLE_INDICATORS)
                 G.setIndicatorLineClamped(G.me, closestMine, mode.r, mode.g, mode.b);
-            }
         } else {
             // move to map center to try and get better center control
             Motion.bugnavTowards(G.mapCenter);
-            if (ENABLE_INDICATORS) {
+            if (ENABLE_INDICATORS)
                 G.setIndicatorLineClamped(G.me, G.mapCenter, mode.r, mode.g, mode.b);
-            }
         }
     }
 
@@ -750,7 +752,7 @@ public class RatKing {
 
     private static void runDefendRat() throws GameActionException {
         if (!G.opponentRobots.isEmpty()) {
-            if (G.opponentRobots.size() > 1) {
+            if (G.opponentRobots.size() >= 2) {
                 isEndangered = true;
             }
             // Find the closest opponent robot
@@ -813,6 +815,22 @@ public class RatKing {
         spawnRats();
         tryPickupCheese();
 
+        // remove dirt passively
+        if (G.rc.isActionReady() && (G.rc.getGlobalCheese() > SPAWNING_LOW_CHEESE_THRESH || G.getNumRats() < targetRatCount / 2)) {
+            MapLocation loc;
+            for (int i = spawnLocations.length; --i >= 0;) {
+                loc = spawnLocations[i].translate(G.me.x, G.me.y);
+                if (G.rc.canRemoveDirt(loc)) {
+                    G.rc.removeDirt(loc);
+                    break;
+                }
+            }
+        }
+
+        if (isEndangered) {
+            G.indicatorString.append("ENDANGERED ");
+        }
+
         // Set mode indicators AFTER moving
         if (ENABLE_INDICATORS) {
             G.rc.setIndicatorDot(G.me, mode.r, mode.g, mode.b);
@@ -857,7 +875,28 @@ public class RatKing {
             }
         }
 
-        // TODO: defensively spawn rats?
+        // defensively spawn rats
+        if (G.rc.isActionReady() && isEndangered && G.allyRobots.size() < G.opponentRobots.size() / 2 && G.rc.getGlobalCheese() >= SPAWNING_LOW_CHEESE_THRESH) {
+            MapLocation opponentLocation = G.me;
+            for (int i = G.opponentRobots.size(); --i >= 0;) {
+                opponentLocation = opponentLocation.add(G.me.directionTo(G.opponentRobots.get(i).location));
+            }
+            MapLocation bestLoc = null, loc;
+            int bestDist = 9999;
+            for (int i = spawnLocations.length; --i >= 0;) {
+                loc = spawnLocations[i].translate(G.me.x, G.me.y);
+                if (G.rc.canBuildRat(loc)) {
+                    int dist = loc.distanceSquaredTo(opponentLocation);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        bestLoc = loc;
+                    }
+                }
+            }
+            if (bestLoc != null) {
+                G.rc.buildRat(bestLoc);
+            }
+        }
 
         // normal spawning
         if (G.rc.isActionReady() && G.getNumRats() < targetRatCount) {
@@ -875,18 +914,6 @@ public class RatKing {
             }
             if (bestLoc != null) {
                 G.rc.buildRat(bestLoc);
-            }
-        }
-
-        // remove dirt if stuck
-        if (G.rc.isActionReady() && !G.rc.canMove(Direction.NORTH) && !G.rc.canMove(Direction.EAST) && !G.rc.canMove(Direction.SOUTH) && !G.rc.canMove(Direction.WEST)) {
-            MapLocation loc;
-            for (int i = spawnLocations.length; --i >= 0;) {
-                loc = spawnLocations[i].translate(G.me.x, G.me.y);
-                if (G.rc.canRemoveDirt(loc)) {
-                    G.rc.removeDirt(loc);
-                    break;
-                }
             }
         }
     }

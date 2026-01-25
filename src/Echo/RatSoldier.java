@@ -56,6 +56,11 @@ public class RatSoldier {
          */
         COMBAT_CAT(255, 0, 200, "ATK_C"), // scarlet
         /**
+         * Defend kings when their distress flag is high. Rats within a certain radius of the king will
+         * enter this mode and path to the king, where they will eventually enter combat.
+         */
+        DEFEND(255, 0, 255, "DEF"), // magenta
+        /**
          * Attempt to create as many kings as possible through coordination with other rats. Rats read new
          * king location from shared array and head there, the first rat that reaches the location (or sees
          * it) sits on the center. If the location is obstructed, rats spreadRandomly() until one starts
@@ -93,6 +98,7 @@ public class RatSoldier {
             case RETURN_KING -> checkReturnKing();
             case COMBAT -> checkCombat();
             case COMBAT_CAT -> checkCombatCat();
+            case DEFEND -> checkDefend();
             case CREATE_KING -> checkCreateKing();
         }
         G.indicatorString.append("CHK=").append(Clock.getBytecodeNum()).append(' ');
@@ -106,6 +112,7 @@ public class RatSoldier {
             case RETURN_KING -> runReturnKing();
             case COMBAT -> runCombat();
             case COMBAT_CAT -> runCombatCat();
+            case DEFEND -> runDefend();
             case CREATE_KING -> runCreateKing();
         }
         G.indicatorString.append("RUN=").append(Clock.getBytecodeNum()).append(' ');
@@ -131,9 +138,6 @@ public class RatSoldier {
     }
 
     /* -------- PRE -------- */
-
-    // bots override movement to move back towards king if it's close by and in distress
-    public static final int DEFENSE_RESPONSE_DIST_SQ = 100;
 
     private static void runPre() throws GameActionException {
         kingLocation = G.spawn;
@@ -168,6 +172,7 @@ public class RatSoldier {
         // reverse priority
         Mode now = mode;
         checkCreateKingConditions();
+        checkDefendConditions();
         checkCombatCatConditions();
         checkCombatConditions();
         if (mode != now) {
@@ -175,16 +180,6 @@ public class RatSoldier {
         }
 
         tryPickupCheese();
-
-        // override movement if a neraby king is in danger (hopefully they end up in combat)
-        for (int i = -1; ++i < Comms.kingDistressed.length;) {
-            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) < DEFENSE_RESPONSE_DIST_SQ) {
-                Motion.bugnavTowards(Comms.kings[i]);
-                if (ENABLE_INDICATORS)
-                    G.setIndicatorLineSafe(G.me, Comms.kings[i], 255, 0, 255);
-                break;
-            }
-        }
     }
 
     /* -------- CARDINAL EXPLORE -------- */
@@ -235,7 +230,8 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
-    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map over time
+    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map over
+    // time
     public static final double EXPL_EXPECTED_AREA_SCALE_BASE = 0.15;
     public static final double EXPL_EXPECTED_AREA_SCALE_MAP_AREA = 0.0001;
     // random chance that allows criteria to put the rat in explore mode (0-100)
@@ -246,7 +242,7 @@ public class RatSoldier {
     public static final int EXPL_RANDOM_MINE = 2;
     public static final int EXPL_RANDOM_KING = 10;
     // low amount of rats means less explore, more economy - (n - 1) / n explore rats will econ
-    public static final int EXPL_LOW_CHEESE_THRESH = 400;
+    public static final int EXPL_LOW_CHEESE_THRESH = 800;
     public static final int EXPL_LOW_CHEESE_CULL = 4;
     public static final int EXPL_LOW_RATS_THRESH = 12;
     public static final int EXPL_LOW_RATS_CULL = 100;
@@ -488,7 +484,7 @@ public class RatSoldier {
     // threshold for how many turns spent getting to the mine is considered "close"
     public static final int ECON_CHEESE_CLOSE_THRESH = 20;
     // bonus cheese threshold for every turn under the "close" threshold taken to get to mine
-    public static final int ECON_CHEESE_CLOSE_BONUS = 10;
+    public static final int ECON_CHEESE_CLOSE_BONUS = 5;
     // maximum number of turns for a mine to get preferred status
     public static final int ECON_TURN_PREFERRED_THRESH = 4;
     // limit time spent collecting with a hard cap
@@ -499,7 +495,7 @@ public class RatSoldier {
     public static final int ECON_PREFERRED_MINE_SIZE = 3;
     // maximum time allowed to travel, based on distance to target
     public static final double ECON_TIME_LIMIT_DIST_MULT = 1.5;
-    // hard cap on explore time is sqrt(map area) * this
+    // hard cap on travel time is sqrt(map area) * this
     public static final double ECON_TIME_LIMIT_CAP = 1.5;
     private static MapLocation econTarget = null;
     private static int econTravelTime = 0;
@@ -907,9 +903,9 @@ public class RatSoldier {
                     G.rc.placeRatTrap(G.me.add(toTarget));
                 }
             } else {
-                Motion.lookbackPriorityTarget = targetLoc;
+                Motion.lookbackRequiredTarget = targetLoc;
                 Motion.bugnavTowards(targetLoc, Motion.lookbackMicro);
-                Motion.lookbackPriorityTarget = null;
+                Motion.lookbackRequiredTarget = null;
             }
             return;
         }
@@ -1547,6 +1543,45 @@ public class RatSoldier {
         }
     }
 
+    /* -------- DEFENSE -------- */
+
+    // bots override movement to move back towards king if it's close by and in distress
+    public static final int DEFENSE_RESPONSE_DIST_SQ = 100;
+    private static int defendKing = -1;
+
+    private static void checkDefendConditions() throws GameActionException {
+        // override movement if a neraby king is in danger (hopefully they end up in combat)
+        for (int i = -1; ++i < Comms.kingDistressed.length;) {
+            if (Comms.kingDistressed[i] && G.me.distanceSquaredTo(Comms.kings[i]) <= DEFENSE_RESPONSE_DIST_SQ) {
+                defendKing = i;
+                mode = Mode.DEFEND;
+                break;
+            }
+        }
+    }
+
+    private static void checkDefend() throws GameActionException {
+        if (defendKing == -1 || defendKing >= Comms.kingCount) {
+            defendKing = -1;
+            resetToExploreOrEcon();
+        }
+    }
+
+    private static void runDefend() throws GameActionException {
+        if (defendKing != -1) {
+            MapLocation target = Comms.kings[defendKing];
+            if (G.me.distanceSquaredTo(target) < 12) {
+                // if we're this close we should see the king, or it's the closest king anyway
+                target = kingLocation;
+            }
+            Motion.lookbackPriorityTarget = target;
+            Motion.bugnavTowards(target, Motion.lookbackMicro);
+            Motion.lookbackPriorityTarget = null;
+            if (ENABLE_INDICATORS)
+                G.setIndicatorLineSafe(G.me, target, 255, 0, 255);
+        }
+    }
+
     /* -------- KING CREATION -------- */
 
     public static final int NEW_KING_DROP_CHEESE_RATE = 100; // OPTNET_PARAM
@@ -1589,6 +1624,7 @@ public class RatSoldier {
                 case ECON_COLLECT:
                 case RETURN_KING:
                 case COMBAT:
+                case DEFEND:
                 case CREATE_KING:
                     // these can't be interrupted at all
                     break;
