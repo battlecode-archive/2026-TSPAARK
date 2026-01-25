@@ -198,7 +198,7 @@ public class RatKing {
     public static final int EMERGENCY_KING_HP_THRESH = 200;
     public static final int EMERGENCY_KING_MIN_CHEESE = 1000;
     private static boolean setEmergencyKing = false;
-    // disintigrate the king if we're out of cheese for an extended period of time
+    // disintegrate the king if we're out of cheese for an extended period of time
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
@@ -257,8 +257,10 @@ public class RatKing {
         // OH NO WE HAVE NO CHEESE
         if (kingIndex > 0 && G.rc.getGlobalCheese() == 0) {
             // cut our losses and obliterate kings
-            if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH)
+            if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH) {
+                G.rc.setTimelineMarker("Disintegrate!!! " + G.rc.getID(), 0, 0, 0);
                 G.rc.disintegrate();
+            }
             criticalCheeseTime++;
             G.indicatorString.append("CRIT_CHEESE ");
         } else {

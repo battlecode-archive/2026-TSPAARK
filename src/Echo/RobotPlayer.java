@@ -10,7 +10,7 @@ public class RobotPlayer {
             POI.init();
             G.indicatorString.append("INIT=").append(Clock.getBytecodeNum()).append(' ');
             final MapLocation initialRushTarget = POI.getSymmetricalLocation(G.spawn, 2);
-            final boolean isRush = G.roundSpawned < RatSoldierRush.RUSH_ROUND_THRESHOLD && G.getChebyshevDistance(G.spawn, initialRushTarget) < RatSoldierRush.RUSH_DIST_THRESHOLD;
+            final boolean isRush = G.roundSpawned < RatSoldierRush.RUSH_ROUND_THRESHOLD && G.getChebyshevDistance(G.spawn, initialRushTarget) < RatSoldierRush.RUSH_DIST_THRESHOLD + 5;
             for (;; Clock.yield()) { // trololol
                 int r = G.rc.getRoundNum();
                 try {
