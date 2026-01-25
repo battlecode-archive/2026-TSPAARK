@@ -3,8 +3,8 @@ package Echo;
 import battlecode.common.*;
 
 public class RatSoldierRush {
-    public static final int RUSH_ROUND_THRESHOLD = 50; // 50
-    public static final int RUSH_DIST_THRESHOLD = 100;  // 100
+    public static final int RUSH_ROUND_THRESHOLD = 20;
+    public static final int RUSH_DIST_THRESHOLD = 30;
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
     public static final int RUSH_RATS_MAX = 28;
@@ -159,7 +159,8 @@ public class RatSoldierRush {
                 return;
             }
 
-            if (distanceToTarget + G.rc.getRoundNum() > RUSH_DIST_THRESHOLD && !kingFound) {
+            // provide a buffer to account for stuff like nav taking longer than expected
+            if (distanceToTarget + G.rc.getRoundNum() > RUSH_DIST_THRESHOLD * 3 && !kingFound) {
                 RatSoldier.run();
                 return;
             }

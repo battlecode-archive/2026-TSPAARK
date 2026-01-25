@@ -58,6 +58,7 @@ public class G {
     public static Direction facing;
     public static int round;
 
+    // cooperation mode tracking
     public static int cooperationEndedTurn = -1;
     private static boolean wasCooperating;
 
@@ -280,6 +281,8 @@ public class G {
         me = rc.getLocation();
         facing = rc.getDirection();
         round = rc.getRoundNum();
+
+        // bot info for this turn
         allyRobots.clear();
         opponentRobots.clear();
         allyKings.clear();
@@ -316,6 +319,7 @@ public class G {
             cats.add(visibleCats[i]);
             catLocationString.append(visibleCats[i].location.toString());
         }
+
         // cheese rate is tracked over 20 turns to reduce randomness
         switch (cheeseHistory.size()) {
             case 0 -> {
@@ -331,13 +335,11 @@ public class G {
             }
         }
 
-        boolean isCooperating = rc.isCooperation();
-        if (wasCooperating && !isCooperating) {
-            if (cooperationEndedTurn == -1) {
-                cooperationEndedTurn = round;
-            }
+        // cooperation tracking
+        if (wasCooperating && !rc.isCooperation() && cooperationEndedTurn == -1) {
+            cooperationEndedTurn = round;
         }
-        wasCooperating = isCooperating;
+        wasCooperating = rc.isCooperation();
 
         updateMap();
     }
