@@ -957,6 +957,10 @@ public class RatSoldier {
         }
 
         handleAttack(attackTarget);
+
+        if (ENABLE_INDICATORS) {
+            G.rc.setIndicatorLine(G.me, attackTarget.getLocation(), mode.r, mode.g, mode.b);
+        }
     }
 
     private static boolean isCardinal(Direction dir) {

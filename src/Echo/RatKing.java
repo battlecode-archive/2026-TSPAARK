@@ -112,9 +112,9 @@ public class RatKing {
 
     private static void trySpawnRats() throws GameActionException {
         // special rush rat spam
-        MapLocation rotationalEnemySpawn = getSymmetricalLocation(G.spawn, 2);
+        MapLocation rotationalEnemySpawn = POI.getSymmetricalLocation(G.spawn, 2);
         // spam rats as much as possible until rush called off
-        if (G.rc.isActionReady() && G.rc.getRoundNum() <= RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.me.distanceSquaredTo(rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD * RatSoldierRush.RUSH_DIST_THRESHOLD)) {
+        if (G.rc.isActionReady() && G.rc.getRoundNum() <= RatSoldierRush.RUSH_RATS_MAX && (RatSoldierRush.kingFound || G.getChebyshevDistance(G.spawn, rotationalEnemySpawn) < RatSoldierRush.RUSH_DIST_THRESHOLD / 3)) {
             MapLocation bestLoc = null, loc;
             int bestDist = 9999;
             for (int i = spawnLocations.length; --i >= 0;) {
@@ -181,19 +181,6 @@ public class RatKing {
                     break;
                 }
             }
-        }
-    }
-
-    private static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
-        switch (symmetry) {
-            case 0: // Horizontal
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, loc.x)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
-            case 1: // Vertical
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, loc.y)));
-            case 2: // Rotational
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
-            default:
-                return null;
         }
     }
 

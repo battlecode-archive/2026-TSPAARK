@@ -111,17 +111,17 @@ public class RatSoldierRush {
 
         if (rushTarget == null) {
             // Initial target is rotational symmetry
-            rushTarget = getSymmetricalLocation(adjustedSpawn, 2); // 2 for rotational
+            rushTarget = POI.getSymmetricalLocation(adjustedSpawn, 2); // 2 for rotational
         } else if (!kingFound) {
             // Update target as symmetries are disqualified
             if (POI.knownSymmetry != -1) {
-                rushTarget = getSymmetricalLocation(adjustedSpawn, POI.knownSymmetry);
+                rushTarget = POI.getSymmetricalLocation(adjustedSpawn, POI.knownSymmetry);
             } else if (!POI.symmetry[2]) { // Rotational disqualified
                 ZArrayList<MapLocation> possibleTargets = new ZArrayList<>(2);
                 if (POI.symmetry[0]) // Horizontal
-                    possibleTargets.add(getSymmetricalLocation(adjustedSpawn, 0));
+                    possibleTargets.add(POI.getSymmetricalLocation(adjustedSpawn, 0));
                 if (POI.symmetry[1]) // Vertical
-                    possibleTargets.add(getSymmetricalLocation(adjustedSpawn, 1));
+                    possibleTargets.add(POI.getSymmetricalLocation(adjustedSpawn, 1));
                 // pick the one that'll be faster to get to
                 rushTarget = null;
                 if (possibleTargets.size() == 1) {
@@ -157,19 +157,6 @@ public class RatSoldierRush {
         } else {
             RatSoldier.run();
             return;
-        }
-    }
-
-    private static MapLocation getSymmetricalLocation(MapLocation loc, int symmetry) {
-        switch (symmetry) {
-            case 0: // Horizontal
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, loc.x)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
-            case 1: // Vertical
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, loc.y)));
-            case 2: // Rotational
-                return new MapLocation(Math.max(1, Math.min(G.mapWidth - 2, G.mapWidth - loc.x - 1)), Math.max(1, Math.min(G.mapHeight - 2, G.mapHeight - loc.y - 1)));
-            default:
-                return null;
         }
     }
 
