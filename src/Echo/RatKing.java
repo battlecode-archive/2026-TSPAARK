@@ -116,12 +116,12 @@ public class RatKing {
     // we sample n random mines and then pick the best one to put a king on
     public static final int KING_CREATE_MIN_MINES = 4;
     public static final int KING_CREATE_MIN_MINES_SCALE = 2;
-    public static final int KING_CREATE_MIN_CHEESE = 500;
+    public static final int KING_CREATE_MIN_CHEESE = 1000;
     public static final int KING_CREATE_MIN_CHEESE_RATE = 30;
     public static final int KING_CREATE_MIN_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 0.5;
-    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 10;
+    public static final int KING_CREATE_EXISTING_KING_MIN_DIST = 20;
     public static final double KING_CREATE_MINE_WEIGHT = 4.0;
     public static final int KING_CREATE_MINE_BONUS_MAX_DIST = 20;
     public static final double KING_CREATE_INTERIOR_WEIGHT = 3.0;
@@ -129,7 +129,7 @@ public class RatKing {
     public static final double KING_CREATE_OPP_BONUS = 10.0;
     public static final int KING_CREATE_OPP_PENALTY_THRESH = 8;
     public static final double KING_CREATE_OPP_PENALTY = 200.0;
-    public static final double KING_CREATE_MIN_SCORE = 10;
+    public static final double KING_CREATE_MIN_SCORE = 50;
     public static final int KING_CREATE_EXCESSIVE_CHEESE_THRESH = 3000;
     private static final ZIndexableLocationSet mineSamples = new ZIndexableLocationSet(KING_CREATE_SAMPLE_SIZE);
     private static final double[] mineSampleScores = new double[KING_CREATE_SAMPLE_SIZE];
@@ -266,8 +266,8 @@ public class RatKing {
         if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && canCreateNewKing) {
             // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
-                boolean sufficientCheese = G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_MIN_CHEESE_SCALE;
-                boolean sufficientMines = POI.cheeseMines.size() > KING_CREATE_MIN_MINES + Comms.kingCount * KING_CREATE_MIN_MINES_SCALE;
+                boolean sufficientCheese = G.rc.getGlobalCheese() >= KING_CREATE_MIN_CHEESE + (Comms.kingCount - 1) * KING_CREATE_MIN_CHEESE_SCALE;
+                boolean sufficientMines = POI.cheeseMines.size() > KING_CREATE_MIN_MINES + (Comms.kingCount - 1) * KING_CREATE_MIN_MINES_SCALE;
                 if (sufficientCheese && sufficientMines && G.avgCheeseRate >= KING_CREATE_MIN_CHEESE_RATE) {
                     // pick the highest-scoring mine (default 0 shouldn't have errors? )
                     MapLocation best = mineSamples.get(0);

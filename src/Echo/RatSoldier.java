@@ -123,7 +123,7 @@ public class RatSoldier {
     /* -------- COMMON -------- */
 
     // maximum cheese to avoid rats with really large movement cooldown
-    public static final int CHEESE_RETURN_THRESH = 50;
+    public static final int CHEESE_RETURN_THRESH = 40;
     private static MapLocation kingLocation;
     private static int[] opponentRatHistory = new int[3];
     private static int opponentHistoryIndex = 0;
@@ -230,8 +230,7 @@ public class RatSoldier {
     public static final int EXPL_POI_IMMEDIATE_RETURN_BOT_THRESH = 1;
     // avoid exploring near explored locations
     public static final int EXPL_HISTORY_SIZE = 5;
-    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map over
-    // time
+    // expect to have explored log(x/500+1) * (base + areascale * maparea) proportion of the map
     public static final double EXPL_EXPECTED_AREA_SCALE_BASE = 0.15;
     public static final double EXPL_EXPECTED_AREA_SCALE_MAP_AREA = 0.0001;
     // random chance that allows criteria to put the rat in explore mode (0-100)
@@ -250,7 +249,7 @@ public class RatSoldier {
     public static final int EXPL_KING_DIST_WEIGHT = 10;
     public static final int EXPL_MINE_DIST_WEIGHT = 5;
     public static final int EXPL_HIST_DIST_WEIGHT = 20;
-    public static final int EXPL_INTERIOR_WEIGHT = 50;
+    public static final int EXPL_INTERIOR_WEIGHT = 30;
     public static final int EXPL_CENTER_WEIGHT = 30;
     // HEAVILY penalize opponents (we keep throwing our bots into them) also x distance
     public static final int EXPL_OPP_PENALTY = 100;
@@ -613,7 +612,7 @@ public class RatSoldier {
         } else {
             // spinny bot go wee
             // TODO: test what movement tactics are best for cheese
-            Motion.bugnavAround(econTarget, 4, 9, Motion.lookbackMicro);
+            Motion.bugnavAround(econTarget, 1, 4, Motion.lookbackMicro);
         }
     }
 
