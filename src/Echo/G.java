@@ -509,23 +509,6 @@ public class G {
         return numSoldiers;
     }
 
-    public static int getNumSoldiers(boolean modify) throws GameActionException {
-        int currentRatCost = rc.getCurrentRatCost();
-        // The formula for cost is: 10 + 10 * floor(num_baby_rats / 4)
-        // Let C = currentRatCost, N = num_baby_rats
-        // C = 10 + 10 * floor(N / 4)
-        // (C - 10) / 10 = floor(N / 4)
-        // From the example: 25 baby rats -> cost 70.= 70, then (70 - 10) / 10 = 6.
-        // To get N = 25 from this, we observe 25 = 4 * 6 + 1.
-        // So, N = 4 * ((C - 10) / 10) + 1
-        int factor = (currentRatCost - 10) / 10;
-        int numSoldiers = 4 * factor + 1;
-        if (modify) {
-            numSoldiers -= Math.min(round / 100, 8);
-        }
-        return numSoldiers;
-    }
-
     // um
     public static void buildSomeFuckingSplashers() throws GameActionException {
         G.rc.setIndicatorLine(new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), new MapLocation(ZRandom.randInt(G.mapWidth), ZRandom.randInt(G.mapHeight)), 255, 0, 0);

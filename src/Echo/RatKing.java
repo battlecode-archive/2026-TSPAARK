@@ -198,12 +198,14 @@ public class RatKing {
     private static int mineWriteIndex = 0;
     // emergency king
     public static final int EMERGENCY_KING_HP_THRESH = 200;
-    public static final int EMERGENCY_KING_CHEESE_MIN = 1000;
+    public static final int EMERGENCY_KING_MIN_CHEESE = 1000;
     private static boolean setEmergencyKing = false;
     // disintigrate the king if we're out of cheese for an extended period of time
     public static final int CRIT_CHEESE_TIME_DISINTEGRATE_THRESH = 10;
     private static int criticalCheeseTime = 0;
     // we sample n random mines and then pick the best one to put a king on
+    public static final int KING_CREATE_MIN_CHEESE = 500;
+    public static final int KING_CREATE_CHEESE_SCALE = 500;
     public static final int KING_CREATE_SAMPLE_SIZE = 5;
     public static final double KING_CREATE_EXISTING_KING_WEIGHT = 1.0;
     public static final int KING_CREATE_EXISTING_KING_DIST_THRESH = 15;
@@ -302,7 +304,7 @@ public class RatKing {
         }
 
         // emergency new king
-        if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() > EMERGENCY_KING_CHEESE_MIN && !isCreatingNewKing) {
+        if (!setEmergencyKing && Comms.kingCount == 1 && G.rc.getHealth() < EMERGENCY_KING_HP_THRESH && G.rc.getAllCheese() >= EMERGENCY_KING_MIN_CHEESE && !isCreatingNewKing) {
             G.indicatorString.append("EMERGENCY_KING=");
             G.rc.setTimelineMarker("Emergency King", 255, 255, 0);
             setEmergencyKing = true;
@@ -321,34 +323,37 @@ public class RatKing {
             }
         }
 
-        // TODO: create a new king on a mine if the calculated benefits are good
-        // we can do this slowly, sampling 1 mine every round
-        if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && !isCreatingNewKing && newKingCooldown <= 0) {
+        // create a new king if the calculated benefits are good
+        if (!POI.cheeseMines.isEmpty() && kingIndex == 0 && !isCreatingNewKing && newKingCooldown <= 0 && Comms.kingCount < 5 && (G.round < 1200 || Comms.kingCount < 2)) {
+            // sample just 1 mine every round, and get scores
             if (mineSamples.size() == POI.cheeseMines.size() - eliminatedKingMines.size() || mineSamples.size() == KING_CREATE_SAMPLE_SIZE) {
-                // pick the highest-scoring mine (default 0 shouldn't have errors? )
-                MapLocation best = mineSamples.get(0);
-                double bestScore = mineSampleScores[0];
-                // we might not have used the full array
-                for (int i = mineSamples.size(); --i >= 1;) {
-                    if (mineSampleScores[i] > bestScore) {
-                        bestScore = mineSampleScores[i];
-                        best = mineSamples.get(i);
+                if (G.rc.getGlobalCheese() > KING_CREATE_MIN_CHEESE + Comms.kingCount * KING_CREATE_CHEESE_SCALE) {
+                    // pick the highest-scoring mine (default 0 shouldn't have errors? )
+                    MapLocation best = mineSamples.get(0);
+                    double bestScore = mineSampleScores[0];
+                    // we might not have used the full array
+                    for (int i = mineSamples.size(); --i >= 1;) {
+                        if (mineSampleScores[i] > bestScore) {
+                            bestScore = mineSampleScores[i];
+                            best = mineSamples.get(i);
+                        }
                     }
+                    // unfortunately we can't completely exclude some mines from the list so we just have to do this
+                    if (bestScore > 0) {
+                        writeNewKingLocation(best);
+                        G.rc.setTimelineMarker("King=" + best, 0, 255, 0);
+                    }
+                    mineSamples.clear();
+                    G.indicatorString.append("CREATE_KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
+                    for (int i = mineSamples.size(); --i >= 0;) {
+                        G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
+                    }
+                    G.indicatorString.append("]} ");
                 }
-                // unfortunately we can't completely exclude some mines from the list so we just have to do this
-                if (bestScore > 0) {
-                    writeNewKingLocation(best);
-                }
-                mineSamples.clear();
-                G.indicatorString.append("CREATE_KING={").append(best).append('=').append(((int) (bestScore * 1000)) / 1000.0).append(":[");
-                for (int i = mineSamples.size(); --i >= 0;) {
-                    G.indicatorString.append(mineSamples.get(i)).append('=').append(((int) (mineSampleScores[i] * 1000)) / 1000.0);
-                }
-                G.indicatorString.append("]} ");
             } else {
                 // random mine we haven't sampled before
                 ZLocationSet unsampled = new ZLocationSet(); // no clone to avoid array copy
-                unsampled.union(unsampled);
+                unsampled.union(POI.cheeseMines);
                 for (int i = eliminatedKingMines.size(); --i >= 0;) {
                     unsampled.remove(eliminatedKingMines.get(i));
                 }
@@ -400,7 +405,7 @@ public class RatKing {
                     mineSampleScores[mineSamples.size() - 1] = score;
                     G.indicatorString.append("MINE={").append(sample).append('=').append(((int) (score * 1000)) / 1000.0).append("} ");
                     if (ENABLE_INDICATORS) {
-                         // lavender but darker
+                        // lavender but darker
                         G.setIndicatorLineSafe(G.me, sample, 180, 100, 255);
                         G.setIndicatorDotSafe(sample, 180, 100, 255);
                     }
