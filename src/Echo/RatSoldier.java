@@ -1564,6 +1564,15 @@ public class RatSoldier {
                     break;
             }
         }
+        // if we got pulled out of king creation mode we reset
+        if (mode != Mode.CREATE_KING) {
+            newKingTarget = null;
+            lastArrayNewKingTarget = null;
+            newKingTargetObstructed = false;
+            foundKingNucleus = false;
+            isKingNucleus = false;
+            G.indicatorString.append("KING_RESET ");
+        }
     }
 
     private static void checkCreateKing() throws GameActionException {
@@ -1577,6 +1586,7 @@ public class RatSoldier {
             resetToExploreOrEcon();
             return;
         }
+        // reset if changed
         MapLocation target = new MapLocation(newKingBroadcastX & 0b111111, newKingBroadcastY);
         if (newKingTarget == null || !target.equals(lastArrayNewKingTarget)) {
             newKingTarget = target;
@@ -1584,7 +1594,7 @@ public class RatSoldier {
             foundKingNucleus = false;
             isKingNucleus = false;
             nucleusSearchCooldown = 6; // prevent previous nuclei squeaks from being processed
-            G.indicatorString.append("LOC_RESET ");
+            G.indicatorString.append("KING_LOC_RESET ");
         }
         lastArrayNewKingTarget = target;
         nucleusSearchCooldown--;

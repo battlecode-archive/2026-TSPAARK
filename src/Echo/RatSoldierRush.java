@@ -8,6 +8,7 @@ public class RatSoldierRush {
     public static final int FOCUS_THRESHOLD = 10;
     public static final int TRAP_MODIFIER = 10;
     public static final int RUSH_RATS_MAX = 20;
+    public static final int INITIAL_PASSABLE_DIRT_ROUNDS = 20;
 
     private enum Mode {
         RUSH(255, 100, 100, "RUSH"), COMBAT(255, 0, 0, "COMBAT");
@@ -98,7 +99,8 @@ public class RatSoldierRush {
     }
 
     private static void runRush() throws GameActionException {
-        Motion.treatDirtAsPassable = false;
+        // dig out of enclosures faster
+        Motion.treatDirtAsPassable = G.round < INITIAL_PASSABLE_DIRT_ROUNDS;
         Motion.allowDigging = true;
 
         if (rushTarget != null && G.getChebyshevDistance(G.me, rushTarget) <= 3) {
