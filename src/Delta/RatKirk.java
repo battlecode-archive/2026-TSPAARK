@@ -3,7 +3,7 @@ package Delta;
 import battlecode.common.*;
 
 public class RatKirk {
-    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
 
     /**
      * State machine of rat king. Documentation here!!!

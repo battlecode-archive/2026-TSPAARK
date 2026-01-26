@@ -4,8 +4,8 @@ import battlecode.common.*;
 
 public class RatSoldier {
     public static final double AGGRESSION_MODIFIER = 0.9; // lower = more aggressive explore
-    public static final boolean ENABLE_INDICATORS = true;
-    public static final boolean ENABLE_THROW_MICRO_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
+    public static final boolean ENABLE_THROW_MICRO_INDICATORS = false;
 
     /**
      * State machine of rat soldier. Documentation here!!!
