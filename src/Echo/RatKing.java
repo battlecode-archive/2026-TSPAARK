@@ -158,7 +158,7 @@ public class RatKing {
         }
 
         // OH NO WE HAVE NO CHEESE
-        if (kingIndex > 0 && (G.rc.getGlobalCheese() == 0 || (G.rc.getGlobalCheese() < 500 && G.avgCheeseRate < -50))) {
+        if (kingIndex > 0 && (G.rc.getGlobalCheese() == 0 || (G.rc.getGlobalCheese() < 200 && G.avgCheeseRate < -100))) {
             // cut our losses and obliterate kings
             if (criticalCheeseTime > CRIT_CHEESE_TIME_DISINTEGRATE_THRESH) {
                 G.rc.setTimelineMarker("Disintegrate!!! " + G.rc.getID(), 0, 0, 0);
