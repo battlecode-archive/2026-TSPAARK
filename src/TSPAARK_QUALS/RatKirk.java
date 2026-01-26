@@ -66,11 +66,11 @@ public class RatKirk {
 
     /* -------- COMMON -------- */
 
-    private static boolean isFleeing = false;
+    // private static boolean isFleeing = false;
     private static int turnsWithoutCat = 0;
-    private static Direction lastCatDirection = null;
-    private static int lastCatSightingTurn = 0;
-    private static boolean hasSeenCat = false;
+    // private static Direction lastCatDirection = null;
+    // private static int lastCatSightingTurn = 0;
+    // private static boolean hasSeenCat = false;
 
     private static void tryPickupCheese() throws GameActionException {
         for (MapInfo mapInfo : G.visibleMapInfos) {
@@ -112,9 +112,9 @@ public class RatKirk {
 
         runComms();
 
-        if (!G.cats.isEmpty()) {
-            hasSeenCat = true;
-        }
+        // if (!G.cats.isEmpty()) {
+        //     hasSeenCat = true;
+        // }
 
         targetSoldierCount = 12;
         if (G.rc.getRoundNum() < 50) {
@@ -445,7 +445,7 @@ public class RatKirk {
 
     private static int numInitialRatsSpawned = 0;
     private static boolean[] initialCardinalRatsSpawned = new boolean[4]; // N, E, S, W
-    private static int mineCenterMovementStartRound = 0;
+    // private static int mineCenterMovementStartRound = 0;
     private static int ratsSpawnedForRush = 0;
     // TODO: make spawning its own thing so we dont runExplore() a ton and bytecode
     private static Direction spawnDirection = Direction.NORTH;
@@ -453,7 +453,7 @@ public class RatKirk {
     private static void checkExplore() throws GameActionException {
         if (G.cats.length > 0) {
             mode = Mode.DEFEND_CAT;
-            isFleeing = true;
+            // isFleeing = true;
         } else if (!G.opponentRobots.isEmpty()) {
             mode = Mode.DEFEND_RAT;
         }
@@ -663,14 +663,14 @@ public class RatKirk {
         if (G.cats.length == 0) {
             turnsWithoutCat++;
             if (turnsWithoutCat >= 3) {
-                isFleeing = false;
+                // isFleeing = false;
                 mode = Mode.EXPLORE;
             }
         } else {
-            hasSeenCat = true;
+            // hasSeenCat = true;
             turnsWithoutCat = 0;
-            lastCatSightingTurn = G.rc.getRoundNum();
-            lastCatDirection = G.me.directionTo(G.cats.get(0).getLocation());
+            // lastCatSightingTurn = G.rc.getRoundNum();
+            // lastCatDirection = G.me.directionTo(G.cats.get(0).getLocation());
         }
     }
 

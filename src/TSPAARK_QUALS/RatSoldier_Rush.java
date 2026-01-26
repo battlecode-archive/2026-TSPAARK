@@ -17,7 +17,7 @@ public class RatSoldier_Rush {
 
     private static RobotInfo attackTarget = null;
     private static RobotInfo previousAttackTarget = null;
-    private static int lastOpponentSeenTurn = 0;
+    // private static int lastOpponentSeenTurn = 0;
     private static int[] opponentRatHistory = new int[3];
     private static int historyIndex = 0;
     public static MapLocation kingLocation;
@@ -161,7 +161,7 @@ public class RatSoldier_Rush {
             doThrowMicro();
         }
         if (G.opponentRobots.length > 0) {
-            lastOpponentSeenTurn = G.round;
+            // lastOpponentSeenTurn = G.round;
             mode = Mode.COMBAT;
             // Find the closest enemy
             int minPlayerDistSq = Integer.MAX_VALUE;
@@ -491,7 +491,7 @@ public class RatSoldier_Rush {
         boolean strafeLocationFound = false;
         if (G.rc.isMovementReady()) {
             for (MapLocation pos : positiveTargets) {
-                Direction strafeDirection = G.me.directionTo(pos);
+                // Direction strafeDirection = G.me.directionTo(pos);
                 if (G.getChebyshevDistance(G.me, pos) == 1 && G.rc.canMove(G.me.directionTo(pos))) {
                     strafeLocationFound = true;
                     Motion.move(G.me.directionTo(pos)); 
@@ -691,6 +691,7 @@ public class RatSoldier_Rush {
         }
     }
 
+    @SuppressWarnings("unused")
     private static void doThrowAttack(MapLocation targetLoc, RobotInfo attackTarget) throws GameActionException {
         int myHealth = G.rc.getHealth();
         int oppHealth = attackTarget.getHealth();
