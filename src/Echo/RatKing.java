@@ -471,7 +471,8 @@ public class RatKing {
                 if (G.rc.onTheMap(G.translateByStepsCount(G.me, d, 5))) {
                     MapLocation loc = G.translateByStepsCount(G.me, d, 5);
                     // discourage moving towards the center by adding dot of direction to us (negative is toward center)
-                    double dot = G.normDot(u, G.vecSub(loc, G.mapCenter)) - G.normDot(u, G.vecSub(loc, G.me));
+                    // IT NOW MOVES CLOSER TO THE CENTER OF THE MAP FOR CENTER CONTROL
+                    double dot = G.normDot(u, G.vecSub(loc, G.mapCenter)) + G.normDot(u, G.vecSub(loc, G.me)) * 0.5;
                     if (dot < lowestDot) {
                         best = d;
                         lowestDot = dot;
