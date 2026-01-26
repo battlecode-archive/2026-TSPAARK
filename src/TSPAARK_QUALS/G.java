@@ -1,8 +1,5 @@
-package DeltaCharlie;
+package TSPAARK_QUALS;
 
-import Charlie.ZArrayList;
-import Charlie.ZRandom;
-import Charlie.ZRingBuffer;
 import battlecode.common.*;
 
 public class G {
@@ -17,6 +14,8 @@ public class G {
     public static int mapArea;
     public static MapLocation mapCenter;
     public static MapLocation spawn;
+    public static MapLocation oSpawn;
+
 
     // the all-important indicator string
     public static StringBuilder indicatorString;
@@ -107,19 +106,17 @@ public class G {
     public static MapLocation me;
     public static Direction facing;
     public static int round;
-    public static final ZArrayList<RobotInfo> allyRobots = new ZArrayList<>(32);
-    public static final ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(32);
-    public static final ZArrayList<RobotInfo> allyKings = new ZArrayList<>(2);
-    public static final ZArrayList<RobotInfo> opponentKings = new ZArrayList<>(2);
-    public static final ZArrayList<RobotInfo> cats = new ZArrayList<>(4);
-    private static StringBuilder allyRobotLocationString;
-    private static StringBuilder opponentRobotLocationString;
-    private static StringBuilder allyKingLocationString;
-    private static StringBuilder opponentKingLocationString;
+    public static ZArrayList<RobotInfo> allyRobots = new ZArrayList<>();
+    public static ZArrayList<RobotInfo> opponentRobots = new ZArrayList<>(64);
+    public static ZArrayList<RobotInfo> cats = new ZArrayList<>(8);
+    public static StringBuilder allyRobotLocationString;
+    public static StringBuilder opponentRobotLocationString;
     private static StringBuilder catLocationString;
 
+    public static int target_rats = 16;
+
     // cheese location tracker
-    public static final ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
+    public static ZRingBuffer<Integer> cheeseHistory = new ZRingBuffer<>(20);
     public static int cheeseRate = 0;
 
     // simple utilities
@@ -138,6 +135,17 @@ public class G {
 
     public static MapLocation getClosest(MapLocation[] a) {
         return getClosest(a, G.me);
+    }
+
+    public static boolean isInViewSectorOf(RobotInfo r) {
+        Direction dirToMe = r.getLocation().directionTo(G.me);
+        if (r.getDirection().equals(dirToMe)) {
+            return true;
+        }
+        if (r.getDirection().equals(dirToMe.rotateLeft())) {
+            return true;
+        }
+        return r.getDirection().equals(dirToMe.rotateRight());
     }
 
     public static MapLocation getClosest(MapLocation[] a, MapLocation me) {
@@ -218,6 +226,7 @@ public class G {
         me = rc.getLocation();
         facing = rc.getDirection();
         spawn = me;
+        oSpawn = me;
         indicatorString = new StringBuilder();
     }
 
@@ -235,35 +244,20 @@ public class G {
         round = rc.getRoundNum();
         allyRobots.clear();
         opponentRobots.clear();
-        allyKings.clear();
-        opponentKings.clear();
         cats.clear();
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
         RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
         allyRobotLocationString = new StringBuilder();
         opponentRobotLocationString = new StringBuilder();
-        allyKingLocationString = new StringBuilder();
-        opponentKingLocationString = new StringBuilder();
         catLocationString = new StringBuilder();
-        RobotInfo robot;
         for (int i = visibleAllies.length; --i >= 0;) {
-            robot = visibleAllies[i];
-            allyRobots.add(robot);
-            allyRobotLocationString.append(robot.location.toString());
-            if (robot.getType() == UnitType.RAT_KING) {
-                allyKings.add(robot);
-                allyKingLocationString.append(robot.location.toString());
-            }
+            allyRobots.add(visibleAllies[i]);
+            allyRobotLocationString.append(visibleAllies[i].location.toString());
         }
         for (int i = visibleOpponents.length; --i >= 0;) {
-            robot = visibleOpponents[i];
-            opponentRobots.add(robot);
-            opponentRobotLocationString.append(robot.location.toString());
-            if (robot.getType() == UnitType.RAT_KING) {
-                opponentKings.add(robot);
-                opponentKingLocationString.append(robot.location.toString());
-            }
+            opponentRobots.add(visibleOpponents[i]);
+            opponentRobotLocationString.append(visibleOpponents[i].location.toString());
         }
         for (int i = visibleCats.length; --i >= 0;) {
             cats.add(visibleCats[i]);
@@ -294,27 +288,16 @@ public class G {
         RobotInfo[] visibleAllies = rc.senseNearbyRobots(-1, team);
         RobotInfo[] visibleOpponents = rc.senseNearbyRobots(-1, opponentTeam);
         RobotInfo[] visibleCats = rc.senseNearbyRobots(-1, Team.NEUTRAL);
-        RobotInfo robot;
         for (int i = visibleAllies.length; --i >= 0;) {
             if (allyRobotLocationString.indexOf(visibleAllies[i].location.toString()) == -1) {
-                robot = visibleAllies[i];
-                allyRobots.add(robot);
-                allyRobotLocationString.append(robot.location.toString());
-                if (robot.getType() == UnitType.RAT_KING && allyKingLocationString.indexOf(robot.location.toString()) == -1) {
-                    allyKings.add(robot);
-                    allyKingLocationString.append(robot.location.toString());
-                }
+                allyRobots.add(visibleAllies[i]);
+                allyRobotLocationString.append(visibleAllies[i].location.toString());
             }
         }
         for (int i = visibleOpponents.length; --i >= 0;) {
             if (opponentRobotLocationString.indexOf(visibleOpponents[i].location.toString()) == -1) {
-                robot = visibleOpponents[i];
-                opponentRobots.add(robot);
-                opponentRobotLocationString.append(robot.location.toString());
-                if (robot.getType() == UnitType.RAT_KING && allyKingLocationString.indexOf(robot.location.toString()) == -1) {
-                    opponentKings.add(robot);
-                    opponentKingLocationString.append(robot.location.toString());
-                }
+                opponentRobots.add(visibleOpponents[i]);
+                opponentRobotLocationString.append(visibleOpponents[i].location.toString());
             }
         }
         for (int i = visibleCats.length; --i >= 0;) {
@@ -445,24 +428,18 @@ public class G {
     public static void setIndicatorDotSafe(MapLocation loc, int r, int b, int g) throws GameActionException {
         if (loc != null && rc.onTheMap(loc)) {
             rc.setIndicatorDot(loc, r, b, g);
-        } else {
-            indicatorString.append("INV=").append(loc).append(' ');
         }
     }
 
     public static void setIndicatorLineSafe(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
         if (loc1 != null && loc2 != null && rc.onTheMap(loc1) && rc.onTheMap(loc2)) {
             rc.setIndicatorLine(loc1, loc2, r, g, b);
-        } else {
-            indicatorString.append("INV=").append(loc1).append('>').append(loc2).append(' ');
         }
     }
 
     public static void setIndicatorLineClamped(MapLocation loc1, MapLocation loc2, int r, int g, int b) throws GameActionException {
         if (loc1 != null && loc2 != null) {
             rc.setIndicatorLine(clampLocationToMap(loc1), clampLocationToMap(loc2), r, g, b);
-        } else {
-            indicatorString.append("INV=").append(loc1).append('>').append(loc2).append(' ');
         }
     }
 

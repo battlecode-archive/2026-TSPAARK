@@ -1,4 +1,4 @@
-package Charlie_Stable;
+package TSPAARK_QUALS;
 
 public class ZRandom {
     public static int state;

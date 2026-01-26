@@ -3,7 +3,7 @@ package Delta;
 import battlecode.common.*;
 
 public class POI {
-    public static final boolean ENABLE_INDICATORS = true;
+    public static final boolean ENABLE_INDICATORS = false;
 
     /** All known cheese mines (quantized to /4 due to comms transmission) */
     public static final ZIndexableLocationSet cheeseMines = new ZIndexableLocationSet();

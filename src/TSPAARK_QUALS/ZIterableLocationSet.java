@@ -1,12 +1,13 @@
-package Charlie_Stable;
+package TSPAARK_QUALS;
 
 import java.util.Iterator;
+
 import battlecode.common.MapLocation;
 
 /**
  * StringBuilder location set with fast iteration. Fast contains/add/iteration with slow remove/indexing.
  */
-public class ZIterableLocationSet extends ZLocationSet{
+public class ZIterableLocationSet extends ZLocationSet {
     public final ZLinkedList<MapLocation> list;
 
     public ZIterableLocationSet() {

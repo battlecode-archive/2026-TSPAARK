@@ -1,4 +1,4 @@
-package Charlie_Stable;
+package TSPAARK_QUALS;
 
 import battlecode.common.*;
 
