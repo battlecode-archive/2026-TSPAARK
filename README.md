@@ -1,3 +1,9 @@
+# TSPAARK
+
+[Check versions.md under src!!!](./src/versions.md)
+
+Final submitted bot is Delta.
+
 # Battlecode 2026 Scaffold - Java
 
 This is the Battlecode 2026 Java scaffold, containing an `examplefuncsplayer`. Read https://play.battlecode.org/bc26/quick_start !
